@@ -1,0 +1,214 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.deleteFCMToken = exports.updateProfile = exports.isUserExists = exports.editUser = exports.register = void 0;
+const User_1 = require("./User");
+const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
+const fileUpload_1 = require("../../utils/generic/fileUpload");
+function generateRandomNumber(min, max) {
+    return Math.floor(Math.random() * (max - min) + min);
+}
+const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        req.body.referralCode = generateRandomNumber(100000, 999999);
+        let user;
+        if (req.body.referredBy) {
+            const referredByUser = yield User_1.UserModel.findOne({
+                phone: req.body.referredByPhone,
+            });
+            if (referredByUser) {
+                req.body.referredBy.referredByUserId = referredByUser._id;
+            }
+            user = yield User_1.UserModel.create(Object.assign({}, req.body));
+        }
+        else {
+            user = yield User_1.UserModel.create(Object.assign({}, req.body));
+        }
+        return res.status(200).send({
+            message: "Success",
+            success: true,
+            result: user,
+            accessToken: yield (0, auth_middlewares_1.createAccessToken)(user._id),
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            error: error,
+        });
+    }
+});
+exports.register = register;
+const editUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { userId } = req.body;
+        let user = yield User_1.UserModel.findByIdAndUpdate({ _id: userId }, Object.assign({}, req.body), { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Success",
+            success: true,
+            result: user,
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            error: error,
+        });
+    }
+});
+exports.editUser = editUser;
+const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { business = false } = req.body;
+        let businessDetail;
+        const user = yield User_1.UserModel.findOne({
+            phone: String(req.body.phone),
+        });
+        if (req.body.fcmToken) {
+            yield User_1.UserModel.findOneAndUpdate({
+                phone: req.body.phone,
+            }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
+        }
+        if (!user) {
+            return res.status(200).send({
+                message: "New User",
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).send({
+                message: "User Already exists",
+                success: true,
+                result: user,
+                business: businessDetail,
+                accessToken: yield (0, auth_middlewares_1.createAccessToken)(user._id),
+            });
+        }
+    }
+    catch (error) {
+        return res.status(200).send({
+            success: false,
+            error: error,
+        });
+    }
+});
+exports.isUserExists = isUserExists;
+const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        if (req.files != null) {
+            if (Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+                    let S3Response;
+                    let userImageFileName = `${req.files[key].name}`;
+                    let userFileData = req.files[key].data;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(userImageFileName, userFileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                        S3Response = data;
+                    }));
+                    req.body.avatar = S3Response.Location;
+                }
+            }
+        }
+        req.body.updatedAt = Date.now();
+        const user = yield User_1.UserModel.findByIdAndUpdate(req.body.user, req.body, {
+            new: true,
+            runValidators: true,
+        });
+        return res.status(200).json({
+            message: "User Updated",
+            success: true,
+            result: user,
+        });
+    }
+    catch (error) {
+        return res.status(200).send({
+            success: false,
+            error: error,
+        });
+    }
+});
+exports.updateProfile = updateProfile;
+const deleteFCMToken = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { userId, fcmToken } = req.body;
+        const user = yield User_1.UserModel.findOneAndUpdate({ _id: req.body.user, role: req.body.role }, { $pull: { fcmTokens: fcmToken } }, { new: true, runValidators: true });
+        if (user) {
+            res.status(200).json({
+                message: "Deletd FCM token Successfully",
+                success: true,
+                result: user,
+            });
+        }
+        else {
+            res.status(400).json({
+                message: "Failed to delete token",
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        res.status(400).json({
+            message: "Failed to delete token",
+            success: false,
+        });
+    }
+});
+exports.deleteFCMToken = deleteFCMToken;
+const fetchAllUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = yield User_1.UserModel.find({
+            isDeleted: false,
+        });
+        return res.status(200).json({
+            message: "User fetched successfully",
+            result: user,
+            success: true,
+        });
+    }
+    catch (e) {
+        return res.status(400).json({
+            message: "Not able to fetch User",
+            success: false,
+        });
+    }
+});
+exports.fetchAllUser = fetchAllUser;
+const suspendUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { userId, action } = req.body;
+        yield User_1.UserModel.findByIdAndUpdate({ _id: userId }, { isActive: action }, { new: true, runValidators: true });
+        return res.status(200).send({
+            success: true,
+        });
+    }
+    catch (error) {
+        return res.status(400).send({
+            success: false,
+        });
+    }
+});
+exports.suspendUser = suspendUser;
+const deleteUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { userId } = req.body;
+        yield User_1.UserModel.findByIdAndUpdate({ _id: userId }, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        return res.status(200).send({
+            success: true,
+        });
+    }
+    catch (error) {
+        return res.status(400).send({
+            success: false,
+        });
+    }
+});
+exports.deleteUser = deleteUser;

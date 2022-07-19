@@ -1,0 +1,252 @@
+import { Response, Request, NextFunction } from "express";
+import { UserModel, UserRole } from "./User";
+import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
+import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
+
+function generateRandomNumber(min: any, max: any) {
+  return Math.floor(Math.random() * (max - min) + min);
+}
+
+export const register = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    req.body.referralCode = generateRandomNumber(100000, 999999);
+    let user;
+    if (req.body.referredBy) {
+      const referredByUser = await UserModel.findOne({
+        phone: req.body.referredByPhone,
+      });
+      if (referredByUser) {
+        req.body.referredBy.referredByUserId = referredByUser._id;
+      }
+      user = await UserModel.create({
+        ...req.body,
+      });
+    } else {
+      user = await UserModel.create({
+        ...req.body,
+      });
+    }
+    return res.status(200).send({
+      message: "Success",
+      success: true,
+      result: user,
+      accessToken: await createAccessToken(user._id),
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(200).send({
+      success: false,
+      error: error,
+    });
+  }
+};
+export const editUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId } = req.body;
+    let user = await UserModel.findByIdAndUpdate(
+      { _id: userId },
+      { ...req.body },
+      { new: true, runValidators: true }
+    );
+    return res.status(200).send({
+      message: "Success",
+      success: true,
+      result: user,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(200).send({
+      success: false,
+      error: error,
+    });
+  }
+};
+
+export const isUserExists = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { business = false } = req.body;
+    let businessDetail;
+    const user = await UserModel.findOne({
+      phone: String(req.body.phone),
+    });
+    if (req.body.fcmToken) {
+      await UserModel.findOneAndUpdate(
+        {
+          phone: req.body.phone,
+        },
+        { $addToSet: { fcmTokens: req.body.fcmToken } },
+        { runValidators: true, new: true }
+      );
+    }
+    if (!user) {
+      return res.status(200).send({
+        message: "New User",
+        success: true,
+      });
+    } else {
+      return res.status(200).send({
+        message: "User Already exists",
+        success: true,
+        result: user,
+        business: businessDetail,
+        accessToken: await createAccessToken(user._id),
+      });
+    }
+  } catch (error) {
+    return res.status(200).send({
+      success: false,
+      error: error,
+    });
+  }
+};
+
+export const updateProfile = async (
+  req: any,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (req.files != null) {
+      if (Object.keys(req.files).length > 0) {
+        for (const key in req.files) {
+          let S3Response: any;
+
+          let userImageFileName = `${req.files[key].name}`;
+          let userFileData = req.files[key].data;
+          await uploadToS3Bucket(userImageFileName, userFileData).then(
+            async (data) => {
+              S3Response = data;
+            }
+          );
+          req.body.avatar = S3Response.Location;
+        }
+      }
+    }
+    req.body.updatedAt = Date.now();
+    const user = await UserModel.findByIdAndUpdate(req.body.user, req.body, {
+      new: true,
+      runValidators: true,
+    });
+    return res.status(200).json({
+      message: "User Updated",
+      success: true,
+      result: user,
+    });
+  } catch (error) {
+    return res.status(200).send({
+      success: false,
+      error: error,
+    });
+  }
+};
+
+export const deleteFCMToken = async (
+  req: any,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    let { userId, fcmToken } = req.body;
+
+    const user = await UserModel.findOneAndUpdate(
+      { _id: req.body.user, role: req.body.role },
+      { $pull: { fcmTokens: fcmToken } },
+      { new: true, runValidators: true }
+    );
+    if (user) {
+      res.status(200).json({
+        message: "Deletd FCM token Successfully",
+        success: true,
+        result: user,
+      });
+    } else {
+      res.status(400).json({
+        message: "Failed to delete token",
+        success: false,
+      });
+    }
+  } catch (e) {
+    res.status(400).json({
+      message: "Failed to delete token",
+      success: false,
+    });
+  }
+};
+export const fetchAllUser = async (
+  req: any,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const user = await UserModel.find({
+      isDeleted: false,
+    });
+
+    return res.status(200).json({
+      message: "User fetched successfully",
+      result: user,
+      success: true,
+    });
+  } catch (e) {
+    return res.status(400).json({
+      message: "Not able to fetch User",
+      success: false,
+    });
+  }
+};
+export const suspendUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId, action } = req.body;
+
+    await UserModel.findByIdAndUpdate(
+      { _id: userId },
+      { isActive: action },
+      { new: true, runValidators: true }
+    );
+    return res.status(200).send({
+      success: true,
+    });
+  } catch (error) {
+    return res.status(400).send({
+      success: false,
+    });
+  }
+};
+export const deleteUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId } = req.body;
+
+    await UserModel.findByIdAndUpdate(
+      { _id: userId },
+      { isDeleted: true, isActive: false },
+      { new: true, runValidators: true }
+    );
+    return res.status(200).send({
+      success: true,
+    });
+  } catch (error) {
+    return res.status(400).send({
+      success: false,
+    });
+  }
+};

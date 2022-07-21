@@ -15,44 +15,32 @@ export const sendOTPtoUser = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { mobileNo, business } = req.body;
+  const { mobileNo } = req.body;
 
   var user;
 
-  if (business) {
-    user = await UserModel.findOne({
-      phone: mobileNo,
-      role: UserRole.Business,
-    });
-  }
-  if (user != null) {
-    res.status(200).send({
-      success: false,
-      message: "Duplicate Phone",
-    });
-  } else {
-    let URL;
-    if (mobileNo == "8899221111" || mobileNo == "8899331111") {
-      URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6&otp=123456`;
-    } else {
-      URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
-    }
 
-    axios
-      .get(URL)
-      .then(function (response: any) {
-        res.status(200).send({
-          success: true,
-          result: response.data,
-        });
-      })
-      .catch(function (error: any) {
-        res.status(200).send({
-          success: true,
-          error: error,
-        });
-      });
+  let URL;
+  if (mobileNo == "8899221111" || mobileNo == "8899331111") {
+    URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6&otp=123456`;
+  } else {
+    URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
   }
+
+  axios
+    .get(URL)
+    .then(function (response: any) {
+      res.status(200).send({
+        success: true,
+        result: response.data,
+      });
+    })
+    .catch(function (error: any) {
+      res.status(200).send({
+        success: true,
+        error: error,
+      });
+    });
 };
 
 export const resendOTPtoUser = async (

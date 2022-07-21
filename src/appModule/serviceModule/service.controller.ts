@@ -1,0 +1,177 @@
+import { Response, Request } from "express";
+import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
+import { ServiceModel } from "./service.model";
+import { ServiceRequestModel } from "./serviceRequest.model";
+import { rzp_instance } from "../../config";
+import { initializeTransaction } from "../transactionModule/transaction.controller";
+import { TransactionMedium, TransactionType } from "../transactionModule/transaction.model";
+
+export const createService = async (req: Request, res: Response) => {
+    try {
+
+        const newService = await ServiceModel.create({ ...req.body });
+
+        if (newService) {
+            return res.status(200).send({
+                message: "Service created successfully",
+                success: true,
+                result: newService,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to create the service"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to create the service",
+            error: error,
+        });
+    }
+}
+
+export const fetchAllServices = async (req: Request, res: Response) => {
+    try {
+
+        const services = await ServiceModel.find().sort({ createdAt: 1 });
+
+        if (services) {
+            return res.status(200).send({
+                message: "Services fetched successfully",
+                success: true,
+                result: services,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch services"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch services",
+            error: error,
+        });
+    }
+}
+
+export const createServiceRequest = async (req: any, res: Response) => {
+    try {
+
+        req.body.documents = [];
+        req.body.audioNotes = [];
+
+        if (req.files != null) {
+
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+
+                    let S3Response: any;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+
+                    await uploadToS3Bucket(fileName, fileData).then(async (data) => {
+                        S3Response = data;
+                    });
+
+                    req.body.documents.push({
+                        "name": req.files[key].name,
+                        "fileUrl": S3Response!.Location
+                    });
+
+                }
+            }
+        }
+
+        // var options = {
+        //     amount: Math.round(req.body.amount * 100),
+        //     currency: "INR",
+        //     receipt: `O2 Click order`,
+        // };
+
+        // // razor pay
+        // let result = await rzp_instance.orders.create(options);
+        // req.body.rzpOrderId = result.id;
+        // // razor pay
+
+        const newServiceRequest = await ServiceRequestModel.create({ ...req.body });
+
+        if (newServiceRequest) {
+            const service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+
+            // const transaction = initializeTransaction(
+            //     req.body.user,
+            //     newServiceRequest._id,
+            //     req.body.rzpOrderId,
+            //     TransactionType.DEBIT,
+            //     TransactionMedium.WALLET,
+            //     req.body.orderAmount,
+            // );
+            if (service) {
+                return res.status(200).send({
+                    message: "Service request sent successfully",
+                    success: true,
+                    result: service,
+                });
+
+            } else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to send service request"
+                });
+            }
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to send service request"
+            });
+        }
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to send service request",
+            error: error,
+        });
+    }
+}
+
+
+export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {
+    try {
+
+        const serviceRequests = await ServiceRequestModel.find({ user: req.body.user }).sort({ createdAt: -1 }).populate('service');
+
+        if (serviceRequests) {
+            return res.status(200).send({
+                message: "Service requests fetched successfully",
+                success: true,
+                result: serviceRequests,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch service requests"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch service requests",
+            error: error,
+        });
+    }
+}

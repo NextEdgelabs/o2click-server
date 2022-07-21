@@ -1,0 +1,84 @@
+import { getModelForClass, prop, Ref } from "@typegoose/typegoose";
+import { ObjectId } from "mongodb";
+import { Customer } from "../customerModule/customer.model";
+import { Employee } from "../employeeModule/employee.model";
+import { User } from "../user/User";
+import { Service } from "./service.model";
+
+export enum ServiceStatus {
+    PENDING = 'Pending',
+    STUCK = 'Stuck',
+    COMPLETE = 'Complete'
+}
+
+export enum TransactionStatus {
+    SUCCESS = "Success",
+    PENDING = "Pending",
+    FAILED = "Failed",
+    REFUND = "Refund",
+}
+
+export class ServiceRequest {
+    readonly _id: ObjectId;
+
+    readonly createdAt: Date;
+
+    @prop()
+    query: string;
+
+    @prop()
+    instructions: string;
+
+    @prop()
+    documents: [{
+        name: String,
+        fileUrl: String
+    }];
+
+    @prop()
+    audioNotes: [{
+        name: String,
+        fileUrl: String
+    }];
+
+    @prop({ enum: ServiceStatus, default: ServiceStatus.PENDING })
+    serviceStatus: ServiceStatus;
+
+    @prop()
+    transactionId: ObjectId;
+
+    @prop({ enum: TransactionStatus })
+    trasactionStatus: TransactionStatus;
+
+    @prop()
+    rzpOrderId: String;
+
+    @prop({ ref: () => Customer })
+    user: Ref<Customer>;
+
+    @prop({ ref: () => Employee })
+    employee: Ref<Employee>;
+
+    @prop({ ref: () => User })
+    admin: Ref<User>;
+
+    @prop({ ref: () => Service })
+    service: Ref<Service>;
+
+    @prop()
+    dueDate: Date;
+
+    @prop()
+    amount: number;
+
+    @prop()
+    invoice: String;
+
+    @prop()
+    chatRoomId: ObjectId;
+
+}
+
+export const ServiceRequestModel = getModelForClass(ServiceRequest, {
+    schemaOptions: { timestamps: true },
+});

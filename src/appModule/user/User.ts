@@ -2,8 +2,10 @@ import { getModelForClass, prop, Ref } from "@typegoose/typegoose";
 import { ObjectId } from "mongodb";
 
 export enum UserRole {
-  User = "User",
-  Business = "Business",
+  CUSTOMER = "Customer",
+  EMPLOYEE = "Employee",
+  ADMIN = "Admin",
+  MAINADMIN = "MainAdmin"
 }
 
 export class User {
@@ -12,10 +14,7 @@ export class User {
   readonly createdAt: Date;
 
   @prop()
-  firstName: string;
-
-  @prop()
-  lastName: string;
+  fullName: string;
 
   @prop()
   email?: string;
@@ -41,7 +40,7 @@ export class User {
   @prop({ default: false })
   isDeleted: boolean;
 
-  @prop({ enum: UserRole, default: UserRole.User })
+  @prop({ enum: UserRole })
   role: UserRole;
 
   @prop()

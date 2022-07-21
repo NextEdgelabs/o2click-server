@@ -1,0 +1,25 @@
+import { getModelForClass, prop, Ref } from "@typegoose/typegoose";
+import { ObjectId } from "mongodb";
+
+export class Service {
+    readonly _id: ObjectId;
+
+    readonly createdAt: Date;
+
+    @prop()
+    name: string;
+
+    @prop()
+    description: String;
+
+    @prop()
+    price: number;
+
+    @prop()
+    imageUrl: String;
+
+}
+
+export const ServiceModel = getModelForClass(Service, {
+    schemaOptions: { timestamps: true },
+});

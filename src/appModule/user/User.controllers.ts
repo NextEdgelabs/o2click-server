@@ -2,6 +2,7 @@ import { Response, Request, NextFunction } from "express";
 import { UserModel, UserRole } from "./User";
 import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
+import { CustomerModel } from "../customerModule/customer.model";
 
 function generateRandomNumber(min: any, max: any) {
   return Math.floor(Math.random() * (max - min) + min);
@@ -15,16 +16,24 @@ export const register = async (
   try {
     req.body.referralCode = generateRandomNumber(100000, 999999);
     let user;
-    if (req.body.referredBy) {
-      const referredByUser = await UserModel.findOne({
-        phone: req.body.referredByPhone,
-      });
-      if (referredByUser) {
-        req.body.referredBy.referredByUserId = referredByUser._id;
+    if (req.body.role == UserRole.CUSTOMER) {
+      if (req.body.referredBy) {
+        const referredByUser = await CustomerModel.findOne({
+          phone: req.body.referredByPhone,
+        });
+        if (referredByUser) {
+          req.body.referredBy.referredByUserId = referredByUser._id;
+        }
+        user = await CustomerModel.create({
+          ...req.body,
+        });
       }
-      user = await UserModel.create({
-        ...req.body,
-      });
+
+      else {
+        user = await CustomerModel.create({
+          ...req.body,
+        });
+      }
     } else {
       user = await UserModel.create({
         ...req.body,
@@ -78,11 +87,11 @@ export const isUserExists = async (
   try {
     const { business = false } = req.body;
     let businessDetail;
-    const user = await UserModel.findOne({
+    const user = await CustomerModel.findOne({
       phone: String(req.body.phone),
     });
     if (req.body.fcmToken) {
-      await UserModel.findOneAndUpdate(
+      await CustomerModel.findOneAndUpdate(
         {
           phone: req.body.phone,
         },

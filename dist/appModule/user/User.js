@@ -13,19 +13,17 @@ exports.UserModel = exports.User = exports.UserRole = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
 var UserRole;
 (function (UserRole) {
-    UserRole["User"] = "User";
-    UserRole["Business"] = "Business";
+    UserRole["CUSTOMER"] = "Customer";
+    UserRole["EMPLOYEE"] = "Employee";
+    UserRole["ADMIN"] = "Admin";
+    UserRole["MAINADMIN"] = "MainAdmin";
 })(UserRole = exports.UserRole || (exports.UserRole = {}));
 class User {
 }
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
-], User.prototype, "firstName", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", String)
-], User.prototype, "lastName", void 0);
+], User.prototype, "fullName", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
@@ -59,7 +57,7 @@ __decorate([
     __metadata("design:type", Boolean)
 ], User.prototype, "isDeleted", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ enum: UserRole, default: UserRole.User }),
+    (0, typegoose_1.prop)({ enum: UserRole }),
     __metadata("design:type", String)
 ], User.prototype, "role", void 0);
 __decorate([

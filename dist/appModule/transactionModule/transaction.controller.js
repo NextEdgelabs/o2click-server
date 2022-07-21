@@ -1,0 +1,92 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.updateTransactionStatus = exports.initializeTransaction = void 0;
+const User_1 = require("../user/User");
+const razorpay_1 = __importDefault(require("razorpay"));
+const transaction_model_1 = require("./transaction.model");
+const serviceRequest_model_1 = require("../serviceModule/serviceRequest.model");
+function initializeTransaction(user, service, razorPayId, transactionType, transactionMedium, amount) {
+    return __awaiter(this, void 0, void 0, function* () {
+        return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
+            const admin = yield User_1.UserModel.findOne({ role: User_1.UserRole.ADMIN });
+            let trans = yield transaction_model_1.TransactionModel.create({
+                user: user,
+                service: service,
+                from: user,
+                to: admin === null || admin === void 0 ? void 0 : admin._id,
+                rzpOrderId: razorPayId,
+                transactionStatus: transaction_model_1.TransactionStatus.PENDING,
+                transactionType: transactionType,
+                amount: amount,
+                transactionMedium: transactionMedium,
+            });
+            if (!trans) {
+                rej(null);
+            }
+            else {
+                res(trans);
+            }
+        }));
+    });
+}
+exports.initializeTransaction = initializeTransaction;
+const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        console.log("updateTransactionStatus START");
+        const secret = process.env.RAZOR_PAY_WEBHOOKS_SECRET;
+        const reqBody = JSON.stringify(req.body);
+        const signature = req.headers["x-razorpay-signature"];
+        console.log("payment started");
+        console.log(signature);
+        console.log(razorpay_1.default.validateWebhookSignature(reqBody, signature, secret));
+        if (!razorpay_1.default.validateWebhookSignature(reqBody, signature, secret)) {
+            return res.status(200).json("Not a valid razorpay request");
+        }
+        const entity = req.body.payload.payment.entity;
+        if (entity == undefined || entity == null) {
+            return res.status(200).json("Invalid Response. NO Entity received");
+        }
+        const transactionResponse = yield transaction_model_1.TransactionModel.findOne({
+            rzpPaymentId: entity.id,
+        });
+        if (transactionResponse) {
+            console.log("duplicate request");
+            return res.status(200).json("duplicate request");
+        }
+        if (entity.status != "authorized") {
+            console.log("error response");
+            return res.status(200).json("Bad request");
+        }
+        const transaction = yield transaction_model_1.TransactionModel.findOne({
+            rzpOrderId: entity.order_id,
+        });
+        if (!transaction) {
+            console.log("transaction not found");
+            return res.status(200).json("transaction not found");
+        }
+        transaction.rzpPaymentId = entity.id;
+        transaction.transactionStatus = transaction_model_1.TransactionStatus.SUCCESS;
+        transaction.paidSuccesOn = new Date();
+        transaction.save();
+        console.log("transaction: " + transaction);
+        const order = yield serviceRequest_model_1.ServiceRequestModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
+        console.log("updateTransactionStatus END");
+        return res.status(200).json("payment saved");
+    }
+    catch (error) {
+        return res.status(200).json("payment saved");
+    }
+});
+exports.updateTransactionStatus = updateTransactionStatus;

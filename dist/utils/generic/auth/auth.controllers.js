@@ -10,49 +10,34 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = void 0;
-const User_1 = require("../../../appModule/user/User");
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
 const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
 const templateId = process.env.MSG91TEMPLATEID;
 const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const { mobileNo, business } = req.body;
+    const { mobileNo } = req.body;
     var user;
-    if (business) {
-        user = yield User_1.UserModel.findOne({
-            phone: mobileNo,
-            role: User_1.UserRole.Business,
-        });
-    }
-    if (user != null) {
-        res.status(200).send({
-            success: false,
-            message: "Duplicate Phone",
-        });
+    let URL;
+    if (mobileNo == "8899221111" || mobileNo == "8899331111") {
+        URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6&otp=123456`;
     }
     else {
-        let URL;
-        if (mobileNo == "8899221111" || mobileNo == "8899331111") {
-            URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6&otp=123456`;
-        }
-        else {
-            URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
-        }
-        axios
-            .get(URL)
-            .then(function (response) {
-            res.status(200).send({
-                success: true,
-                result: response.data,
-            });
-        })
-            .catch(function (error) {
-            res.status(200).send({
-                success: true,
-                error: error,
-            });
-        });
+        URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
     }
+    axios
+        .get(URL)
+        .then(function (response) {
+        res.status(200).send({
+            success: true,
+            result: response.data,
+        });
+    })
+        .catch(function (error) {
+        res.status(200).send({
+            success: true,
+            error: error,
+        });
+    });
 });
 exports.sendOTPtoUser = sendOTPtoUser;
 const resendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {

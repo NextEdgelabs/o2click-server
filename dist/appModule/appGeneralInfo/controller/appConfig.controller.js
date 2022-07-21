@@ -32,13 +32,28 @@ const insertAppConfig = (req, res, next) => __awaiter(void 0, void 0, void 0, fu
 });
 exports.insertAppConfig = insertAppConfig;
 const fetchAppConfig = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const config = yield appConfig_model_1.AppConfigModel.findOne({
-        type: req.body.type,
-    });
-    res.status(200).json({
-        result: config,
-        success: true,
-    });
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.findOne({
+            type: req.body.type,
+        });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
 });
 exports.fetchAppConfig = fetchAppConfig;
 const fetchCommonAppConfig = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {

@@ -31,7 +31,7 @@ const eFileUpload = require("express-fileupload");
         parameterLimit: 50000000,
     }));
     typegoose_1.mongoose
-        .connect("mongodb+srv://vikasraj:Future@cluster0.8gnmr.mongodb.net/dbName?retryWrites=true&w=majority", {
+        .connect(process.env.DB_CONNECTION_STRING, {
         useNewUrlParser: true,
         useUnifiedTopology: true,
         useFindAndModify: false,
@@ -50,7 +50,7 @@ const eFileUpload = require("express-fileupload");
     });
     app.use("/api", mainRoutes);
     app.use(error_middleware_1.errorHandler);
-    const port = process.env.PORT || 6010;
+    const port = process.env.PORT || 7200;
     try {
         app.listen(port, () => console.log(`API server started at http://localhost:${port}`));
     }

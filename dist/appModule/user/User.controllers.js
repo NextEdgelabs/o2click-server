@@ -13,6 +13,7 @@ exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.delete
 const User_1 = require("./User");
 const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
+const customer_model_1 = require("../customerModule/customer.model");
 function generateRandomNumber(min, max) {
     return Math.floor(Math.random() * (max - min) + min);
 }
@@ -20,14 +21,19 @@ const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
     try {
         req.body.referralCode = generateRandomNumber(100000, 999999);
         let user;
-        if (req.body.referredBy) {
-            const referredByUser = yield User_1.UserModel.findOne({
-                phone: req.body.referredByPhone,
-            });
-            if (referredByUser) {
-                req.body.referredBy.referredByUserId = referredByUser._id;
+        if (req.body.role == User_1.UserRole.CUSTOMER) {
+            if (req.body.referredBy) {
+                const referredByUser = yield customer_model_1.CustomerModel.findOne({
+                    phone: req.body.referredByPhone,
+                });
+                if (referredByUser) {
+                    req.body.referredBy.referredByUserId = referredByUser._id;
+                }
+                user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
             }
-            user = yield User_1.UserModel.create(Object.assign({}, req.body));
+            else {
+                user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
+            }
         }
         else {
             user = yield User_1.UserModel.create(Object.assign({}, req.body));
@@ -71,11 +77,11 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
     try {
         const { business = false } = req.body;
         let businessDetail;
-        const user = yield User_1.UserModel.findOne({
+        const user = yield customer_model_1.CustomerModel.findOne({
             phone: String(req.body.phone),
         });
         if (req.body.fcmToken) {
-            yield User_1.UserModel.findOneAndUpdate({
+            yield customer_model_1.CustomerModel.findOneAndUpdate({
                 phone: req.body.phone,
             }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
         }

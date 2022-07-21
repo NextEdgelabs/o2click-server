@@ -47,8 +47,8 @@ export class ServiceRequest {
     @prop()
     transactionId: ObjectId;
 
-    @prop({ enum: TransactionStatus })
-    trasactionStatus: TransactionStatus;
+    @prop({ enum: TransactionStatus, default: TransactionStatus.PENDING })
+    transactionStatus: TransactionStatus;
 
     @prop()
     rzpOrderId: String;

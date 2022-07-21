@@ -7,6 +7,7 @@ import { AdminAuthRoutes } from "./adminModule/adminAuth/adminAuth.route";
 import { AuthRoutes } from "./utils/generic/auth/auth.routes";
 import { ServiceRoutes } from "./appModule/serviceModule/service.routes";
 import { AppConfigRoutes } from "./appModule/appGeneralInfo/routes/appConfig.routes";
+import { TransactionRoutes } from "./appModule/transactionModule/transaction.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -28,6 +29,9 @@ app.use("/appConfig", AppConfigRoutes);
 
 // api/service
 app.use("/service", ServiceRoutes);
+
+// api/transaction
+app.use("/transaction", TransactionRoutes);
 
 
 

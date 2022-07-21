@@ -47,6 +47,9 @@ export class User {
   avatar: string;
 
   @prop()
+  address: string;
+
+  @prop()
   couponUsed: ObjectId[];
 }
 

@@ -144,12 +144,12 @@ export const updateProfile = async (
       }
     }
     req.body.updatedAt = Date.now();
-    const user = await UserModel.findByIdAndUpdate(req.body.user, req.body, {
+    const user = await CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
       new: true,
       runValidators: true,
     });
     return res.status(200).json({
-      message: "User Updated",
+      message: "Profile updated successfully",
       success: true,
       result: user,
     });

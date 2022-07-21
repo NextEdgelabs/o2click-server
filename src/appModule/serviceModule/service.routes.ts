@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { createService, fetchAllServices, createServiceRequest, fetchServiceRequestsByUserId } from "./service.controller";
+import { createService, fetchAllServices, createServiceRequest, fetchServiceRequestsByUserId, updateServiceRequestTransactionStatus } from "./service.controller";
 export const ServiceRoutes: Router = express.Router();
 
 // api/service/createService
@@ -14,3 +14,6 @@ ServiceRoutes.post("/createServiceRequest", verifyJwtToken, createServiceRequest
 
 // api/service/fetchServiceRequestsByUserId
 ServiceRoutes.post("/fetchServiceRequestsByUserId", verifyJwtToken, fetchServiceRequestsByUserId);
+
+// api/service/updateServiceRequestTransactionStatus
+ServiceRoutes.post("/updateServiceRequestTransactionStatus", verifyJwtToken, updateServiceRequestTransactionStatus);

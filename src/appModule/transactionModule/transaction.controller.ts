@@ -101,7 +101,7 @@ export const updateTransactionStatus = async (
 
         const order = await ServiceRequestModel.findOneAndUpdate(
             { rzpOrderId: transaction.rzpOrderId },
-            { transactionStatus: TransactionStatus.SUCCESS },
+            { transactionStatus: TransactionStatus.SUCCESS, transactionId: transaction._id },
             { new: true, runValidators: true }
         );
 

@@ -28,14 +28,30 @@ export const fetchAppConfig = async (
   res: Response,
   next: NextFunction
 ) => {
-  const config = await AppConfigModel.findOne({
-    type: req.body.type,
-  });
+  try {
+    const config = await AppConfigModel.findOne({
+      type: req.body.type,
+    });
 
-  res.status(200).json({
-    result: config,
-    success: true,
-  });
+    if (config) {
+      return res.status(200).json({
+        result: config,
+        success: true,
+      });
+
+    } else {
+      return res.status(200).json({
+        success: false,
+      });
+    }
+
+  } catch (e) {
+    return res.status(200).json({
+      success: false,
+      error: e,
+    });
+
+  }
 };
 
 export const fetchCommonAppConfig = async (

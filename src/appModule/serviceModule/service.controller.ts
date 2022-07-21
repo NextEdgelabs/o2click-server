@@ -1,7 +1,7 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { ServiceModel } from "./service.model";
-import { ServiceRequestModel } from "./serviceRequest.model";
+import { ServiceRequestModel, TransactionStatus } from "./serviceRequest.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionMedium, TransactionType } from "../transactionModule/transaction.model";
@@ -92,30 +92,30 @@ export const createServiceRequest = async (req: any, res: Response) => {
             }
         }
 
-        // var options = {
-        //     amount: Math.round(req.body.amount * 100),
-        //     currency: "INR",
-        //     receipt: `O2 Click order`,
-        // };
+        var options = {
+            amount: Math.round(req.body.amount * 100),
+            currency: "INR",
+            receipt: `O2 Click order`,
+        };
 
-        // // razor pay
-        // let result = await rzp_instance.orders.create(options);
-        // req.body.rzpOrderId = result.id;
-        // // razor pay
+        // razor pay
+        let result = await rzp_instance.orders.create(options);
+        req.body.rzpOrderId = result.id;
+        // razor pay
 
         const newServiceRequest = await ServiceRequestModel.create({ ...req.body });
 
         if (newServiceRequest) {
             const service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
 
-            // const transaction = initializeTransaction(
-            //     req.body.user,
-            //     newServiceRequest._id,
-            //     req.body.rzpOrderId,
-            //     TransactionType.DEBIT,
-            //     TransactionMedium.WALLET,
-            //     req.body.orderAmount,
-            // );
+            const transaction = initializeTransaction(
+                req.body.user,
+                newServiceRequest._id,
+                req.body.rzpOrderId,
+                TransactionType.DEBIT,
+                TransactionMedium.WALLET,
+                req.body.orderAmount,
+            );
             if (service) {
                 return res.status(200).send({
                     message: "Service request sent successfully",
@@ -150,7 +150,7 @@ export const createServiceRequest = async (req: any, res: Response) => {
 export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {
     try {
 
-        const serviceRequests = await ServiceRequestModel.find({ user: req.body.user }).sort({ createdAt: -1 }).populate('service');
+        const serviceRequests = await ServiceRequestModel.find({ user: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
 
         if (serviceRequests) {
             return res.status(200).send({
@@ -171,6 +171,37 @@ export const fetchServiceRequestsByUserId = async (req: Request, res: Response) 
         return res.status(200).send({
             success: false,
             message: "Failed to fetch service requests",
+            error: error,
+        });
+    }
+}
+
+export const updateServiceRequestTransactionStatus = async (req: Request, res: Response) => {
+    try {
+
+        const { serviceRequestId, status } = req.body;
+
+        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { trasactionStatus: status });
+
+        if (updatedServiceRequest) {
+            return res.status(200).send({
+                message: "Transaction status updated successfully",
+                success: true,
+                result: updatedServiceRequest,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update transaction status"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to update transaction status",
             error: error,
         });
     }

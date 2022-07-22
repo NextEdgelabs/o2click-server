@@ -69,6 +69,9 @@ export class ServiceRequest {
     dueDate: Date;
 
     @prop()
+    completedOn: Date;
+
+    @prop()
     amount: number;
 
     @prop()

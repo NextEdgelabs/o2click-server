@@ -10,6 +10,7 @@ import {
   deleteUser,
   suspendUser,
   editUser,
+  addNewAddress
 } from "./User.controllers";
 
 // api/user/register
@@ -25,13 +26,16 @@ UserRoutes.post("/isUserExists", isUserExists);
 UserRoutes.put("/updateProfile", verifyJwtToken, updateProfile);
 
 // api/user/deleteFCMToken
-UserRoutes.put("/deleteFCMToken",verifyJwtToken,deleteFCMToken);
+UserRoutes.put("/deleteFCMToken", verifyJwtToken, deleteFCMToken);
 
 // api/user/fetchAllUser
-UserRoutes.post("/fetchAllUser",verifyJwtToken,fetchAllUser);
+UserRoutes.post("/fetchAllUser", verifyJwtToken, fetchAllUser);
 
 // api/user/suspendUser
-UserRoutes.post("/suspendUser",verifyJwtToken,suspendUser);
+UserRoutes.post("/suspendUser", verifyJwtToken, suspendUser);
 
 // api/user/deleteUser
-UserRoutes.post("/deleteUser",verifyJwtToken,deleteUser);
+UserRoutes.post("/deleteUser", verifyJwtToken, deleteUser);
+
+// api/user/addNewAddress
+UserRoutes.put("/addNewAddress", verifyJwtToken, addNewAddress);

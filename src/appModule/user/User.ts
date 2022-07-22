@@ -47,7 +47,28 @@ export class User {
   avatar: string;
 
   @prop()
-  address: string;
+  currentAddress: {
+    "index": number,
+    "type": String,
+    "residence": String
+    "area": String,
+    "city": String,
+    "state": String,
+    "pincode": String,
+    "landmark": String,
+  };
+
+  @prop()
+  addresses: [{
+    "index": number,
+    "type": String,
+    "residence": String
+    "area": String,
+    "city": String,
+    "state": String,
+    "pincode": String,
+    "landmark": String,
+  }];
 
   @prop()
   couponUsed: ObjectId[];

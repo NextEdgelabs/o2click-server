@@ -143,6 +143,9 @@ export const updateProfile = async (
         }
       }
     }
+    if (req.body.currentAddress) {
+      req.body.currentAddress = JSON.parse(req.body.currentAddress);
+    }
     req.body.updatedAt = Date.now();
     const user = await CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
       new: true,
@@ -256,6 +259,62 @@ export const deleteUser = async (
   } catch (error) {
     return res.status(400).send({
       success: false,
+    });
+  }
+};
+
+export const addNewAddress = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  let { user, update } = req.body;
+  if (update) update = JSON.parse(update);
+  try {
+
+    req.body.address = JSON.parse(req.body.address);
+    let updatedCustomer;
+
+    if (update) {
+      updatedCustomer = await CustomerModel.findOneAndUpdate(
+        { _id: user, "addresses.index": req.body.address['index'] },
+        { "addresses.$": req.body.address },
+        { new: true, runValidators: true }
+      );
+      if (updatedCustomer && updatedCustomer.currentAddress != undefined && updatedCustomer.currentAddress['index'] == req.body.address['index']) {
+        updatedCustomer = await CustomerModel.findOneAndUpdate(
+          { _id: user },
+          { currentAddress: req.body.address },
+          { new: true, runValidators: true }
+        );
+      }
+    } else {
+      updatedCustomer = await CustomerModel.findByIdAndUpdate(
+        user,
+        { $push: { addresses: req.body.address } },
+        { new: true, runValidators: true }
+      );
+    }
+
+
+    if (updatedCustomer) {
+      return res.status(200).send({
+        success: true,
+        result: updatedCustomer,
+        message: `Address ${update ? 'updated' : 'added'}  successfully`
+      });
+    } else {
+      return res.status(400).send({
+        success: false,
+        message: `Failed to ${update ? 'update' : 'add'} address`
+      });
+    }
+
+  } catch (error) {
+    return res.status(400).send({
+      success: false,
+      error: error,
+      message: `Failed to ${update ? 'update' : 'add'} address`
     });
   }
 };

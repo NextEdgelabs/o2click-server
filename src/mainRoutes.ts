@@ -8,6 +8,7 @@ import { AuthRoutes } from "./utils/generic/auth/auth.routes";
 import { ServiceRoutes } from "./appModule/serviceModule/service.routes";
 import { AppConfigRoutes } from "./appModule/appGeneralInfo/routes/appConfig.routes";
 import { TransactionRoutes } from "./appModule/transactionModule/transaction.routes";
+import { ChatRoutes } from "./appModule/chatModule/chat.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -32,6 +33,9 @@ app.use("/service", ServiceRoutes);
 
 // api/transaction
 app.use("/transaction", TransactionRoutes);
+
+// api/chat
+app.use("/chat", ChatRoutes);
 
 
 

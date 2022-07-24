@@ -5,6 +5,7 @@ import { ServiceRequestModel, ServiceStatus, TransactionStatus } from "./service
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionMedium, TransactionType } from "../transactionModule/transaction.model";
+import { ChatRoomModel } from "../chatModule/chatroom.model";
 
 export const createService = async (req: Request, res: Response) => {
     try {
@@ -106,7 +107,13 @@ export const createServiceRequest = async (req: any, res: Response) => {
         const newServiceRequest = await ServiceRequestModel.create({ ...req.body });
 
         if (newServiceRequest) {
-            const service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+            let service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+
+            const newChatRoom = await ChatRoomModel.create({ customer: req.body.user });
+            if (newChatRoom) {
+                service = await ServiceRequestModel.findByIdAndUpdate(newServiceRequest._id, { chatRoomId: newChatRoom._id }, { new: true })
+                    .populate("service");
+            }
 
             const transaction = initializeTransaction(
                 req.body.user,

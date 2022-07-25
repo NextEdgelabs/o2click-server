@@ -10,19 +10,7 @@ export class AppConfig {
   type: string;
 
   @prop()
-  value: string;
-
-  @prop()
-  showButton: boolean;
-
-  @prop()
-  days: [Object];
-
-  @prop()
-  images: [string];
-
-  @prop()
-  reasons: [Object];
+  value: any;
 
   @prop()
   commonType: string;

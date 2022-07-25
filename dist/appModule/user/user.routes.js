@@ -16,3 +16,4 @@ exports.UserRoutes.put("/deleteFCMToken", verify_jwt_token_1.verifyJwtToken, Use
 exports.UserRoutes.post("/fetchAllUser", verify_jwt_token_1.verifyJwtToken, User_controllers_1.fetchAllUser);
 exports.UserRoutes.post("/suspendUser", verify_jwt_token_1.verifyJwtToken, User_controllers_1.suspendUser);
 exports.UserRoutes.post("/deleteUser", verify_jwt_token_1.verifyJwtToken, User_controllers_1.deleteUser);
+exports.UserRoutes.put("/addNewAddress", verify_jwt_token_1.verifyJwtToken, User_controllers_1.addNewAddress);

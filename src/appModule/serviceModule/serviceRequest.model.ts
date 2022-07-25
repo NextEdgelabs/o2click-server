@@ -8,6 +8,7 @@ import { Service } from "./service.model";
 export enum ServiceStatus {
     PENDING = 'Pending',
     STUCK = 'Stuck',
+    INPROGRESS = 'Inprogress',
     COMPLETE = 'Complete'
 }
 

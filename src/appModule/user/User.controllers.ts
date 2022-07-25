@@ -3,6 +3,7 @@ import { UserModel, UserRole } from "./User";
 import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
+import { EmployeeModel } from "../employeeModule/employee.model";
 
 function generateRandomNumber(min: any, max: any) {
   return Math.floor(Math.random() * (max - min) + min);
@@ -34,6 +35,10 @@ export const register = async (
           ...req.body,
         });
       }
+    } else if (req.body.role == UserRole.EMPLOYEE) {
+      user = await EmployeeModel.create({
+        ...req.body,
+      });
     } else {
       user = await UserModel.create({
         ...req.body,
@@ -85,19 +90,36 @@ export const isUserExists = async (
   next: NextFunction
 ) => {
   try {
-    const { business = false } = req.body;
-    let businessDetail;
-    const user = await CustomerModel.findOne({
-      phone: String(req.body.phone),
-    });
+    const { userRole } = req.body;
+    let user;
+    if (userRole == UserRole.CUSTOMER) {
+      user = await CustomerModel.findOne({
+        phone: String(req.body.phone),
+      });
+    } else {
+      user = await EmployeeModel.findOne({
+        phone: String(req.body.phone),
+      });
+    }
+
     if (req.body.fcmToken) {
-      await CustomerModel.findOneAndUpdate(
-        {
-          phone: req.body.phone,
-        },
-        { $addToSet: { fcmTokens: req.body.fcmToken } },
-        { runValidators: true, new: true }
-      );
+      if (userRole == UserRole.CUSTOMER) {
+        await CustomerModel.findOneAndUpdate(
+          {
+            phone: req.body.phone,
+          },
+          { $addToSet: { fcmTokens: req.body.fcmToken } },
+          { runValidators: true, new: true }
+        );
+      } else {
+        await EmployeeModel.findOneAndUpdate(
+          {
+            phone: req.body.phone,
+          },
+          { $addToSet: { fcmTokens: req.body.fcmToken } },
+          { runValidators: true, new: true }
+        );
+      }
     }
     if (!user) {
       return res.status(200).send({
@@ -109,7 +131,6 @@ export const isUserExists = async (
         message: "User Already exists",
         success: true,
         result: user,
-        business: businessDetail,
         accessToken: await createAccessToken(user._id),
       });
     }
@@ -147,10 +168,19 @@ export const updateProfile = async (
       req.body.currentAddress = JSON.parse(req.body.currentAddress);
     }
     req.body.updatedAt = Date.now();
-    const user = await CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    let user;
+    if (req.body.userRole == UserRole.CUSTOMER) {
+      user = await CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
+        new: true,
+        runValidators: true,
+      });
+    } else {
+      user = await EmployeeModel.findByIdAndUpdate(req.body.user, req.body, {
+        new: true,
+        runValidators: true,
+      });
+    }
+
     return res.status(200).json({
       message: "Profile updated successfully",
       success: true,

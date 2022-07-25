@@ -221,3 +221,105 @@ export const updateServiceRequestTransactionStatus = async (req: Request, res: R
         });
     }
 }
+
+export const updateServiceRequestStatus = async (req: Request, res: Response) => {
+    try {
+
+        const { serviceRequestId, status } = req.body;
+
+        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { serviceStatus: status });
+
+        if (updatedServiceRequest) {
+            return res.status(200).send({
+                message: "Service status updated successfully",
+                success: true,
+                result: updatedServiceRequest,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update service status"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to update service status",
+            error: error,
+        });
+    }
+}
+
+export const fetchServiceRequestsForEmployee = async (req: Request, res: Response) => {
+    try {
+
+        const { type } = req.body;
+        let serviceRequests;
+        if (type == 'Assigned') {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('user', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+        } else if (type == 'Inprogress') {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.INPROGRESS })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('user', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+        } else if (type == 'Overdue') {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.STUCK })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('user', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+        } else {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('user', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+        }
+
+        if (serviceRequests) {
+            return res.status(200).send({
+                message: "Service requests fetched successfully",
+                success: true,
+                result: serviceRequests,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch service requests"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch service requests",
+            error: error,
+        });
+    }
+}

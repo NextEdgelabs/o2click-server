@@ -56,9 +56,9 @@ __decorate([
     __metadata("design:type", mongodb_1.ObjectId)
 ], ServiceRequest.prototype, "transactionId", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ enum: TransactionStatus }),
+    (0, typegoose_1.prop)({ enum: TransactionStatus, default: TransactionStatus.PENDING }),
     __metadata("design:type", String)
-], ServiceRequest.prototype, "trasactionStatus", void 0);
+], ServiceRequest.prototype, "transactionStatus", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
@@ -83,6 +83,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], ServiceRequest.prototype, "dueDate", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Date)
+], ServiceRequest.prototype, "completedOn", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Number)

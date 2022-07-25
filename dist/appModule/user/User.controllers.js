@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.deleteFCMToken = exports.updateProfile = exports.isUserExists = exports.editUser = exports.register = void 0;
+exports.addNewAddress = exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.deleteFCMToken = exports.updateProfile = exports.isUserExists = exports.editUser = exports.register = void 0;
 const User_1 = require("./User");
 const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
@@ -124,13 +124,16 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
                 }
             }
         }
+        if (req.body.currentAddress) {
+            req.body.currentAddress = JSON.parse(req.body.currentAddress);
+        }
         req.body.updatedAt = Date.now();
-        const user = yield User_1.UserModel.findByIdAndUpdate(req.body.user, req.body, {
+        const user = yield customer_model_1.CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
             new: true,
             runValidators: true,
         });
         return res.status(200).json({
-            message: "User Updated",
+            message: "Profile updated successfully",
             success: true,
             result: user,
         });
@@ -218,3 +221,42 @@ const deleteUser = (req, res, next) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.deleteUser = deleteUser;
+const addNewAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    let { user, update } = req.body;
+    if (update)
+        update = JSON.parse(update);
+    try {
+        req.body.address = JSON.parse(req.body.address);
+        let updatedCustomer;
+        if (update) {
+            updatedCustomer = yield customer_model_1.CustomerModel.findOneAndUpdate({ _id: user, "addresses.index": req.body.address['index'] }, { "addresses.$": req.body.address }, { new: true, runValidators: true });
+            if (updatedCustomer && updatedCustomer.currentAddress != undefined && updatedCustomer.currentAddress['index'] == req.body.address['index']) {
+                updatedCustomer = yield customer_model_1.CustomerModel.findOneAndUpdate({ _id: user }, { currentAddress: req.body.address }, { new: true, runValidators: true });
+            }
+        }
+        else {
+            updatedCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, { $push: { addresses: req.body.address } }, { new: true, runValidators: true });
+        }
+        if (updatedCustomer) {
+            return res.status(200).send({
+                success: true,
+                result: updatedCustomer,
+                message: `Address ${update ? 'updated' : 'added'}  successfully`
+            });
+        }
+        else {
+            return res.status(400).send({
+                success: false,
+                message: `Failed to ${update ? 'update' : 'add'} address`
+            });
+        }
+    }
+    catch (error) {
+        return res.status(400).send({
+            success: false,
+            error: error,
+            message: `Failed to ${update ? 'update' : 'add'} address`
+        });
+    }
+});
+exports.addNewAddress = addNewAddress;

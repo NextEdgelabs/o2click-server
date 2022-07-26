@@ -55,7 +55,7 @@ export class ServiceRequest {
     rzpOrderId: String;
 
     @prop({ ref: () => Customer })
-    user: Ref<Customer>;
+    customer: Ref<Customer>;
 
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;

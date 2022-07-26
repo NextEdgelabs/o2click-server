@@ -70,6 +70,7 @@ export const createServiceRequest = async (req: any, res: Response) => {
 
         req.body.documents = [];
         req.body.audioNotes = [];
+        req.body.customer = req.body.user;
 
         if (req.files != null) {
 
@@ -160,11 +161,11 @@ export const fetchServiceRequestsByUserId = async (req: Request, res: Response) 
         const { pending, completed } = req.body;
         let serviceRequests;
         if (pending) {
-            serviceRequests = await ServiceRequestModel.find({ user: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
         } else if (completed) {
-            serviceRequests = await ServiceRequestModel.find({ user: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
         } else {
-            serviceRequests = await ServiceRequestModel.find({ user: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
         }
 
         if (serviceRequests) {

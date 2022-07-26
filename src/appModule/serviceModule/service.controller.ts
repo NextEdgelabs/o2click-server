@@ -263,7 +263,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
             serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING })
                 .sort({ createdAt: -1 })
                 .populate('service')
-                .populate('user', {
+                .populate('customer', {
                     _id: 1,
                     fullName: 1,
                     avatar: 1,
@@ -273,7 +273,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
             serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.INPROGRESS })
                 .sort({ createdAt: -1 })
                 .populate('service')
-                .populate('user', {
+                .populate('customer', {
                     _id: 1,
                     fullName: 1,
                     avatar: 1,
@@ -283,7 +283,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
             serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.STUCK })
                 .sort({ createdAt: -1 })
                 .populate('service')
-                .populate('user', {
+                .populate('customer', {
                     _id: 1,
                     fullName: 1,
                     avatar: 1,
@@ -293,7 +293,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
             serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS })
                 .sort({ createdAt: -1 })
                 .populate('service')
-                .populate('user', {
+                .populate('customer', {
                     _id: 1,
                     fullName: 1,
                     avatar: 1,

@@ -24,19 +24,9 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     else {
         URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
     }
-    axios
-        .get(URL)
-        .then(function (response) {
-        res.status(200).send({
-            success: true,
-            result: response.data,
-        });
-    })
-        .catch(function (error) {
-        res.status(200).send({
-            success: true,
-            error: error,
-        });
+    res.status(200).send({
+        success: true,
+        result: { 'type': 'success' },
     });
 });
 exports.sendOTPtoUser = sendOTPtoUser;
@@ -68,19 +58,9 @@ exports.resendOTPtoUser = resendOTPtoUser;
 const verifyOTPofUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { mobileNo, otp } = req.body;
     const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
-    axios
-        .get(URL)
-        .then(function (response) {
-        res.status(200).send({
-            success: true,
-            result: response.data,
-        });
-    })
-        .catch(function (error) {
-        res.status(200).send({
-            success: true,
-            error: error,
-        });
+    res.status(200).send({
+        success: true,
+        result: { 'type': 'success' },
     });
 });
 exports.verifyOTPofUser = verifyOTPofUser;

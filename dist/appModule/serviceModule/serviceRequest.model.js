@@ -20,6 +20,7 @@ var ServiceStatus;
 (function (ServiceStatus) {
     ServiceStatus["PENDING"] = "Pending";
     ServiceStatus["STUCK"] = "Stuck";
+    ServiceStatus["INPROGRESS"] = "Inprogress";
     ServiceStatus["COMPLETE"] = "Complete";
 })(ServiceStatus = exports.ServiceStatus || (exports.ServiceStatus = {}));
 var TransactionStatus;
@@ -66,7 +67,7 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ ref: () => customer_model_1.Customer }),
     __metadata("design:type", Object)
-], ServiceRequest.prototype, "user", void 0);
+], ServiceRequest.prototype, "customer", void 0);
 __decorate([
     (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)

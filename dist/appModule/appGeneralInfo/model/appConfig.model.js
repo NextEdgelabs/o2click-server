@@ -19,24 +19,8 @@ __decorate([
 ], AppConfig.prototype, "type", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
-    __metadata("design:type", String)
+    __metadata("design:type", Object)
 ], AppConfig.prototype, "value", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Boolean)
-], AppConfig.prototype, "showButton", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Array)
-], AppConfig.prototype, "days", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Array)
-], AppConfig.prototype, "images", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Array)
-], AppConfig.prototype, "reasons", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)

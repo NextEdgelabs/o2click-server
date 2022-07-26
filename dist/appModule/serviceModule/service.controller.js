@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateServiceRequestTransactionStatus = exports.fetchServiceRequestsByUserId = exports.createServiceRequest = exports.fetchAllServices = exports.createService = void 0;
+exports.fetchServiceRequestsForEmployee = exports.updateServiceRequestStatus = exports.updateServiceRequestTransactionStatus = exports.fetchServiceRequestsByUserId = exports.createServiceRequest = exports.fetchAllServices = exports.createService = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("./service.model");
 const serviceRequest_model_1 = require("./serviceRequest.model");
@@ -75,6 +75,7 @@ const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
     try {
         req.body.documents = [];
         req.body.audioNotes = [];
+        req.body.customer = req.body.user;
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {
@@ -143,13 +144,13 @@ const fetchServiceRequestsByUserId = (req, res) => __awaiter(void 0, void 0, voi
         const { pending, completed } = req.body;
         let serviceRequests;
         if (pending) {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
         }
         else if (completed) {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
         }
         else {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
         }
         if (serviceRequests) {
             return res.status(200).send({
@@ -203,3 +204,103 @@ const updateServiceRequestTransactionStatus = (req, res) => __awaiter(void 0, vo
     }
 });
 exports.updateServiceRequestTransactionStatus = updateServiceRequestTransactionStatus;
+const updateServiceRequestStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { serviceRequestId, status } = req.body;
+        const updatedServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { serviceStatus: status });
+        if (updatedServiceRequest) {
+            return res.status(200).send({
+                message: "Service status updated successfully",
+                success: true,
+                result: updatedServiceRequest,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update service status"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to update service status",
+            error: error,
+        });
+    }
+});
+exports.updateServiceRequestStatus = updateServiceRequestStatus;
+const fetchServiceRequestsForEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { type } = req.body;
+        let serviceRequests;
+        if (type == 'Assigned') {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
+        else if (type == 'Inprogress') {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.INPROGRESS })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
+        else if (type == 'Overdue') {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.STUCK })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
+        else {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
+        if (serviceRequests) {
+            return res.status(200).send({
+                message: "Service requests fetched successfully",
+                success: true,
+                result: serviceRequests,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch service requests"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch service requests",
+            error: error,
+        });
+    }
+});
+exports.fetchServiceRequestsForEmployee = fetchServiceRequestsForEmployee;

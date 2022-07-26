@@ -9,7 +9,8 @@ export enum ServiceStatus {
     PENDING = 'Pending',
     STUCK = 'Stuck',
     INPROGRESS = 'Inprogress',
-    COMPLETE = 'Complete'
+    COMPLETED = 'Completed',
+    CANCELLED = 'Cancelled'
 }
 
 export enum TransactionStatus {
@@ -80,6 +81,12 @@ export class ServiceRequest {
 
     @prop()
     chatRoomId: ObjectId;
+
+    @prop()
+    feedback: {
+        "rating": number,
+        "feedback": String
+    };
 
 }
 

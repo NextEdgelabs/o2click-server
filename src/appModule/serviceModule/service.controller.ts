@@ -163,7 +163,7 @@ export const fetchServiceRequestsByUserId = async (req: Request, res: Response) 
         if (pending) {
             serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
         } else if (completed) {
-            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETED }).sort({ createdAt: -1 }).populate('service');
         } else {
             serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
         }
@@ -289,8 +289,26 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     avatar: 1,
                     phone: 1
                 });
+        } else if (type == 'Completed') {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETED })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
         } else {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS })
+            serviceRequests = await ServiceRequestModel.find({
+                employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS,
+                $or: [
+                    { serviceStatus: ServiceStatus.PENDING },
+                    { serviceStatus: ServiceStatus.INPROGRESS },
+                    { serviceStatus: ServiceStatus.STUCK },
+
+                ]
+            })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {

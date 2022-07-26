@@ -16,6 +16,7 @@ const serviceRequest_model_1 = require("./serviceRequest.model");
 const config_1 = require("../../config");
 const transaction_controller_1 = require("../transactionModule/transaction.controller");
 const transaction_model_1 = require("../transactionModule/transaction.model");
+const chatroom_model_1 = require("../chatModule/chatroom.model");
 const createService = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const newService = yield service_model_1.ServiceModel.create(Object.assign({}, req.body));
@@ -99,7 +100,12 @@ const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
         req.body.rzpOrderId = result.id;
         const newServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.create(Object.assign({}, req.body));
         if (newServiceRequest) {
-            const service = yield serviceRequest_model_1.ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+            let service = yield serviceRequest_model_1.ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: req.body.user });
+            if (newChatRoom) {
+                service = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(newServiceRequest._id, { chatRoomId: newChatRoom._id }, { new: true })
+                    .populate("service");
+            }
             const transaction = (0, transaction_controller_1.initializeTransaction)(req.body.user, newServiceRequest._id, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
             if (service) {
                 return res.status(200).send({
@@ -134,7 +140,17 @@ const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.createServiceRequest = createServiceRequest;
 const fetchServiceRequestsByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
+        const { pending, completed } = req.body;
+        let serviceRequests;
+        if (pending) {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
+        }
+        else if (completed) {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+        }
+        else {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ user: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
+        }
         if (serviceRequests) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",

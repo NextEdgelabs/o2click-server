@@ -1,5 +1,8 @@
 import { getModelForClass, prop, Ref } from "@typegoose/typegoose";
 import { ObjectId } from "mongodb";
+import { AdminAuthUser } from "../../adminModule/adminAuth/adminAuth";
+import { Customer } from "../customerModule/customer.model";
+import { Employee } from "../employeeModule/employee.model";
 import { Service } from "../serviceModule/service.model";
 import { User } from "../user/User";
 
@@ -31,14 +34,23 @@ export class Transaction {
     @prop({ enum: TransactionType })
     transactionType: TransactionType;
 
-    @prop({ ref: () => User })
-    user: Ref<User>;
+    @prop({ ref: () => Customer })
+    customer: Ref<Customer>;
 
-    @prop({ ref: () => User })
-    from: Ref<User>
+    @prop({ ref: () => Employee })
+    employee: Ref<Employee>;
 
-    @prop({ ref: () => User })
-    to: Ref<User>
+    @prop({ ref: () => AdminAuthUser })
+    admin: Ref<AdminAuthUser>;
+
+    @prop({ ref: () => AdminAuthUser })
+    mainAdmin: Ref<AdminAuthUser>;
+
+    @prop()
+    from: ObjectId
+
+    @prop()
+    to: ObjectId
 
     @prop()
     amount: number;

@@ -4,8 +4,9 @@ import { ServiceModel } from "./service.model";
 import { ServiceRequestModel, ServiceStatus, TransactionStatus } from "./serviceRequest.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
-import { TransactionMedium, TransactionType } from "../transactionModule/transaction.model";
+import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
+import { UserModel, UserRole } from "../user/User";
 
 export const createService = async (req: Request, res: Response) => {
     try {
@@ -116,8 +117,13 @@ export const createServiceRequest = async (req: any, res: Response) => {
                     .populate("service");
             }
 
+
+            const admin = await UserModel.findOne({ role: UserRole.MAINADMIN });
+
             const transaction = initializeTransaction(
                 req.body.user,
+                UserRole.CUSTOMER,
+                admin?._id,
                 newServiceRequest._id,
                 req.body.rzpOrderId,
                 TransactionType.DEBIT,
@@ -153,6 +159,8 @@ export const createServiceRequest = async (req: any, res: Response) => {
         });
     }
 }
+
+
 
 
 export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {

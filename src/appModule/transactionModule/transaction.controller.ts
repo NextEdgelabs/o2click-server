@@ -1,4 +1,4 @@
-import { Response, NextFunction } from "express";
+import { Request, Response, NextFunction } from "express";
 import { UserModel, UserRole } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus } from "./transaction.model";
@@ -6,6 +6,8 @@ import { ServiceRequestModel } from "../serviceModule/serviceRequest.model";
 
 export async function initializeTransaction(
     user: any,
+    userRole: any,
+    to: any,
     service: any,
     razorPayId: any,
     transactionType: any,
@@ -13,13 +15,16 @@ export async function initializeTransaction(
     amount: any
 ) {
     return new Promise(async (res, rej) => {
-        const admin = await UserModel.findOne({ role: UserRole.ADMIN });
+        // const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
         let trans = await TransactionModel.create({
-            user: user,
+            customer: userRole == UserRole.CUSTOMER ? user : undefined,
+            employee: userRole == UserRole.EMPLOYEE ? user : undefined,
+            admin: userRole == UserRole.ADMIN ? user : undefined,
+            mainAdmin: userRole == UserRole.MAINADMIN ? user : undefined,
             service: service,
             from: user,
-            to: admin?._id,
+            to: to,
             rzpOrderId: razorPayId,
             transactionStatus: TransactionStatus.PENDING,
             transactionType: transactionType,
@@ -34,6 +39,8 @@ export async function initializeTransaction(
         }
     });
 }
+
+
 
 export const updateTransactionStatus = async (
     req: any,
@@ -110,5 +117,42 @@ export const updateTransactionStatus = async (
         return res.status(200).json("payment saved");
     } catch (error) {
         return res.status(200).json("payment saved");
+    }
+};
+
+export const fetchTransactionsByUserId = async (req: Request, res: Response) => {
+    try {
+        const { userRole } = req.body;
+
+        let transactions;
+        if (userRole == UserRole.CUSTOMER) {
+            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        } else if (userRole == UserRole.EMPLOYEE) {
+            transactions = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        } else {
+            transactions = await ServiceRequestModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        }
+
+        if (transactions) {
+            return res.status(200).send({
+                message: "Transactions fetched successfully",
+                success: true,
+                result: transactions,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch transactions"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch transactions",
+            error: error,
+        });
     }
 };

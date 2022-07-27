@@ -3,6 +3,7 @@ import { UserModel, UserRole } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus } from "./transaction.model";
 import { ServiceRequestModel } from "../serviceModule/serviceRequest.model";
+import { WithdrawRequestModel } from "./withdrawRequest.model";
 
 export async function initializeTransaction(
     user: any,
@@ -122,15 +123,15 @@ export const updateTransactionStatus = async (
 
 export const fetchTransactionsByUserId = async (req: Request, res: Response) => {
     try {
-        const { userRole } = req.body;
+        const { userRole, startDate } = req.body;
 
         let transactions;
         if (userRole == UserRole.CUSTOMER) {
             transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         } else if (userRole == UserRole.EMPLOYEE) {
-            transactions = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+            transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate } }).sort({ createdAt: -1 });
         } else {
-            transactions = await ServiceRequestModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+            transactions = await TransactionModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }
 
         if (transactions) {
@@ -152,6 +153,37 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         return res.status(200).send({
             success: false,
             message: "Failed to fetch transactions",
+            error: error,
+        });
+    }
+};
+
+export const createWithdrawRequest = async (req: Request, res: Response) => {
+    try {
+        const { user } = req.body;
+        req.body.employee = user;
+
+        const withdrawRequest = await WithdrawRequestModel.create({ ...req.body });
+
+        if (withdrawRequest) {
+            return res.status(200).send({
+                message: "Withdraw request sent successfully",
+                success: true,
+                result: withdrawRequest,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to send withdraw request"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to send withdraw request",
             error: error,
         });
     }

@@ -4,17 +4,20 @@ import { User } from "../user/User";
 
 export class Employee extends User {
 
-    @prop()
+    @prop({ default: 0 })
     completedCount: number;
 
-    @prop()
+    @prop({ default: 0 })
     assignedCount: number;
 
-    @prop()
+    @prop({ default: 0 })
     overdueCount: number;
 
-    @prop()
-    earnedMoney: number;
+    @prop({ default: 0 })
+    balance: number;
+
+    @prop({ default: 0 })
+    totalEarnedMoney: number;
 
 }
 

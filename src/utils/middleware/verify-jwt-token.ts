@@ -16,7 +16,7 @@ export const verifyJwtToken = async (
     if (payload.type != undefined) {
       const user = await AdminAuthUserModel.findById(payload.userId).exec();
       if (user) {
-        req.body.userId = user._id;
+        req.body.user = user._id;
         req.body.accessUserRole = user.userRole;
 
         return next();

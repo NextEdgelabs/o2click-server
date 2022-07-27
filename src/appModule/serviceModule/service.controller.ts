@@ -166,12 +166,14 @@ export const createServiceRequest = async (req: any, res: Response) => {
 export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {
     try {
 
-        const { pending, completed } = req.body;
+        const { type } = req.body;
         let serviceRequests;
-        if (pending) {
+        if (type == 'Pending') {
             serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
-        } else if (completed) {
+        } else if (type == 'Completed') {
             serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETED }).sort({ createdAt: -1 }).populate('service');
+        } else if (type == 'Cancelled') {
+            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.CANCELLED }).sort({ createdAt: -1 }).populate('service');
         } else {
             serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
         }

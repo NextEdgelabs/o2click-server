@@ -123,13 +123,13 @@ export const updateTransactionStatus = async (
 
 export const fetchTransactionsByUserId = async (req: Request, res: Response) => {
     try {
-        const { userRole, startDate } = req.body;
+        const { userRole, startDate, endDate } = req.body;
 
         let transactions;
         if (userRole == UserRole.CUSTOMER) {
             transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         } else if (userRole == UserRole.EMPLOYEE) {
-            transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate } }).sort({ createdAt: -1 });
+            transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
         } else {
             transactions = await TransactionModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }

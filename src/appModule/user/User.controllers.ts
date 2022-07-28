@@ -293,50 +293,90 @@ export const deleteUser = async (
   }
 };
 
-export const addNewAddress = async (
+export const manageAddress = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction 
 ) => {
-  let { user, update } = req.body;
-  if (update) update = JSON.parse(update);
+  let { user, setDefault , deleteAddress } = req.body;
+  let address ;
+  // if (update) update = JSON.parse(update);
   try {
+    
 
-    req.body.address = JSON.parse(req.body.address);
     let updatedCustomer;
+    if(!setDefault) address = JSON.parse(req.body.address);
+    
+if(deleteAddress)
+{
+  
+  updatedCustomer = await CustomerModel.findOneAndUpdate(
+    { _id: user, "addresses._id" : address.id },
+    {
+      $pull: { addresses: address }
+      
+    },
+    { new: true, runValidators: true });
+  
 
-    if (update) {
-      updatedCustomer = await CustomerModel.findOneAndUpdate(
-        { _id: user, "addresses.index": req.body.address['index'] },
-        { "addresses.$": req.body.address },
-        { new: true, runValidators: true }
-      );
-      if (updatedCustomer && updatedCustomer.currentAddress != undefined && updatedCustomer.currentAddress['index'] == req.body.address['index']) {
-        updatedCustomer = await CustomerModel.findOneAndUpdate(
-          { _id: user },
-          { currentAddress: req.body.address },
-          { new: true, runValidators: true }
-        );
-      }
-    } else {
+} else  if(setDefault) {
+
       updatedCustomer = await CustomerModel.findByIdAndUpdate(
-        user,
-        { $push: { addresses: req.body.address } },
+         user, 
+        {
+          "addresses.$[].isDefault" : false   
+        },
+        { new: true, runValidators: true }
+          
+      );
+
+      updatedCustomer = await CustomerModel.findOneAndUpdate(
+       { _id :  user, "addresses._id" : req.body.addressId},
+       {
+         "addresses.$.isDefault" : true   
+       },
+       { new: true, runValidators: true }
+         
+     );
+
+
+    } else if (address['id'] != '') {
+      updatedCustomer = await CustomerModel.findOneAndUpdate(
+        { _id: user, "addresses._id" : address.id },
+        {
+          "addresses.$.isDefault": address.isDefault,
+          "addresses.$.city": address.city,
+          "addresses.$.residence": address.residence,
+          "addresses.$.area": address.area,
+          "addresses.$.state": address.state,
+          "addresses.$.type": address.type,
+          "addresses.$.pincode": address.pincode,
+          "addresses.$.landmark": (address.landmark) ? address.landmark : '',
+          
+        },
+        { new: true, runValidators: true }
+      );}  else {
+      
+      updatedCustomer = await CustomerModel.findByIdAndUpdate(
+          user ,
+        { $push: { addresses: address } },
         { new: true, runValidators: true }
       );
+    
     }
 
 
-    if (updatedCustomer) {
+  if (updatedCustomer) {
       return res.status(200).send({
         success: true,
         result: updatedCustomer,
-        message: `Address ${update ? 'updated' : 'added'}  successfully`
+        message: setDefault?'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully` ,
       });
+      
     } else {
       return res.status(400).send({
         success: false,
-        message: `Failed to ${update ? 'update' : 'add'} address`
+        message:  setDefault ?  'Failed to set address on default.' : `Failed to ${address['id'] != '' ? 'update' : 'add'} address`
       });
     }
 
@@ -344,7 +384,10 @@ export const addNewAddress = async (
     return res.status(400).send({
       success: false,
       error: error,
-      message: `Failed to ${update ? 'update' : 'add'} address`
+      message:  setDefault ?  'Failed to set address on default.' : `Failed to ${req.body.address['id'] != '' ? 'update' : 'add'} address`
     });
-  }
+   }
 };
+function a(a: any, arg1: string) {
+  throw new Error("Function not implemented.");
+}

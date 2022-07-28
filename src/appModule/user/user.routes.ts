@@ -10,7 +10,7 @@ import {
   deleteUser,
   suspendUser,
   editUser,
-  addNewAddress
+  manageAddress
 } from "./User.controllers";
 
 // api/user/register
@@ -38,4 +38,4 @@ UserRoutes.post("/suspendUser", verifyJwtToken, suspendUser);
 UserRoutes.post("/deleteUser", verifyJwtToken, deleteUser);
 
 // api/user/addNewAddress
-UserRoutes.put("/addNewAddress", verifyJwtToken, addNewAddress);
+UserRoutes.put("/manageAddress", verifyJwtToken, manageAddress);

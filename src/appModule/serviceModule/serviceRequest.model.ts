@@ -44,7 +44,10 @@ export class ServiceRequest {
     }];
 
     @prop({ enum: ServiceStatus, default: ServiceStatus.PENDING })
-    serviceStatus: ServiceStatus;
+    customerServiceStatus: ServiceStatus;
+
+    @prop({ enum: ServiceStatus, default: ServiceStatus.PENDING })
+    employeeServiceStatus: ServiceStatus;
 
     @prop()
     transactionId: ObjectId;
@@ -68,7 +71,10 @@ export class ServiceRequest {
     service: Ref<Service>;
 
     @prop()
-    dueDate: Date;
+    customerDueDate: Date;
+
+    @prop()
+    employeeDueDate: Date;
 
     @prop()
     completedOn: Date;

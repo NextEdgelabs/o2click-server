@@ -19,6 +19,18 @@ export class Employee extends User {
     @prop({ default: 0 })
     totalEarnedMoney: number;
 
+    @prop({})
+    bankName: String;
+
+    @prop({})
+    accountNumber: String;
+
+    @prop({})
+    IFSCCode: String;
+
+    @prop({})
+    upiId: String;
+
 }
 
 export const EmployeeModel = getModelForClass(Employee, {

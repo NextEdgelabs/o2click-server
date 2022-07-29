@@ -17,6 +17,7 @@ const config_1 = require("../../config");
 const transaction_controller_1 = require("../transactionModule/transaction.controller");
 const transaction_model_1 = require("../transactionModule/transaction.model");
 const chatroom_model_1 = require("../chatModule/chatroom.model");
+const User_1 = require("../user/User");
 const createService = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const newService = yield service_model_1.ServiceModel.create(Object.assign({}, req.body));
@@ -73,9 +74,12 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.fetchAllServices = fetchAllServices;
 const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
+        const { dueDate, user } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
-        req.body.customer = req.body.user;
+        req.body.customer = user;
+        req.body.customerDueDate = dueDate;
+        req.body.employeeDueDate = dueDate;
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {
@@ -102,12 +106,13 @@ const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
         const newServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.create(Object.assign({}, req.body));
         if (newServiceRequest) {
             let service = yield serviceRequest_model_1.ServiceRequestModel.findById(newServiceRequest._id).populate("service");
-            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: req.body.user });
+            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: user });
             if (newChatRoom) {
                 service = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(newServiceRequest._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");
             }
-            const transaction = (0, transaction_controller_1.initializeTransaction)(req.body.user, newServiceRequest._id, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
+            const admin = yield User_1.UserModel.findOne({ role: User_1.UserRole.MAINADMIN });
+            const transaction = (0, transaction_controller_1.initializeTransaction)(user, User_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newServiceRequest._id, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
             if (service) {
                 return res.status(200).send({
                     message: "Service request sent successfully",
@@ -141,17 +146,30 @@ const createServiceRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.createServiceRequest = createServiceRequest;
 const fetchServiceRequestsByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { pending, completed } = req.body;
+        const { type, userRole } = req.body;
         let serviceRequests;
-        if (pending) {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
+        let serviceStatusFilter;
+        if (type == 'Pending') {
+            if (userRole == User_1.UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: serviceRequest_model_1.ServiceStatus.PENDING };
+            else
+                serviceStatusFilter = { employeeServiceStatus: serviceRequest_model_1.ServiceStatus.PENDING };
         }
-        else if (completed) {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+        else if (type == 'Completed') {
+            if (userRole == User_1.UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: serviceRequest_model_1.ServiceStatus.COMPLETED };
+            else
+                serviceStatusFilter = { employeeServiceStatus: serviceRequest_model_1.ServiceStatus.COMPLETED };
+        }
+        else if (type == 'Cancelled') {
+            if (userRole == User_1.UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: serviceRequest_model_1.ServiceStatus.CANCELLED };
+            else
+                serviceStatusFilter = { employeeServiceStatus: serviceRequest_model_1.ServiceStatus.CANCELLED };
         }
         else {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
         }
+        serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find(Object.assign({ customer: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS }, serviceStatusFilter)).sort({ createdAt: -1 }).populate('service');
         if (serviceRequests) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
@@ -207,7 +225,13 @@ exports.updateServiceRequestTransactionStatus = updateServiceRequestTransactionS
 const updateServiceRequestStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { serviceRequestId, status } = req.body;
-        const updatedServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { serviceStatus: status });
+        let updatedServiceRequest;
+        if (status == serviceRequest_model_1.ServiceStatus.CANCELLED) {
+            updatedServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() });
+        }
+        else {
+            updatedServiceRequest = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status });
+        }
         if (updatedServiceRequest) {
             return res.status(200).send({
                 message: "Service status updated successfully",
@@ -269,8 +293,26 @@ const fetchServiceRequestsForEmployee = (req, res) => __awaiter(void 0, void 0, 
                 phone: 1
             });
         }
+        else if (type == 'Completed') {
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS, serviceStatus: serviceRequest_model_1.ServiceStatus.COMPLETED })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
         else {
-            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({ employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS })
+            serviceRequests = yield serviceRequest_model_1.ServiceRequestModel.find({
+                employee: req.body.user, transactionStatus: serviceRequest_model_1.TransactionStatus.SUCCESS,
+                $or: [
+                    { serviceStatus: serviceRequest_model_1.ServiceStatus.PENDING },
+                    { serviceStatus: serviceRequest_model_1.ServiceStatus.INPROGRESS },
+                    { serviceStatus: serviceRequest_model_1.ServiceStatus.STUCK },
+                ]
+            })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {

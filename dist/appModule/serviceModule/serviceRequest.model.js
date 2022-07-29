@@ -21,7 +21,8 @@ var ServiceStatus;
     ServiceStatus["PENDING"] = "Pending";
     ServiceStatus["STUCK"] = "Stuck";
     ServiceStatus["INPROGRESS"] = "Inprogress";
-    ServiceStatus["COMPLETE"] = "Complete";
+    ServiceStatus["COMPLETED"] = "Completed";
+    ServiceStatus["CANCELLED"] = "Cancelled";
 })(ServiceStatus = exports.ServiceStatus || (exports.ServiceStatus = {}));
 var TransactionStatus;
 (function (TransactionStatus) {
@@ -51,7 +52,11 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ enum: ServiceStatus, default: ServiceStatus.PENDING }),
     __metadata("design:type", String)
-], ServiceRequest.prototype, "serviceStatus", void 0);
+], ServiceRequest.prototype, "customerServiceStatus", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ enum: ServiceStatus, default: ServiceStatus.PENDING }),
+    __metadata("design:type", String)
+], ServiceRequest.prototype, "employeeServiceStatus", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", mongodb_1.ObjectId)
@@ -83,11 +88,19 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
-], ServiceRequest.prototype, "dueDate", void 0);
+], ServiceRequest.prototype, "customerDueDate", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Date)
+], ServiceRequest.prototype, "employeeDueDate", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], ServiceRequest.prototype, "completedOn", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Date)
+], ServiceRequest.prototype, "cancelledOn", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Number)
@@ -100,6 +113,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", mongodb_1.ObjectId)
 ], ServiceRequest.prototype, "chatRoomId", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Object)
+], ServiceRequest.prototype, "feedback", void 0);
 exports.ServiceRequest = ServiceRequest;
 exports.ServiceRequestModel = (0, typegoose_1.getModelForClass)(ServiceRequest, {
     schemaOptions: { timestamps: true },

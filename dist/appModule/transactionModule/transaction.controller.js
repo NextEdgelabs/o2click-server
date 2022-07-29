@@ -12,20 +12,23 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateTransactionStatus = exports.initializeTransaction = void 0;
+exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
 const User_1 = require("../user/User");
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
 const serviceRequest_model_1 = require("../serviceModule/serviceRequest.model");
-function initializeTransaction(user, service, razorPayId, transactionType, transactionMedium, amount) {
+const withdrawRequest_model_1 = require("./withdrawRequest.model");
+function initializeTransaction(user, userRole, to, service, razorPayId, transactionType, transactionMedium, amount) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
-            const admin = yield User_1.UserModel.findOne({ role: User_1.UserRole.ADMIN });
             let trans = yield transaction_model_1.TransactionModel.create({
-                user: user,
+                customer: userRole == User_1.UserRole.CUSTOMER ? user : undefined,
+                employee: userRole == User_1.UserRole.EMPLOYEE ? user : undefined,
+                admin: userRole == User_1.UserRole.ADMIN ? user : undefined,
+                mainAdmin: userRole == User_1.UserRole.MAINADMIN ? user : undefined,
                 service: service,
                 from: user,
-                to: admin === null || admin === void 0 ? void 0 : admin._id,
+                to: to,
                 rzpOrderId: razorPayId,
                 transactionStatus: transaction_model_1.TransactionStatus.PENDING,
                 transactionType: transactionType,
@@ -90,3 +93,69 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
     }
 });
 exports.updateTransactionStatus = updateTransactionStatus;
+const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { userRole, startDate, endDate } = req.body;
+        let transactions;
+        if (userRole == User_1.UserRole.CUSTOMER) {
+            transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        }
+        else if (userRole == User_1.UserRole.EMPLOYEE) {
+            transactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
+        }
+        else {
+            transactions = yield transaction_model_1.TransactionModel.find({ admin: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        }
+        if (transactions) {
+            return res.status(200).send({
+                message: "Transactions fetched successfully",
+                success: true,
+                result: transactions,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch transactions"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch transactions",
+            error: error,
+        });
+    }
+});
+exports.fetchTransactionsByUserId = fetchTransactionsByUserId;
+const createWithdrawRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { user } = req.body;
+        req.body.employee = user;
+        const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.create(Object.assign({}, req.body));
+        if (withdrawRequest) {
+            return res.status(200).send({
+                message: "Withdraw request sent successfully",
+                success: true,
+                result: withdrawRequest,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to send withdraw request"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to send withdraw request",
+            error: error,
+        });
+    }
+});
+exports.createWithdrawRequest = createWithdrawRequest;

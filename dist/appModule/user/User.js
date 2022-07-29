@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UserModel = exports.User = exports.UserRole = void 0;
+exports.UserModel = exports.User = exports.Address = exports.UserRole = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
 var UserRole;
 (function (UserRole) {
@@ -18,6 +18,41 @@ var UserRole;
     UserRole["ADMIN"] = "Admin";
     UserRole["MAINADMIN"] = "MainAdmin";
 })(UserRole = exports.UserRole || (exports.UserRole = {}));
+class Address {
+}
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Boolean)
+], Address.prototype, "isDefault", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "type", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "residence", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "area", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "city", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "state", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "pincode", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Address.prototype, "landmark", void 0);
+exports.Address = Address;
 class User {
 }
 __decorate([
@@ -69,7 +104,7 @@ __decorate([
     __metadata("design:type", Object)
 ], User.prototype, "currentAddress", void 0);
 __decorate([
-    (0, typegoose_1.prop)(),
+    (0, typegoose_1.prop)({ type: Address }),
     __metadata("design:type", Array)
 ], User.prototype, "addresses", void 0);
 __decorate([

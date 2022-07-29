@@ -11,30 +11,30 @@ export enum UserRole {
 export class Address {
   readonly _id: ObjectId;
 
-   @prop()
-  isDefault : Boolean;
+  @prop()
+  isDefault: Boolean;
 
-   @prop()
+  @prop()
   type: String;
 
-   @prop()
+  @prop()
   residence: String;
 
-   @prop()
-    area: String;
+  @prop()
+  area: String;
 
-   @prop()
-    city: String;
+  @prop()
+  city: String;
 
-   @prop()
-    state: String;
+  @prop()
+  state: String;
 
-   @prop()
-    pincode: String;
+  @prop()
+  pincode: String;
 
-   @prop()
-    landmark: String;
-  
+  @prop()
+  landmark: String;
+
 }
 
 export class User {
@@ -87,7 +87,7 @@ export class User {
     "landmark": String,
   };
 
-  @prop({type: Address})
+  @prop({ type: Address })
   addresses: Address[];
 
   @prop()

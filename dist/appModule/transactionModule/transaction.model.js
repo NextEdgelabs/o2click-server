@@ -11,8 +11,11 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TransactionModel = exports.Transaction = exports.TransactionMedium = exports.TransactionStatus = exports.TransactionType = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
+const mongodb_1 = require("mongodb");
+const adminAuth_1 = require("../../adminModule/adminAuth/adminAuth");
+const customer_model_1 = require("../customerModule/customer.model");
+const employee_model_1 = require("../employeeModule/employee.model");
 const service_model_1 = require("../serviceModule/service.model");
-const User_1 = require("../user/User");
 var TransactionType;
 (function (TransactionType) {
     TransactionType["CREDIT"] = "Credit";
@@ -37,16 +40,28 @@ __decorate([
     __metadata("design:type", String)
 ], Transaction.prototype, "transactionType", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => User_1.User }),
+    (0, typegoose_1.prop)({ ref: () => customer_model_1.Customer }),
     __metadata("design:type", Object)
-], Transaction.prototype, "user", void 0);
+], Transaction.prototype, "customer", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => User_1.User }),
+    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
+], Transaction.prototype, "employee", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ ref: () => adminAuth_1.AdminAuthUser }),
+    __metadata("design:type", Object)
+], Transaction.prototype, "admin", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ ref: () => adminAuth_1.AdminAuthUser }),
+    __metadata("design:type", Object)
+], Transaction.prototype, "mainAdmin", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", mongodb_1.ObjectId)
 ], Transaction.prototype, "from", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => User_1.User }),
-    __metadata("design:type", Object)
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", mongodb_1.ObjectId)
 ], Transaction.prototype, "to", void 0);
 __decorate([
     (0, typegoose_1.prop)(),

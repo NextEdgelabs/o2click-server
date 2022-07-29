@@ -27,20 +27,25 @@ export const sendOTPtoUser = async (
     URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
   }
 
-  axios
-    .get(URL)
-    .then(function (response: any) {
-      res.status(200).send({
-        success: true,
-        result: response.data,
-      });
-    })
-    .catch(function (error: any) {
-      res.status(200).send({
-        success: true,
-        error: error,
-      });
-    });
+  res.status(200).send({
+    success: true,
+    result: { 'type': 'success' },
+  });
+
+  // axios
+  //   .get(URL)
+  //   .then(function (response: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       result: response.data,
+  //     });
+  //   })
+  //   .catch(function (error: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       error: error,
+  //     });
+  //   });
 };
 
 export const resendOTPtoUser = async (
@@ -80,18 +85,24 @@ export const verifyOTPofUser = async (
   const { mobileNo, otp } = req.body;
 
   const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
-  axios
-    .get(URL)
-    .then(function (response: any) {
-      res.status(200).send({
-        success: true,
-        result: response.data,
-      });
-    })
-    .catch(function (error: any) {
-      res.status(200).send({
-        success: true,
-        error: error,
-      });
-    });
+
+  res.status(200).send({
+    success: true,
+    result: { 'type': 'success' },
+  });
+
+  // axios
+  //   .get(URL)
+  //   .then(function (response: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       result: response.data,
+  //     });
+  //   })
+  //   .catch(function (error: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       error: error,
+  //     });
+  //   });
 };

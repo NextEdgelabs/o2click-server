@@ -1,11 +1,14 @@
-import { Response, NextFunction } from "express";
+import { Request, Response, NextFunction } from "express";
 import { UserModel, UserRole } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus } from "./transaction.model";
 import { ServiceRequestModel } from "../serviceModule/serviceRequest.model";
+import { WithdrawRequestModel } from "./withdrawRequest.model";
 
 export async function initializeTransaction(
     user: any,
+    userRole: any,
+    to: any,
     service: any,
     razorPayId: any,
     transactionType: any,
@@ -13,13 +16,16 @@ export async function initializeTransaction(
     amount: any
 ) {
     return new Promise(async (res, rej) => {
-        const admin = await UserModel.findOne({ role: UserRole.ADMIN });
+        // const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
         let trans = await TransactionModel.create({
-            user: user,
+            customer: userRole == UserRole.CUSTOMER ? user : undefined,
+            employee: userRole == UserRole.EMPLOYEE ? user : undefined,
+            admin: userRole == UserRole.ADMIN ? user : undefined,
+            mainAdmin: userRole == UserRole.MAINADMIN ? user : undefined,
             service: service,
             from: user,
-            to: admin?._id,
+            to: to,
             rzpOrderId: razorPayId,
             transactionStatus: TransactionStatus.PENDING,
             transactionType: transactionType,
@@ -34,6 +40,8 @@ export async function initializeTransaction(
         }
     });
 }
+
+
 
 export const updateTransactionStatus = async (
     req: any,
@@ -110,5 +118,73 @@ export const updateTransactionStatus = async (
         return res.status(200).json("payment saved");
     } catch (error) {
         return res.status(200).json("payment saved");
+    }
+};
+
+export const fetchTransactionsByUserId = async (req: Request, res: Response) => {
+    try {
+        const { userRole, startDate, endDate } = req.body;
+
+        let transactions;
+        if (userRole == UserRole.CUSTOMER) {
+            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        } else if (userRole == UserRole.EMPLOYEE) {
+            transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
+        } else {
+            transactions = await TransactionModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        }
+
+        if (transactions) {
+            return res.status(200).send({
+                message: "Transactions fetched successfully",
+                success: true,
+                result: transactions,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch transactions"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch transactions",
+            error: error,
+        });
+    }
+};
+
+export const createWithdrawRequest = async (req: Request, res: Response) => {
+    try {
+        const { user } = req.body;
+        req.body.employee = user;
+
+        const withdrawRequest = await WithdrawRequestModel.create({ ...req.body });
+
+        if (withdrawRequest) {
+            return res.status(200).send({
+                message: "Withdraw request sent successfully",
+                success: true,
+                result: withdrawRequest,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to send withdraw request"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to send withdraw request",
+            error: error,
+        });
     }
 };

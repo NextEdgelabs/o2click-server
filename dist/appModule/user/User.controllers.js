@@ -14,6 +14,7 @@ const User_1 = require("./User");
 const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
+const employee_model_1 = require("../employeeModule/employee.model");
 function generateRandomNumber(min, max) {
     return Math.floor(Math.random() * (max - min) + min);
 }
@@ -34,6 +35,9 @@ const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
             else {
                 user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
             }
+        }
+        else if (req.body.role == User_1.UserRole.EMPLOYEE) {
+            user = yield employee_model_1.EmployeeModel.create(Object.assign({}, req.body));
         }
         else {
             user = yield User_1.UserModel.create(Object.assign({}, req.body));
@@ -75,15 +79,29 @@ const editUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
 exports.editUser = editUser;
 const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { business = false } = req.body;
-        let businessDetail;
-        const user = yield customer_model_1.CustomerModel.findOne({
-            phone: String(req.body.phone),
-        });
+        const { userRole } = req.body;
+        let user;
+        if (userRole == User_1.UserRole.CUSTOMER) {
+            user = yield customer_model_1.CustomerModel.findOne({
+                phone: String(req.body.phone),
+            });
+        }
+        else {
+            user = yield employee_model_1.EmployeeModel.findOne({
+                phone: String(req.body.phone),
+            });
+        }
         if (req.body.fcmToken) {
-            yield customer_model_1.CustomerModel.findOneAndUpdate({
-                phone: req.body.phone,
-            }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
+            if (userRole == User_1.UserRole.CUSTOMER) {
+                yield customer_model_1.CustomerModel.findOneAndUpdate({
+                    phone: req.body.phone,
+                }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
+            }
+            else {
+                yield employee_model_1.EmployeeModel.findOneAndUpdate({
+                    phone: req.body.phone,
+                }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
+            }
         }
         if (!user) {
             return res.status(200).send({
@@ -96,7 +114,6 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
                 message: "User Already exists",
                 success: true,
                 result: user,
-                business: businessDetail,
                 accessToken: yield (0, auth_middlewares_1.createAccessToken)(user._id),
             });
         }
@@ -128,10 +145,19 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
             req.body.currentAddress = JSON.parse(req.body.currentAddress);
         }
         req.body.updatedAt = Date.now();
-        const user = yield customer_model_1.CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
-            new: true,
-            runValidators: true,
-        });
+        let user;
+        if (req.body.userRole == User_1.UserRole.CUSTOMER) {
+            user = yield customer_model_1.CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
+                new: true,
+                runValidators: true,
+            });
+        }
+        else {
+            user = yield employee_model_1.EmployeeModel.findByIdAndUpdate(req.body.user, req.body, {
+                new: true,
+                runValidators: true,
+            });
+        }
         return res.status(200).json({
             message: "Profile updated successfully",
             success: true,

@@ -16,6 +16,12 @@ export class Message {
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;
 
+    @prop({ ref: () => Employee })
+    admin: Ref<Employee>;
+
+    @prop({ ref: () => Employee })
+    mainAdmin: Ref<Employee>;
+
     @prop({ ref: () => ChatRoom })
     chatRoom: Ref<ChatRoom>;
 

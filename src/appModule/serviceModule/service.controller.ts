@@ -4,8 +4,9 @@ import { ServiceModel } from "./service.model";
 import { ServiceRequestModel, ServiceStatus, TransactionStatus } from "./serviceRequest.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
-import { TransactionMedium, TransactionType } from "../transactionModule/transaction.model";
+import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
+import { UserModel, UserRole } from "../user/User";
 
 export const createService = async (req: Request, res: Response) => {
     try {
@@ -67,10 +68,12 @@ export const fetchAllServices = async (req: Request, res: Response) => {
 
 export const createServiceRequest = async (req: any, res: Response) => {
     try {
-
+        const { dueDate, user } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
-        req.body.customer = req.body.user;
+        req.body.customer = user;
+        req.body.customerDueDate = dueDate;
+        req.body.employeeDueDate = dueDate;
 
         if (req.files != null) {
 
@@ -110,14 +113,19 @@ export const createServiceRequest = async (req: any, res: Response) => {
         if (newServiceRequest) {
             let service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
 
-            const newChatRoom = await ChatRoomModel.create({ customer: req.body.user });
+            const newChatRoom = await ChatRoomModel.create({ customer: user });
             if (newChatRoom) {
                 service = await ServiceRequestModel.findByIdAndUpdate(newServiceRequest._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");
             }
 
+
+            const admin = await UserModel.findOne({ role: UserRole.MAINADMIN });
+
             const transaction = initializeTransaction(
-                req.body.user,
+                user,
+                UserRole.CUSTOMER,
+                admin?._id,
                 newServiceRequest._id,
                 req.body.rzpOrderId,
                 TransactionType.DEBIT,
@@ -155,18 +163,35 @@ export const createServiceRequest = async (req: any, res: Response) => {
 }
 
 
+
+
 export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {
     try {
 
-        const { pending, completed } = req.body;
+        const { type, userRole } = req.body;
         let serviceRequests;
-        if (pending) {
-            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.PENDING }).sort({ createdAt: -1 }).populate('service');
-        } else if (completed) {
-            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETE }).sort({ createdAt: -1 }).populate('service');
+        let serviceStatusFilter;
+
+        if (type == 'Pending') {
+            if (userRole == UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: ServiceStatus.PENDING };
+            else
+                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.PENDING };
+        } else if (type == 'Completed') {
+            if (userRole == UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: ServiceStatus.COMPLETED };
+            else
+                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.COMPLETED };
+        } else if (type == 'Cancelled') {
+            if (userRole == UserRole.CUSTOMER)
+                serviceStatusFilter = { customerServiceStatus: ServiceStatus.CANCELLED };
+            else
+                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.CANCELLED };
         } else {
-            serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 }).populate('service');
+
         }
+
+        serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, ...serviceStatusFilter }).sort({ createdAt: -1 }).populate('service');
 
         if (serviceRequests) {
             return res.status(200).send({
@@ -228,7 +253,7 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
 
         const { serviceRequestId, status } = req.body;
 
-        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { serviceStatus: status });
+        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status });
 
         if (updatedServiceRequest) {
             return res.status(200).send({
@@ -289,8 +314,26 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     avatar: 1,
                     phone: 1
                 });
+        } else if (type == 'Completed') {
+            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, serviceStatus: ServiceStatus.COMPLETED })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
         } else {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS })
+            serviceRequests = await ServiceRequestModel.find({
+                employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS,
+                $or: [
+                    { serviceStatus: ServiceStatus.PENDING },
+                    { serviceStatus: ServiceStatus.INPROGRESS },
+                    { serviceStatus: ServiceStatus.STUCK },
+
+                ]
+            })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {

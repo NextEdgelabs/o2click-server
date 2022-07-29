@@ -13,3 +13,5 @@ exports.ServiceRoutes.post("/fetchAllServices", verify_jwt_token_1.verifyJwtToke
 exports.ServiceRoutes.post("/createServiceRequest", verify_jwt_token_1.verifyJwtToken, service_controller_1.createServiceRequest);
 exports.ServiceRoutes.post("/fetchServiceRequestsByUserId", verify_jwt_token_1.verifyJwtToken, service_controller_1.fetchServiceRequestsByUserId);
 exports.ServiceRoutes.post("/updateServiceRequestTransactionStatus", verify_jwt_token_1.verifyJwtToken, service_controller_1.updateServiceRequestTransactionStatus);
+exports.ServiceRoutes.post("/updateServiceRequestStatus", verify_jwt_token_1.verifyJwtToken, service_controller_1.updateServiceRequestStatus);
+exports.ServiceRoutes.post("/fetchServiceRequestsForEmployee", verify_jwt_token_1.verifyJwtToken, service_controller_1.fetchServiceRequestsForEmployee);

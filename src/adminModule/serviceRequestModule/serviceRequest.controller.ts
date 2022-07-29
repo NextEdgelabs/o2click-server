@@ -5,8 +5,8 @@ import { ServiceRequestModel } from "../../appModule/serviceModule/serviceReques
 export const fetchAllRequest = async (req: Request, res: Response)=>{
     try {
         
-        const workOrder = await ServiceRequestModel.find({}).populate('user');
-        console.log(workOrder)
+        const workOrder = await ServiceRequestModel.find({}).populate('customer');
+       
         if (workOrder) {
             return res.status(200).send({
                 message: "Services fetched successfully",
@@ -19,12 +19,13 @@ export const fetchAllRequest = async (req: Request, res: Response)=>{
                 success: false,
                 message: "Failed to fetch services"
             });
+
         }
 
 
     } catch (err) {
         return res.status(200).send({
-            success: false,
+            dsuccess: false,
             message: "Failed to fetch service requests",
             error: err,
         })

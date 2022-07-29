@@ -1,0 +1,91 @@
+import { Response, Request } from "express";
+
+import { EmployeeModel } from "../../appModule/employeeModule/employee.model";
+import { ServiceRequestModel } from "../../appModule/serviceModule/serviceRequest.model";
+
+export const fetchAllEmployee = async (req: Request, res: Response) => {
+    try {
+
+        const employees = await EmployeeModel.find({});
+        if (employees) {
+            return res.status(200).send({
+                message: "Services fetched successfully",
+                success: true,
+                result: employees,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch services"
+            });
+
+        }
+
+
+    } catch (err) {
+        return res.status(400).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        })
+    }
+}
+
+export const assignTask = async (req: Request, res: Response) => {
+
+    try {
+        const { service_Id } = req.body;
+
+        const assignedService = await ServiceRequestModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
+        if (assignedService) {
+            return res.status(200).send({
+                message: "Task assigned successfully",
+                success: true,
+                result: assignedService,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to assign service"
+            });
+
+        }
+
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to assign service",
+            error: err,
+        })
+    }
+}
+
+export const fetchAssignedEmployee = async (req: Request, res: Response) => {
+    console.log(req.body);
+    try {
+        const { id } = req.body
+        const assignedEmployee = await EmployeeModel.findOne({_id: id})
+        if (assignedEmployee) {
+            return res.status(200).send({
+                message: "Fetched assigned employee information successfully",
+                success: true,
+                result: assignedEmployee,
+            });
+        }
+        else {
+            return res.status(200).send({
+                message: "No information",
+                success: true,
+                result: assignedEmployee,
+            });
+        }
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to fetch the information",
+            error: err,
+        })
+    }
+}

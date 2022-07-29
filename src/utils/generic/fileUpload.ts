@@ -37,10 +37,14 @@ export const uploadToS3Bucket = async (fileName: string, file: any) => {
     fileName.split(".")[fileName.split(".").length - 1] == "xlsx"
   ) {
     contentType = "application/msword";
-  } else {
-    contentType = `image/${
-      fileName.split(".")[fileName.split(".").length - 1]
-    }`;
+
+  }
+  // else if (fileName.split(".")[fileName.split(".").length - 1] == "aac") {
+  //   contentType = "application/pdf";
+  // }
+  else {
+    contentType = `image/${fileName.split(".")[fileName.split(".").length - 1]
+      }`;
   }
   return new Promise((resolve, reject) => {
     S3.upload(

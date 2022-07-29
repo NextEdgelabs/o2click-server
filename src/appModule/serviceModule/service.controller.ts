@@ -74,6 +74,8 @@ export const createServiceRequest = async (req: any, res: Response) => {
         req.body.customer = user;
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
+        if (req.body.selectedAudioNotes)
+            req.body.selectedAudioNotes = JSON.parse(req.body.selectedAudioNotes);
 
         if (req.files != null) {
 
@@ -90,6 +92,28 @@ export const createServiceRequest = async (req: any, res: Response) => {
 
                     req.body.documents.push({
                         "name": req.files[key].name,
+                        "fileUrl": S3Response!.Location
+                    });
+
+                }
+            }
+        }
+
+        if (req.body.selectedAudioNotes) {
+
+            if (req.body.selectedAudioNotes == null ? 0 : Object.keys(req.body.selectedAudioNotes).length > 0) {
+                for (const key in req.body.selectedAudioNotes) {
+
+                    let S3Response: any;
+                    let fileName = `${req.body.selectedAudioNotes[key].name}`;
+                    let fileData = req.body.selectedAudioNotes[key]['fileUrl'];
+
+                    await uploadToS3Bucket(fileName, fileData).then(async (data) => {
+                        S3Response = data;
+                    });
+
+                    req.body.audioNotes.push({
+                        "name": fileName,
                         "fileUrl": S3Response!.Location
                     });
 
@@ -257,7 +281,11 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
 
         if (status == ServiceStatus.CANCELLED) {
             updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() });
-        } else {
+
+        } else if (status == ServiceStatus.COMPLETED) {
+            updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, completedOn: new Date() });
+        }
+        else {
             updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status });
         }
 

@@ -80,6 +80,9 @@ export class ServiceRequest {
     completedOn: Date;
 
     @prop()
+    cancelledOn: Date;
+
+    @prop()
     amount: number;
 
     @prop()

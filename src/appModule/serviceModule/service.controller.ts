@@ -253,7 +253,15 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
 
         const { serviceRequestId, status } = req.body;
 
-        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status });
+        let updatedServiceRequest;
+
+        if (status == ServiceStatus.CANCELLED) {
+            updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() });
+        } else {
+            updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status });
+        }
+
+
 
         if (updatedServiceRequest) {
             return res.status(200).send({

@@ -31,6 +31,9 @@ export class Employee extends User {
     @prop({})
     upiId: String;
 
+    @prop({})
+    empAddress: String;
+
 }
 
 export const EmployeeModel = getModelForClass(Employee, {

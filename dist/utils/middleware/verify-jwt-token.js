@@ -20,7 +20,7 @@ const verifyJwtToken = (req, res, next) => __awaiter(void 0, void 0, void 0, fun
         if (payload.type != undefined) {
             const user = yield adminAuth_1.AdminAuthUserModel.findById(payload.userId).exec();
             if (user) {
-                req.body.userId = user._id;
+                req.body.user = user._id;
                 req.body.accessUserRole = user.userRole;
                 return next();
             }

@@ -63,10 +63,10 @@ export const assignTask = async (req: Request, res: Response) => {
 }
 
 export const fetchAssignedEmployee = async (req: Request, res: Response) => {
-    console.log(req.body);
+
     try {
         const { id } = req.body
-        const assignedEmployee = await EmployeeModel.findOne({_id: id})
+        const assignedEmployee = await EmployeeModel.findOne({ _id: id })
         if (assignedEmployee) {
             return res.status(200).send({
                 message: "Fetched assigned employee information successfully",
@@ -85,6 +85,33 @@ export const fetchAssignedEmployee = async (req: Request, res: Response) => {
         return res.status(400).send({
             success: false,
             message: "Failed to fetch the information",
+            error: err,
+        })
+    }
+}
+export const addEmployee = async (req: Request, res: Response) => {
+    try {
+       
+        const employee = await EmployeeModel.findOne({ accountNumber: req.body.accountNumber });
+        if (employee) {
+            return res.status(200).send({
+                message: "Employee already exist",
+                success: false,
+                result: employee,
+            });
+        }
+        else {
+            await EmployeeModel.create(req.body);
+            return res.status(200).send({
+                message: "Employee added successfully",
+                success: true,
+                result: employee,
+            });
+        }
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to add employee",
             error: err,
         })
     }

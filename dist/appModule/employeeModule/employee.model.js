@@ -15,21 +15,45 @@ const User_1 = require("../user/User");
 class Employee extends User_1.User {
 }
 __decorate([
-    (0, typegoose_1.prop)(),
+    (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
 ], Employee.prototype, "completedCount", void 0);
 __decorate([
-    (0, typegoose_1.prop)(),
+    (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
 ], Employee.prototype, "assignedCount", void 0);
 __decorate([
-    (0, typegoose_1.prop)(),
+    (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
 ], Employee.prototype, "overdueCount", void 0);
 __decorate([
-    (0, typegoose_1.prop)(),
+    (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
-], Employee.prototype, "earnedMoney", void 0);
+], Employee.prototype, "balance", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], Employee.prototype, "totalEarnedMoney", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], Employee.prototype, "bankName", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], Employee.prototype, "accountNumber", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], Employee.prototype, "IFSCCode", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], Employee.prototype, "upiId", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], Employee.prototype, "empAddress", void 0);
 exports.Employee = Employee;
 exports.EmployeeModel = (0, typegoose_1.getModelForClass)(Employee, {
     schemaOptions: { timestamps: true },

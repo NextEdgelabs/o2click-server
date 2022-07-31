@@ -25,6 +25,14 @@ __decorate([
     __metadata("design:type", Object)
 ], Message.prototype, "employee", void 0);
 __decorate([
+    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
+    __metadata("design:type", Object)
+], Message.prototype, "admin", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
+    __metadata("design:type", Object)
+], Message.prototype, "mainAdmin", void 0);
+__decorate([
     (0, typegoose_1.prop)({ ref: () => chatroom_model_1.ChatRoom }),
     __metadata("design:type", Object)
 ], Message.prototype, "chatRoom", void 0);

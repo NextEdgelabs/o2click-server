@@ -39,9 +39,9 @@ export const uploadToS3Bucket = async (fileName: string, file: any) => {
     contentType = "application/msword";
 
   }
-  // else if (fileName.split(".")[fileName.split(".").length - 1] == "aac") {
-  //   contentType = "application/pdf";
-  // }
+  else if (fileName.split(".")[fileName.split(".").length - 1] == "aac") {
+    contentType = "audio/aac";
+  }
   else {
     contentType = `image/${fileName.split(".")[fileName.split(".").length - 1]
       }`;

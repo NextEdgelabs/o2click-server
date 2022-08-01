@@ -27,6 +27,8 @@ export const createNewMessage = async (req: any, res: Response) => {
             }
         }
 
+        req.body.isDelivered = true;
+
         const newMessage = await MessageModel.create({ ...req.body });
 
         if (newMessage) {
@@ -122,6 +124,7 @@ export const fetchMessages = async (req: any, res: Response) => {
 
 
         if (messages) {
+
             return res.status(200).send({
                 message: "Messages fetched successfully",
                 success: true,

@@ -11,6 +11,7 @@ import { AppConfigRoutes } from "./appModule/appGeneralInfo/routes/appConfig.rou
 import { TransactionRoutes } from "./appModule/transactionModule/transaction.routes";
 import { ChatRoutes } from "./appModule/chatModule/chat.routes";
 import { AdminEmployeeRoutes } from "./adminModule/adminEmployeeModule/admin.Employee.routes";
+import { ServiceRequestRoutes } from "./appModule/serviceModule/service.request.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -22,7 +23,7 @@ app.use("/adminAuth", AdminAuthRoutes);
 app.use("/adminService", AdminServiceRoutes);
 
 //api/adminEmployee
-app.use("/adminEmployee",AdminEmployeeRoutes)
+app.use("/adminEmployee", AdminEmployeeRoutes)
 
 
 // *********************************** App Module Routes ***********************************
@@ -38,6 +39,9 @@ app.use("/appConfig", AppConfigRoutes);
 
 // api/service
 app.use("/service", ServiceRoutes);
+
+// api/serviceRequest
+app.use("/serviceRequest", ServiceRequestRoutes);
 
 
 

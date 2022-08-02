@@ -5,7 +5,8 @@ import {
     fetchServiceRequestsByUserId,
     updateServiceRequestTransactionStatus,
     updateServiceRequestStatus,
-    fetchServiceRequestsForEmployee
+    fetchServiceRequestsForEmployee,
+    submitFeedback
 }
     from "./service.request.controller";
 export const ServiceRequestRoutes: Router = express.Router();
@@ -24,3 +25,6 @@ ServiceRequestRoutes.post("/updateServiceRequestStatus", verifyJwtToken, updateS
 
 // api/serviceRequest/fetchServiceRequestsForEmployee
 ServiceRequestRoutes.post("/fetchServiceRequestsForEmployee", verifyJwtToken, fetchServiceRequestsForEmployee);
+
+// api/serviceRequest/submitFeedback
+ServiceRequestRoutes.post("/submitFeedback", verifyJwtToken, submitFeedback);

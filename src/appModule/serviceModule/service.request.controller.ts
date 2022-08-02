@@ -351,3 +351,36 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
         });
     }
 }
+
+
+export const submitFeedback = async (req: Request, res: Response) => {
+    try {
+
+        const { serviceRequestId, rating, feedback } = req.body;
+
+        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
+            .populate('service');
+
+        if (updatedServiceRequest) {
+            return res.status(200).send({
+                message: "Feedback submitted successfully",
+                success: true,
+                result: updatedServiceRequest,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to submit feedback"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to submit feedback",
+            error: error,
+        });
+    }
+}

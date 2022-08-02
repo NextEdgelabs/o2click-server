@@ -91,6 +91,9 @@ export class ServiceRequest {
     @prop()
     chatRoomId: ObjectId;
 
+    @prop({ default: false })
+    isUrgent: boolean;
+
     @prop()
     feedback: {
         "rating": number,

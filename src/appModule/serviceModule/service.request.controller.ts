@@ -15,6 +15,7 @@ export const createServiceRequest = async (req: any, res: Response) => {
         req.body.customer = user;
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
+        req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
         if (req.files != null) {
 
@@ -213,7 +214,8 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
                 let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
 
                 if (diff > 0) {
-                    updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() });
+                    updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
+                        .populate('service');
 
                 } else {
                     return res.status(200).send({
@@ -226,11 +228,13 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() });
+                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
+                    .populate('service');
         }
         else {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status });
+                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status }, { new: true })
+                    .populate('service');
         }
 
 

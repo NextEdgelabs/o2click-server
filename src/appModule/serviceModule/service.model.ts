@@ -13,7 +13,10 @@ export class Service {
     description: String;
 
     @prop()
-    price: number;
+    price: {
+        'normal': number,
+        'express': number
+    };
 
     @prop()
     imageUrl: String;

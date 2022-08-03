@@ -1,9 +1,13 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
-import { MessageModel } from "./message.model";
+import { CustomerModel } from "../customerModule/customer.model";
+import { EmployeeModel } from "../employeeModule/employee.model";
+import { MessageModel, UserRole } from "./message.model";
 
 export const createNewMessage = async (req: any, res: Response) => {
     try {
+
+        const { sentBy } = req.body;
 
         req.body.content = JSON.parse(req.body.content);
 
@@ -32,19 +36,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         const newMessage = await MessageModel.create({ ...req.body });
 
         if (newMessage) {
-            const msg = await MessageModel.findById(newMessage._id)
-                .populate('customer', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                })
-                .populate('employee', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                });
+            const msg = await MessageModel.findById(newMessage._id);;
 
             if (msg) {
                 return res.status(200).send({
@@ -87,19 +79,7 @@ export const fetchMessages = async (req: any, res: Response) => {
 
         if (longPulling) {
             messages = await MessageModel.find({ chatRoom: chatRoomId, createdAt: { $gt: time } })
-                .sort({ createdAt: 1 })
-                .populate('customer', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                })
-                .populate('employee', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                });
+                .sort({ createdAt: 1 });
 
         } else {
 

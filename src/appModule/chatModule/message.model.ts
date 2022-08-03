@@ -5,22 +5,23 @@ import { Employee } from "../employeeModule/employee.model";
 import { User } from "../user/User";
 import { ChatRoom } from "./chatroom.model";
 
+export enum UserRole {
+    CUSTOMER = "Customer",
+    EMPLOYEE = "Employee",
+    MANAGER = "Admin",
+    ADMIN = "Admin"
+}
+
 export class Message {
     readonly _id: ObjectId;
 
     readonly createdAt: Date;
 
-    @prop({ ref: () => Customer })
-    customer: Ref<Customer>;
+    @prop({})
+    sender: ObjectId;
 
-    @prop({ ref: () => Employee })
-    employee: Ref<Employee>;
-
-    @prop({ ref: () => Employee })
-    admin: Ref<Employee>;
-
-    @prop({ ref: () => Employee })
-    mainAdmin: Ref<Employee>;
+    @prop({ enum: UserRole })
+    sentBy: UserRole;
 
     @prop({ ref: () => ChatRoom })
     chatRoom: Ref<ChatRoom>;

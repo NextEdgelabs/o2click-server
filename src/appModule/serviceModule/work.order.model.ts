@@ -21,7 +21,7 @@ export enum TransactionStatus {
     REFUND = "Refund",
 }
 
-export class ServiceRequest {
+export class WorkOrder {
     readonly _id: ObjectId;
 
     readonly createdAt: Date;
@@ -106,6 +106,6 @@ export class ServiceRequest {
 
 }
 
-export const ServiceRequestModel = getModelForClass(ServiceRequest, {
+export const WorkOrderModel = getModelForClass(WorkOrder, {
     schemaOptions: { timestamps: true },
 });

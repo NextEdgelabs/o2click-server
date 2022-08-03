@@ -31,7 +31,6 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
         })
     }
 }
-
 export const assignTask = async (req: Request, res: Response) => {
 
     try {
@@ -61,7 +60,6 @@ export const assignTask = async (req: Request, res: Response) => {
         })
     }
 }
-
 export const fetchAssignedEmployee = async (req: Request, res: Response) => {
 
     try {

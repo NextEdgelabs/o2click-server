@@ -1,7 +1,7 @@
 import { Response, Request } from "express";
 
 import { EmployeeModel } from "../../appModule/employeeModule/employee.model";
-import { ServiceRequestModel } from "../../appModule/serviceModule/serviceRequest.model";
+import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
     try {
@@ -36,7 +36,7 @@ export const assignTask = async (req: Request, res: Response) => {
     try {
         const { service_Id } = req.body;
 
-        const assignedService = await ServiceRequestModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
+        const assignedService = await WorkOrderModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
         if (assignedService) {
             return res.status(200).send({
                 message: "Task assigned successfully",

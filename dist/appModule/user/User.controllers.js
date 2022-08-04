@@ -252,11 +252,11 @@ const manageAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     let address;
     try {
         let updatedCustomer;
-        if (!setDefault)
+        if (!setDefault && !deleteAddress)
             address = JSON.parse(req.body.address);
         if (deleteAddress) {
-            updatedCustomer = yield customer_model_1.CustomerModel.findOneAndUpdate({ _id: user, "addresses._id": address.id }, {
-                $pull: { addresses: address }
+            updatedCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, {
+                $pull: { addresses: { _id: req.body.addressId } }
             }, { new: true, runValidators: true });
         }
         else if (setDefault) {
@@ -282,11 +282,24 @@ const manageAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, func
         else {
             updatedCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, { $push: { addresses: address } }, { new: true, runValidators: true });
         }
-        if (updatedCustomer) {
+        if (updatedCustomer && deleteAddress) {
+            return res.status(200).send({
+                success: true,
+                result: updatedCustomer,
+                message: 'Address deleted successfully',
+            });
+        }
+        else if (updatedCustomer) {
             return res.status(200).send({
                 success: true,
                 result: updatedCustomer,
                 message: setDefault ? 'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
+            });
+        }
+        else if (deleteAddress) {
+            return res.status(400).send({
+                success: false,
+                message: 'Failed to delete selected address.',
             });
         }
         else {
@@ -297,11 +310,19 @@ const manageAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, func
         }
     }
     catch (error) {
-        return res.status(400).send({
-            success: false,
-            error: error,
-            message: setDefault ? 'Failed to set address on default.' : `Failed to ${req.body.address['id'] != '' ? 'update' : 'add'} address`
-        });
+        if (deleteAddress) {
+            return res.status(400).send({
+                success: false,
+                message: 'Failed to delete selected address.',
+            });
+        }
+        else {
+            return res.status(400).send({
+                success: false,
+                error: error,
+                message: setDefault ? 'Failed to set address on default.' : `Failed to ${req.body.address['id'] != '' ? 'update' : 'add'} address`
+            });
+        }
     }
 });
 exports.manageAddress = manageAddress;

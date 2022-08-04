@@ -1,6 +1,13 @@
 import { getModelForClass, prop, Ref } from "@typegoose/typegoose";
 import { ObjectId } from "mongodb";
 import { User } from "../user/User";
+import { Service } from "../serviceModule/service.model"
+
+enum EmployeeType{
+    ADMIN='Admin',
+    MANAGER='Manager',
+    EMPLOYEE='Employee'
+}
 
 export class Employee extends User {
 
@@ -34,6 +41,11 @@ export class Employee extends User {
     @prop({})
     empAddress: String;
 
+    @prop({enum: EmployeeType})
+    employeeType: EmployeeType;
+
+    @prop({ref: ()=> Service})
+    service: Ref<Service>;
 }
 
 export const EmployeeModel = getModelForClass(Employee, {

@@ -29,6 +29,7 @@ export const fetchAllServices = async (req: Request, res: Response) => {
         });
     }
 }
+
 export const AddServices = async (req: Request, res: Response) => {
     try {
 

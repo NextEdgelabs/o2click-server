@@ -6,7 +6,11 @@ import {
     sendOTPtoUser,
     verifyOTPofUser,
     resendOTPtoUser,
+    isMobileNoExist
 } from "./auth.controllers";
+
+// /api/auth/isMobileNoExist
+AuthRoutes.post("/isMobileNoExist",isMobileNoExist);
 
 // /api/auth/sendOTPtoUser
 AuthRoutes.post("/sendOTPtoUser", sendOTPtoUser);

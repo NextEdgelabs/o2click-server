@@ -48,6 +48,9 @@ const uploadToS3Bucket = (fileName, file) => __awaiter(void 0, void 0, void 0, f
         fileName.split(".")[fileName.split(".").length - 1] == "xlsx") {
         contentType = "application/msword";
     }
+    else if (fileName.split(".")[fileName.split(".").length - 1] == "mp3") {
+        contentType = "audio/mpeg";
+    }
     else {
         contentType = `image/${fileName.split(".")[fileName.split(".").length - 1]}`;
     }

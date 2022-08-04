@@ -9,11 +9,40 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = void 0;
+exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.isMobileNoExist = void 0;
+const employee_model_1 = require("../../../appModule/employeeModule/employee.model");
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
 const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
 const templateId = process.env.MSG91TEMPLATEID;
+const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        console.log(req.body.mobileNo);
+        const employeeExist = yield employee_model_1.EmployeeModel.findOne({ phone: req.body.mobileNo });
+        if (employeeExist) {
+            return res.status(200).send({
+                message: "Mobile Number found",
+                success: true,
+                result: employeeExist,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Mobile Number  not found"
+            });
+        }
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed",
+            error: err,
+        });
+    }
+});
+exports.isMobileNoExist = isMobileNoExist;
 const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { mobileNo } = req.body;
     var user;
@@ -24,9 +53,19 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     else {
         URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
     }
-    res.status(200).send({
-        success: true,
-        result: { 'type': 'success' },
+    axios
+        .get(URL)
+        .then(function (response) {
+        res.status(200).send({
+            success: true,
+            result: response.data,
+        });
+    })
+        .catch(function (error) {
+        res.status(200).send({
+            success: true,
+            error: error,
+        });
     });
 });
 exports.sendOTPtoUser = sendOTPtoUser;
@@ -58,9 +97,19 @@ exports.resendOTPtoUser = resendOTPtoUser;
 const verifyOTPofUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { mobileNo, otp } = req.body;
     const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
-    res.status(200).send({
-        success: true,
-        result: { 'type': 'success' },
+    axios
+        .get(URL)
+        .then(function (response) {
+        res.status(200).send({
+            success: true,
+            result: response.data,
+        });
+    })
+        .catch(function (error) {
+        res.status(200).send({
+            success: true,
+            error: error,
+        });
     });
 });
 exports.verifyOTPofUser = verifyOTPofUser;

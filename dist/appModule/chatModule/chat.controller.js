@@ -28,6 +28,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 }
             }
         }
+        req.body.isDelivered = true;
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
             const msg = yield message_model_1.MessageModel.findById(newMessage._id)

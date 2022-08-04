@@ -1,11 +1,11 @@
 import { Response, Request } from "express";
 
-import { ServiceRequestModel } from "../../appModule/serviceModule/serviceRequest.model";
+import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
 export const fetchAllRequest = async (req: Request, res: Response)=>{
     try {
         
-        const workOrder = await ServiceRequestModel.find({}).populate('customer');
+        const workOrder = await WorkOrderModel.find({}).populate('customer');
        
         if (workOrder) {
             return res.status(200).send({

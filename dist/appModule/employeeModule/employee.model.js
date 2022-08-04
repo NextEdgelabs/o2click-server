@@ -12,6 +12,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EmployeeModel = exports.Employee = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
 const User_1 = require("../user/User");
+const service_model_1 = require("../serviceModule/service.model");
+var EmployeeType;
+(function (EmployeeType) {
+    EmployeeType["ADMIN"] = "Admin";
+    EmployeeType["MANAGER"] = "Manager";
+    EmployeeType["EMPLOYEE"] = "Employee";
+})(EmployeeType || (EmployeeType = {}));
 class Employee extends User_1.User {
 }
 __decorate([
@@ -54,6 +61,14 @@ __decorate([
     (0, typegoose_1.prop)({}),
     __metadata("design:type", String)
 ], Employee.prototype, "empAddress", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ enum: EmployeeType }),
+    __metadata("design:type", String)
+], Employee.prototype, "employeeType", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ ref: () => service_model_1.Service }),
+    __metadata("design:type", Object)
+], Employee.prototype, "service", void 0);
 exports.Employee = Employee;
 exports.EmployeeModel = (0, typegoose_1.getModelForClass)(Employee, {
     schemaOptions: { timestamps: true },

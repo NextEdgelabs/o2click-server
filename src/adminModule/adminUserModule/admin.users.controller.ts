@@ -1,6 +1,6 @@
 import { Response, Request } from "express";
 import {CustomerModel} from "../../appModule/customerModule/customer.model";
-import { ServiceRequestModel } from "../../appModule/serviceModule/serviceRequest.model";
+import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
 export const fetchAllUsers = async (req: Request, res: Response) => {
     try {
@@ -35,7 +35,7 @@ export const fetchUserEnrollService = async (req: Request, res: Response) => {
 
     try {
         const { id } = req.body
-        const enrolledService = await ServiceRequestModel.find({ customer: id }).sort({ createdAt: 1 }).populate('service').populate('employee');
+        const enrolledService = await  WorkOrderModel.find({ customer: id }).sort({ createdAt: 1 }).populate('service').populate('employee');
         if (enrolledService) {
             return res.status(200).send({
                 message: "Fetched services successfully",

@@ -16,7 +16,7 @@ exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.upda
 const User_1 = require("../user/User");
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
-const serviceRequest_model_1 = require("../serviceModule/serviceRequest.model");
+const work_order_model_1 = require("../serviceModule/work.order.model");
 const withdrawRequest_model_1 = require("./withdrawRequest.model");
 function initializeTransaction(user, userRole, to, service, razorPayId, transactionType, transactionMedium, amount) {
     return __awaiter(this, void 0, void 0, function* () {
@@ -84,7 +84,7 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         transaction.paidSuccesOn = new Date();
         transaction.save();
         console.log("transaction: " + transaction);
-        const order = yield serviceRequest_model_1.ServiceRequestModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
+        const order = yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
         console.log("updateTransactionStatus END");
         return res.status(200).json("payment saved");
     }

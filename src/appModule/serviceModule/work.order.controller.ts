@@ -6,7 +6,7 @@ import { initializeTransaction } from "../transactionModule/transaction.controll
 import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel, UserRole } from "../user/User";
-import { EmployeeModel } from "../employeeModule/employee.model";
+import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -61,7 +61,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         // razor pay
 
         // Assign manager START
-        const managers = await EmployeeModel.find({ userRole: '', service: service });
+        const managers = await EmployeeModel.find({ employeeType: EmployeeType.MANAGER, service: service });
         if (managers) {
             if (managers.length == 1) {
                 req.body.manager = managers[0]._id;
@@ -255,9 +255,18 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                     .populate('service');
         }
         else {
-            if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true })
-                    .populate('service');
+            if (roleToUpdate == UserRole.EMPLOYEE) {
+                if (status == ServiceStatus.STUCK) {
+                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })
+                        .populate('service');
+
+                } else {
+                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true })
+                        .populate('service');
+                }
+
+            }
+
         }
 
 

@@ -98,6 +98,9 @@ export class WorkOrder {
     @prop({ default: false })
     isUrgent: boolean;
 
+    @prop({})
+    stuckReason: String;
+
     @prop()
     feedback: {
         "rating": number,

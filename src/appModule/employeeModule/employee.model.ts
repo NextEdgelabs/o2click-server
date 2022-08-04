@@ -3,10 +3,10 @@ import { ObjectId } from "mongodb";
 import { User } from "../user/User";
 import { Service } from "../serviceModule/service.model"
 
-enum EmployeeType{
-    ADMIN='Admin',
-    MANAGER='Manager',
-    EMPLOYEE='Employee'
+export enum EmployeeType {
+    ADMIN = 'Admin',
+    MANAGER = 'Manager',
+    EMPLOYEE = 'Employee'
 }
 
 export class Employee extends User {
@@ -41,10 +41,10 @@ export class Employee extends User {
     @prop({})
     empAddress: String;
 
-    @prop({enum: EmployeeType})
+    @prop({ enum: EmployeeType })
     employeeType: EmployeeType;
 
-    @prop({ref: ()=> Service})
+    @prop({ ref: () => Service })
     service: Ref<Service>;
 }
 

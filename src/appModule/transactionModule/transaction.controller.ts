@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { UserModel, UserRole } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus } from "./transaction.model";
-import { ServiceRequestModel } from "../serviceModule/serviceRequest.model";
+import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
 
 export async function initializeTransaction(
@@ -107,7 +107,7 @@ export const updateTransactionStatus = async (
         //     const updatedUser = await UserModel.findByIdAndUpdate(existingOrder.user, { $inc: { printCredits: -existingOrder.appliedFreeCredits } });
         //   }
 
-        const order = await ServiceRequestModel.findOneAndUpdate(
+        const order = await WorkOrderModel.findOneAndUpdate(
             { rzpOrderId: transaction.rzpOrderId },
             { transactionStatus: TransactionStatus.SUCCESS, transactionId: transaction._id },
             { new: true, runValidators: true }

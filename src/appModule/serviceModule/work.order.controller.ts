@@ -1,13 +1,13 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
-import { ServiceRequestModel, ServiceStatus, TransactionStatus } from "./serviceRequest.model";
+import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel, UserRole } from "../user/User";
 
-export const createServiceRequest = async (req: any, res: Response) => {
+export const createWorkOrder = async (req: any, res: Response) => {
     try {
         const { dueDate, user } = req.body;
         req.body.documents = [];
@@ -59,14 +59,14 @@ export const createServiceRequest = async (req: any, res: Response) => {
         req.body.rzpOrderId = result.id;
         // razor pay
 
-        const newServiceRequest = await ServiceRequestModel.create({ ...req.body });
+        const newWorkOrder = await WorkOrderModel.create({ ...req.body });
 
-        if (newServiceRequest) {
-            let service = await ServiceRequestModel.findById(newServiceRequest._id).populate("service");
+        if (newWorkOrder) {
+            let workOrder = await WorkOrderModel.findById(newWorkOrder._id).populate("service");
 
             const newChatRoom = await ChatRoomModel.create({ customer: user });
             if (newChatRoom) {
-                service = await ServiceRequestModel.findByIdAndUpdate(newServiceRequest._id, { chatRoomId: newChatRoom._id }, { new: true })
+                workOrder = await WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");
             }
 
@@ -77,17 +77,17 @@ export const createServiceRequest = async (req: any, res: Response) => {
                 user,
                 UserRole.CUSTOMER,
                 admin?._id,
-                newServiceRequest._id,
+                newWorkOrder.service,
                 req.body.rzpOrderId,
                 TransactionType.DEBIT,
                 TransactionMedium.WALLET,
                 req.body.orderAmount,
             );
-            if (service) {
+            if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",
                     success: true,
-                    result: service,
+                    result: workOrder,
                 });
 
             } else {
@@ -116,11 +116,11 @@ export const createServiceRequest = async (req: any, res: Response) => {
 
 
 
-export const fetchServiceRequestsByUserId = async (req: Request, res: Response) => {
+export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
     try {
 
         const { type, userRole } = req.body;
-        let serviceRequests;
+        let workOrders;
         let serviceStatusFilter;
 
         if (type == 'Pending') {
@@ -142,13 +142,13 @@ export const fetchServiceRequestsByUserId = async (req: Request, res: Response) 
 
         }
 
-        serviceRequests = await ServiceRequestModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, ...serviceStatusFilter }).sort({ createdAt: -1 }).populate('service');
+        workOrders = await WorkOrderModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, ...serviceStatusFilter }).sort({ createdAt: -1 }).populate('service');
 
-        if (serviceRequests) {
+        if (workOrders) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
                 success: true,
-                result: serviceRequests,
+                result: workOrders,
             });
 
         } else {
@@ -168,18 +168,18 @@ export const fetchServiceRequestsByUserId = async (req: Request, res: Response) 
     }
 }
 
-export const updateServiceRequestTransactionStatus = async (req: Request, res: Response) => {
+export const updateWorkOrderTransactionStatus = async (req: Request, res: Response) => {
     try {
 
-        const { serviceRequestId, status } = req.body;
+        const { workOrderId, status } = req.body;
 
-        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { trasactionStatus: status });
+        const updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { trasactionStatus: status });
 
-        if (updatedServiceRequest) {
+        if (updatedWorkOrder) {
             return res.status(200).send({
                 message: "Transaction status updated successfully",
                 success: true,
-                result: updatedServiceRequest,
+                result: updatedWorkOrder,
             });
 
         } else {
@@ -199,7 +199,7 @@ export const updateServiceRequestTransactionStatus = async (req: Request, res: R
     }
 }
 
-export const updateServiceRequestStatus = async (req: Request, res: Response) => {
+export const updateWorkOrderStatus = async (req: Request, res: Response) => {
     try {
 
         const { serviceRequestId, status, roleToUpdate } = req.body;
@@ -207,14 +207,14 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
         let updatedServiceRequest;
 
         if (status == ServiceStatus.CANCELLED) {
-            const existingServiceRequest = await ServiceRequestModel.findById(serviceRequestId).populate('service');
+            const existingServiceRequest = await WorkOrderModel.findById(serviceRequestId).populate('service');
             if (existingServiceRequest) {
                 let dateAfter24Hrs: Date = new Date(existingServiceRequest.createdAt.getTime() + (24 * 60 * 60 * 1000));
 
                 let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
 
                 if (diff > 0) {
-                    updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
+                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
                         .populate('service');
 
                 } else {
@@ -228,12 +228,12 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
+                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
         }
         else {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status }, { new: true })
+                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status }, { new: true })
                     .populate('service');
         }
 
@@ -263,13 +263,13 @@ export const updateServiceRequestStatus = async (req: Request, res: Response) =>
     }
 }
 
-export const fetchServiceRequestsForEmployee = async (req: Request, res: Response) => {
+export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) => {
     try {
 
         const { type } = req.body;
         let serviceRequests;
         if (type == 'Assigned') {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.PENDING })
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.PENDING })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -279,7 +279,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     phone: 1
                 });
         } else if (type == 'Inprogress') {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.INPROGRESS })
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.INPROGRESS })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -289,7 +289,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     phone: 1
                 });
         } else if (type == 'Overdue') {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.STUCK })
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.STUCK })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -299,7 +299,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     phone: 1
                 });
         } else if (type == 'Completed') {
-            serviceRequests = await ServiceRequestModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.COMPLETED })
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.COMPLETED })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -309,7 +309,7 @@ export const fetchServiceRequestsForEmployee = async (req: Request, res: Respons
                     phone: 1
                 });
         } else {
-            serviceRequests = await ServiceRequestModel.find({
+            serviceRequests = await WorkOrderModel.find({
                 employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS,
                 $or: [
                     { employeeServiceStatus: ServiceStatus.PENDING },
@@ -358,7 +358,7 @@ export const submitFeedback = async (req: Request, res: Response) => {
 
         const { serviceRequestId, rating, feedback } = req.body;
 
-        const updatedServiceRequest = await ServiceRequestModel.findByIdAndUpdate(serviceRequestId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
+        const updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
             .populate('service');
 
         if (updatedServiceRequest) {

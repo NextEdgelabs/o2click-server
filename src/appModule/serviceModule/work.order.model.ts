@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { Customer } from "../customerModule/customer.model";
 import { Employee } from "../employeeModule/employee.model";
 import { User } from "../user/User";
+import { FinalResponse } from "./final.response.model";
 import { Service } from "./service.model";
 
 export enum ServiceStatus {
@@ -20,7 +21,7 @@ export enum TransactionStatus {
     REFUND = "Refund",
 }
 
-export class ServiceRequest {
+export class WorkOrder {
     readonly _id: ObjectId;
 
     readonly createdAt: Date;
@@ -42,6 +43,9 @@ export class ServiceRequest {
         name: String,
         fileUrl: String
     }];
+
+    @prop()
+    finalResponse: FinalResponse;
 
     @prop({ enum: ServiceStatus, default: ServiceStatus.PENDING })
     customerServiceStatus: ServiceStatus;
@@ -102,6 +106,6 @@ export class ServiceRequest {
 
 }
 
-export const ServiceRequestModel = getModelForClass(ServiceRequest, {
+export const WorkOrderModel = getModelForClass(WorkOrder, {
     schemaOptions: { timestamps: true },
 });

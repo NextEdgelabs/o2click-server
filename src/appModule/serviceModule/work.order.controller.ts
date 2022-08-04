@@ -6,10 +6,11 @@ import { initializeTransaction } from "../transactionModule/transaction.controll
 import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel, UserRole } from "../user/User";
+import { EmployeeModel } from "../employeeModule/employee.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
-        const { dueDate, user } = req.body;
+        const { dueDate, user, service } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
@@ -58,6 +59,28 @@ export const createWorkOrder = async (req: any, res: Response) => {
         let result = await rzp_instance.orders.create(options);
         req.body.rzpOrderId = result.id;
         // razor pay
+
+        // Assign manager START
+        const managers = await EmployeeModel.find({ userRole: '', service: service });
+        if (managers) {
+            if (managers.length == 1) {
+                req.body.manager = managers[0]._id;
+
+            } else if (managers.length > 1) {
+                let ordersAssignedCount = [];
+
+                for (let i = 0; i < managers.length; i++) {
+                    let orders = [];
+                    orders = await WorkOrderModel.find({ manager: managers[i]._id });
+                    ordersAssignedCount.push(orders.length);
+                }
+
+                const minCount = Math.min(...ordersAssignedCount);
+                const index = ordersAssignedCount.indexOf(minCount);
+                req.body.manager = managers[index]._id;
+            }
+        }
+        // Assign manager END
 
         const newWorkOrder = await WorkOrderModel.create({ ...req.body });
 

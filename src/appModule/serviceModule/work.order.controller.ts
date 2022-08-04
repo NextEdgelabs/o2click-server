@@ -225,19 +225,19 @@ export const updateWorkOrderTransactionStatus = async (req: Request, res: Respon
 export const updateWorkOrderStatus = async (req: Request, res: Response) => {
     try {
 
-        const { serviceRequestId, status, roleToUpdate } = req.body;
+        const { workOrderId, status, roleToUpdate } = req.body;
 
         let updatedServiceRequest;
 
         if (status == ServiceStatus.CANCELLED) {
-            const existingServiceRequest = await WorkOrderModel.findById(serviceRequestId).populate('service');
+            const existingServiceRequest = await WorkOrderModel.findById(workOrderId).populate('service');
             if (existingServiceRequest) {
                 let dateAfter24Hrs: Date = new Date(existingServiceRequest.createdAt.getTime() + (24 * 60 * 60 * 1000));
 
                 let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
 
                 if (diff > 0) {
-                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
+                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
                         .populate('service');
 
                 } else {
@@ -251,12 +251,12 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
+                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
         }
         else {
             if (roleToUpdate == UserRole.EMPLOYEE)
-                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status }, { new: true })
+                updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true })
                     .populate('service');
         }
 
@@ -291,6 +291,7 @@ export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) =>
 
         const { type } = req.body;
         let serviceRequests;
+
         if (type == 'Assigned') {
             serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.PENDING })
                 .sort({ createdAt: -1 })
@@ -323,6 +324,16 @@ export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) =>
                 });
         } else if (type == 'Completed') {
             serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.COMPLETED })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+        } else if (type == 'Urgent') {
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: { $ne: ServiceStatus.COMPLETED }, isUrgent: true })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -379,9 +390,9 @@ export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) =>
 export const submitFeedback = async (req: Request, res: Response) => {
     try {
 
-        const { serviceRequestId, rating, feedback } = req.body;
+        const { workOrderId, rating, feedback } = req.body;
 
-        const updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(serviceRequestId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
+        const updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
             .populate('service');
 
         if (updatedServiceRequest) {

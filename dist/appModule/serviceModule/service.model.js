@@ -23,7 +23,7 @@ __decorate([
 ], Service.prototype, "description", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
-    __metadata("design:type", Number)
+    __metadata("design:type", Object)
 ], Service.prototype, "price", void 0);
 __decorate([
     (0, typegoose_1.prop)(),

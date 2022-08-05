@@ -11,7 +11,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
-const serviceRequest_model_1 = require("../../appModule/serviceModule/serviceRequest.model");
+const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const employees = yield employee_model_1.EmployeeModel.find({});
@@ -41,7 +41,7 @@ exports.fetchAllEmployee = fetchAllEmployee;
 const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { service_Id } = req.body;
-        const assignedService = yield serviceRequest_model_1.ServiceRequestModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
+        const assignedService = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
         if (assignedService) {
             return res.status(200).send({
                 message: "Task assigned successfully",

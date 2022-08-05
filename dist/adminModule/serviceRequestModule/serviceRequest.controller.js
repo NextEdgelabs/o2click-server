@@ -10,10 +10,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.fetchAllRequest = void 0;
-const serviceRequest_model_1 = require("../../appModule/serviceModule/serviceRequest.model");
+const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const workOrder = yield serviceRequest_model_1.ServiceRequestModel.find({}).populate('customer');
+        const workOrder = yield work_order_model_1.WorkOrderModel.find({}).populate('customer');
         if (workOrder) {
             return res.status(200).send({
                 message: "Services fetched successfully",

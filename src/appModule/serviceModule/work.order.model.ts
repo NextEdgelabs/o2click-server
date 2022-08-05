@@ -69,8 +69,8 @@ export class WorkOrder {
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;
 
-    @prop({ ref: () => User })
-    admin: Ref<User>;
+    @prop({ ref: () => Employee })
+    manager: Ref<Employee>;
 
     @prop({ ref: () => Service })
     service: Ref<Service>;
@@ -98,6 +98,9 @@ export class WorkOrder {
 
     @prop({ default: false })
     isUrgent: boolean;
+
+    @prop({})
+    stuckReason: String;
 
     @prop()
     feedback: {

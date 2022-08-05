@@ -1,5 +1,5 @@
 import { Response, Request, NextFunction } from "express";
-
+import { EmployeeType } from "../../../appModule/employeeModule/employee.model"
 import { createAccessToken } from "./auth.middlewares";
 import { ErrorResponse } from "../../errorResponse";
 import { uploadToS3Bucket } from "../fileUpload";
@@ -15,7 +15,10 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
 
   try {
     console.log(req.body.mobileNo)
-    const employeeExist = await EmployeeModel.findOne({ phone: req.body.mobileNo })
+    const employeeExist = await EmployeeModel.findOne({
+      phone: req.body.mobileNo,
+      employeeType:{$ne:EmployeeType.EMPLOYEE}
+    })
 
     if (employeeExist) {
       return res.status(200).send({
@@ -31,7 +34,6 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
       });
 
     }
-
 
   } catch (err) {
     console.log(err)

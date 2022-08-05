@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import { User } from "../user/User";
 import { Service } from "../serviceModule/service.model"
 
-enum EmployeeType{
+export enum EmployeeType{
     ADMIN='Admin',
     MANAGER='Manager',
     EMPLOYEE='Employee'

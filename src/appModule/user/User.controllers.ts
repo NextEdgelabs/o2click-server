@@ -4,6 +4,9 @@ import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
+import { NotificationType } from "../notificationModule/notification";
+import { sendPushNotification, createNotification } from "../notificationModule/notifcation.controller";
+
 
 function generateRandomNumber(min: any, max: any) {
   return Math.floor(Math.random() * (max - min) + min);
@@ -18,27 +21,36 @@ export const register = async (
     req.body.referralCode = generateRandomNumber(100000, 999999);
     let user;
     if (req.body.role == UserRole.CUSTOMER) {
-      if (req.body.referredBy) {
-        const referredByUser = await CustomerModel.findOne({
-          phone: req.body.referredByPhone,
-        });
-        if (referredByUser) {
-          req.body.referredBy.referredByUserId = referredByUser._id;
-        }
-        user = await CustomerModel.create({
-          ...req.body,
-        });
-      }
+      // if (req.body.referredBy) {
+      //   const referredByUser = await CustomerModel.findOne({
+      //     phone: req.body.referredByPhone,
+      //   });
+      //   if (referredByUser) {
+      //     req.body.referredBy.referredByUserId = referredByUser._id;
+      //   }
+      //   user = await CustomerModel.create({
+      //     ...req.body,
+      //   });
+      // }
 
-      else {
-        user = await CustomerModel.create({
-          ...req.body,
-        });
+      // else {
+      user = await CustomerModel.create({
+        ...req.body,
+      });
+
+      if (user && req.body.fcmToken) {
+        const updatedCustomer = CustomerModel.findByIdAndUpdate(user._id, { $addToSet: { fcmTokens: req.body.fcmToken } });
       }
+      // }
     } else if (req.body.role == UserRole.EMPLOYEE) {
       user = await EmployeeModel.create({
         ...req.body,
       });
+
+      if (user && req.body.fcmToken) {
+        const updatedEmployee = EmployeeModel.findByIdAndUpdate(user._id, { $addToSet: { fcmTokens: req.body.fcmToken } });
+      }
+
     } else {
       user = await UserModel.create({
         ...req.body,
@@ -129,6 +141,34 @@ export const isUserExists = async (
         success: true,
       });
     } else {
+
+      // let notificationDetails = {
+      //   notification: { title: `Welcome to O2 Click ${user.fullName}` },
+      //   fcmTokens: user.fcmTokens,
+      //   data: {
+      //     featureId: user._id,
+      //     type: NotificationType.SIGNUP,
+      //   },
+      //   featureId: user._id,
+      //   notificationData: {
+      //     // "customerName": customer.fullName,
+      //     // "loanType": updatedNewLoan.loanType,
+      //     // "loanAmount": updatedNewLoan.loanAmount,
+      //     // "startDate": updatedNewLoan.startDate,
+      //     // "closeDate": updatedNewLoan.closedDate,
+      //     // "loanStatus": updatedNewLoan.status,
+      //     // "totalDays": updatedNewLoan.totalDays
+      //   },
+      //   title: `Welcome to O2 Click ${user.fullName}`,
+      //   remarks: "",
+      //   employee: user._id,
+      //   thumbnail: "",
+      //   notificationtype: NotificationType.SIGNUP
+      // };
+
+      // sendPushNotification(notificationDetails);
+      // createNotification(notificationDetails);
+
       return res.status(200).send({
         message: "User Already exists",
         success: true,
@@ -202,13 +242,24 @@ export const deleteFCMToken = async (
   next: NextFunction
 ) => {
   try {
-    let { userId, fcmToken } = req.body;
+    let { userRole, fcmToken } = req.body;
 
-    const user = await UserModel.findOneAndUpdate(
-      { _id: req.body.user, role: req.body.role },
-      { $pull: { fcmTokens: fcmToken } },
-      { new: true, runValidators: true }
-    );
+    let user;
+
+    if (userRole == UserRole.CUSTOMER) {
+      user = await CustomerModel.findOneAndUpdate(
+        { _id: req.body.user },
+        { $pull: { fcmTokens: fcmToken } },
+        { new: true, runValidators: true }
+      );
+    } else {
+      user = await EmployeeModel.findOneAndUpdate(
+        { _id: req.body.user },
+        { $pull: { fcmTokens: fcmToken } },
+        { new: true, runValidators: true }
+      );
+    }
+
     if (user) {
       res.status(200).json({
         message: "Deletd FCM token Successfully",

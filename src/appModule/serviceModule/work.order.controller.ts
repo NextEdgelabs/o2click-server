@@ -94,7 +94,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
             }
 
 
-            const admin = await UserModel.findOne({ role: UserRole.MAINADMIN });
+            const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
             const transaction = initializeTransaction(
                 user,
@@ -186,6 +186,37 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
         return res.status(200).send({
             success: false,
             message: "Failed to fetch service requests",
+            error: error,
+        });
+    }
+}
+
+export const fetchWorkOrderByOrderId = async (req: Request, res: Response) => {
+    try {
+
+        const { OrderId } = req.body;
+
+        const workOrder = await WorkOrderModel.findById(OrderId).populate('service');
+
+        if (workOrder) {
+            return res.status(200).send({
+                message: "Work order fecthed successfully",
+                success: true,
+                result: workOrder,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch work order"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch work order",
             error: error,
         });
     }

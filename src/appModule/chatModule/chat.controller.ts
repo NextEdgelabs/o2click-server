@@ -2,6 +2,9 @@ import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
+import { NotificationType } from "../notificationModule/notification";
+import { sendPushNotification, createNotification } from "../notificationModule/notifcation.controller";
+import { ChatRoom, ChatRoomModel } from "./chatroom.model";
 import { MessageModel, UserRole } from "./message.model";
 
 export const createNewMessage = async (req: any, res: Response) => {
@@ -36,7 +39,59 @@ export const createNewMessage = async (req: any, res: Response) => {
         const newMessage = await MessageModel.create({ ...req.body });
 
         if (newMessage) {
-            const msg = await MessageModel.findById(newMessage._id);;
+            const msg = await MessageModel.findById(newMessage._id);
+            let sender;
+
+            if (sentBy == UserRole.CUSTOMER) {
+                sender = await CustomerModel.findById(req.body.sender);
+            } else {
+                sender = await EmployeeModel.findById(req.body.sender);
+            }
+
+            if (sender) {
+                const chatRoom = await ChatRoomModel.findById(newMessage.chatRoom);
+                let receivers;
+                let fcmTokens;
+                if (chatRoom) {
+                    if (sentBy == UserRole.CUSTOMER) {
+                        receivers = { employee: chatRoom.employee, manager: chatRoom.manager };
+                        const employee = await EmployeeModel.findById(chatRoom.employee);
+                        if (employee) {
+                            fcmTokens = employee.fcmTokens;
+                        }
+
+                    } else {
+                        receivers = { customer: chatRoom.customer };
+                        const customer = await CustomerModel.findById(chatRoom.customer);
+                        if (customer) {
+                            fcmTokens = customer.fcmTokens;
+                        }
+                    }
+
+                    let notificationDetails = {
+                        notification: { title: `${sender.fullName} has sent you a message` },
+                        fcmTokens: fcmTokens,
+                        data: {
+                            featureId: chatRoom._id,
+                            type: NotificationType.MESSAGE,
+                        },
+                        featureId: chatRoom._id,
+                        notificationData: {
+                            // "customerName": customer.fullName,
+                        },
+                        title: `${sender.fullName} has sent you a message`,
+                        remarks: "",
+                        ...receivers,
+                        thumbnail: "",
+                        notificationtype: NotificationType.MESSAGE
+                    };
+
+                    sendPushNotification(notificationDetails);
+                    createNotification(notificationDetails);
+                }
+            }
+
+
 
             if (msg) {
                 return res.status(200).send({

@@ -6,7 +6,8 @@ import {
     updateWorkOrderTransactionStatus,
     updateWorkOrderStatus,
     fetchWorkOrdersForEmployee,
-    submitFeedback
+    submitFeedback,
+    fetchWorkOrderByOrderId
 }
     from "./work.order.controller";
 export const WorkOrderRoutes: Router = express.Router();
@@ -16,6 +17,9 @@ WorkOrderRoutes.post("/createWorkOrder", verifyJwtToken, createWorkOrder);
 
 // api/workOrder/fetchWorkOrdersByUserId
 WorkOrderRoutes.post("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
+
+// api/workOrder/fetchWorkOrderByOrderId
+WorkOrderRoutes.post("/fetchWorkOrderByOrderId", verifyJwtToken, fetchWorkOrderByOrderId);
 
 // api/workOrder/updateWorkOrderTransactionStatus
 WorkOrderRoutes.post("/updateWorkOrderTransactionStatus", verifyJwtToken, updateWorkOrderTransactionStatus);

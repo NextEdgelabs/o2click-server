@@ -34,9 +34,9 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
 export const assignTask = async (req: Request, res: Response) => {
 
     try {
-        const { service_Id } = req.body;
+        const { service_Id ,employee_Id, status } = req.body;
 
-        const assignedService = await WorkOrderModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
+        const assignedService = await WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id });
         if (assignedService) {
             return res.status(200).send({
                 message: "Task assigned successfully",

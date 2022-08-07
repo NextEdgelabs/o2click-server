@@ -1,20 +1,31 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import {fetchNewRequest,fetchAssignedRequest,fetchCompletedRequest,fetchInprogressRequest,fetchOverdueRequest} from "./serviceRequest.controller"
+import {
+    fetchNewRequest,
+    fetchAssignedRequest,
+    fetchCompletedRequest,
+    fetchInprogressRequest,
+    fetchOverdueRequest,
+    setFinalServiceStatus
+}
+    from "./serviceRequest.controller"
 export const AdminServiceRoutes: Router = express.Router();
 
 // /api/adminService/fetchNewRequest
-AdminServiceRoutes.post("/fetchNewRequest",fetchNewRequest);
+AdminServiceRoutes.post("/fetchNewRequest", fetchNewRequest);
 
 // /api/adminService/fetchAssignedRequest
-AdminServiceRoutes.post("/fetchAssignedRequest",fetchAssignedRequest);
+AdminServiceRoutes.post("/fetchAssignedRequest", fetchAssignedRequest);
 
 // /api/adminService/fetchInprogressRequest
-AdminServiceRoutes.post("/fetchInprogressRequest",fetchInprogressRequest);
+AdminServiceRoutes.post("/fetchInprogressRequest", fetchInprogressRequest);
 
 // /api/adminService/fetchOverdueRequest
-AdminServiceRoutes.get("/fetchOverdueRequest",fetchOverdueRequest);
+AdminServiceRoutes.get("/fetchOverdueRequest", fetchOverdueRequest);
 
 // /api/adminService/fetchCompletedRequest
-AdminServiceRoutes.post("/fetchCompletedRequest",fetchCompletedRequest);
+AdminServiceRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
+
+// /api/adminService/setFinalServiceStatus
+AdminServiceRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
 

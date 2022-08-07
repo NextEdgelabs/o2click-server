@@ -3,7 +3,7 @@ import { UserModel, UserRole } from "./User";
 import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
-import { EmployeeModel } from "../employeeModule/employee.model";
+import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 
 function generateRandomNumber(min: any, max: any) {
   return Math.floor(Math.random() * (max - min) + min);
@@ -99,6 +99,7 @@ export const isUserExists = async (
     } else {
       user = await EmployeeModel.findOne({
         phone: String(req.body.phone),
+        employeeType: EmployeeType.EMPLOYEE
       });
     }
 
@@ -115,6 +116,7 @@ export const isUserExists = async (
         await EmployeeModel.findOneAndUpdate(
           {
             phone: req.body.phone,
+            employeeType: EmployeeType.EMPLOYEE
           },
           { $addToSet: { fcmTokens: req.body.fcmToken } },
           { runValidators: true, new: true }
@@ -296,52 +298,51 @@ export const deleteUser = async (
 export const manageAddress = async (
   req: Request,
   res: Response,
-  next: NextFunction 
+  next: NextFunction
 ) => {
-  let { user, setDefault , deleteAddress } = req.body;
-  let address ;
+  let { user, setDefault, deleteAddress } = req.body;
+  let address;
   // if (update) update = JSON.parse(update);
   try {
-    
+
 
     let updatedCustomer;
-    if(!setDefault && !deleteAddress) address = JSON.parse(req.body.address) ;
-    
-if(deleteAddress)
-{
-  
-  updatedCustomer = await CustomerModel.findByIdAndUpdate(
-user,
-    {
-      $pull: { addresses: {_id: req.body.addressId } }
-      
-    },
-    { new: true, runValidators: true });
-  
+    if (!setDefault && !deleteAddress) address = JSON.parse(req.body.address);
 
-} else  if(setDefault) {
+    if (deleteAddress) {
 
       updatedCustomer = await CustomerModel.findByIdAndUpdate(
-         user, 
+        user,
         {
-          "addresses.$[].isDefault" : false   
+          $pull: { addresses: { _id: req.body.addressId } }
+
+        },
+        { new: true, runValidators: true });
+
+
+    } else if (setDefault) {
+
+      updatedCustomer = await CustomerModel.findByIdAndUpdate(
+        user,
+        {
+          "addresses.$[].isDefault": false
         },
         { new: true, runValidators: true }
-          
+
       );
 
       updatedCustomer = await CustomerModel.findOneAndUpdate(
-       { _id :  user, "addresses._id" : req.body.addressId},
-       {
-         "addresses.$.isDefault" : true   
-       },
-       { new: true, runValidators: true }
-         
-     );
+        { _id: user, "addresses._id": req.body.addressId },
+        {
+          "addresses.$.isDefault": true
+        },
+        { new: true, runValidators: true }
+
+      );
 
     } else if (address['id'] != '') {
       updatedCustomer = await CustomerModel.findOneAndUpdate(
-        { _id: user, "addresses._id" : address.id },
+        { _id: user, "addresses._id": address.id },
         {
           "addresses.$.isDefault": address.isDefault,
           "addresses.$.city": address.city,
@@ -351,64 +352,64 @@ user,
           "addresses.$.type": address.type,
           "addresses.$.pincode": address.pincode,
           "addresses.$.landmark": (address.landmark) ? address.landmark : '',
-          
+
         },
         { new: true, runValidators: true }
       );
 
-    }  else {
-      
+    } else {
+
       updatedCustomer = await CustomerModel.findByIdAndUpdate(
-          user ,
+        user,
         { $push: { addresses: address } },
         { new: true, runValidators: true }
       );
     }
 
-  if(updatedCustomer && deleteAddress)
-  {
-    return res.status(200).send({
-      success: true,
-      result: updatedCustomer,
-      message: 'Address deleted successfully' ,
-    });
-  }
-  else if (updatedCustomer) {
+    if (updatedCustomer && deleteAddress) {
       return res.status(200).send({
         success: true,
         result: updatedCustomer,
-        message: setDefault?'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully` ,
+        message: 'Address deleted successfully',
       });
-      
+    }
+    else if (updatedCustomer) {
+      return res.status(200).send({
+        success: true,
+        result: updatedCustomer,
+        message: setDefault ? 'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
+      });
+
     } else if (deleteAddress) {
 
       return res.status(400).send({
         success: false,
-        message: 'Failed to delete selected address.' ,
+        message: 'Failed to delete selected address.',
       });
 
     } else {
       return res.status(400).send({
         success: false,
-        message:  setDefault ?  'Failed to set address on default.' : `Failed to ${address['id'] != '' ? 'update' : 'add'} address`
+        message: setDefault ? 'Failed to set address on default.' : `Failed to ${address['id'] != '' ? 'update' : 'add'} address`
       });
     }
 
   } catch (error) {
 
-    if(deleteAddress)  {
+    if (deleteAddress) {
       return res.status(400).send({
         success: false,
-        message: 'Failed to delete selected address.' ,
+        message: 'Failed to delete selected address.',
       });
 
     } else {
       return res.status(400).send({
-      success: false,
-      error: error,
-      message:  setDefault ?  'Failed to set address on default.' : `Failed to ${req.body.address['id'] != '' ? 'update' : 'add'} address`
-    });
-   }}
+        success: false,
+        error: error,
+        message: setDefault ? 'Failed to set address on default.' : `Failed to ${req.body.address['id'] != '' ? 'update' : 'add'} address`
+      });
+    }
+  }
 };
 function a(a: any, arg1: string) {
   throw new Error("Function not implemented.");

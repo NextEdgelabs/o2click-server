@@ -46,6 +46,9 @@ app.use("/user", UserRoutes);
 // api/appConfig
 app.use("/appConfig", AppConfigRoutes);
 
+// api/appGeneralInfo
+app.use("/appGeneralInfo", AppGeneralInfoRoutes);
+
 // api/service
 app.use("/service", ServiceRoutes);
 

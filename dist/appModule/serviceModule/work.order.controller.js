@@ -17,9 +17,10 @@ const transaction_controller_1 = require("../transactionModule/transaction.contr
 const transaction_model_1 = require("../transactionModule/transaction.model");
 const chatroom_model_1 = require("../chatModule/chatroom.model");
 const User_1 = require("../user/User");
+const employee_model_1 = require("../employeeModule/employee.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { dueDate, user } = req.body;
+        const { dueDate, user, service } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
@@ -58,6 +59,23 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         };
         let result = yield config_1.rzp_instance.orders.create(options);
         req.body.rzpOrderId = result.id;
+        const managers = yield employee_model_1.EmployeeModel.find({ employeeType: employee_model_1.EmployeeType.MANAGER, service: service });
+        if (managers) {
+            if (managers.length == 1) {
+                req.body.manager = managers[0]._id;
+            }
+            else if (managers.length > 1) {
+                let ordersAssignedCount = [];
+                for (let i = 0; i < managers.length; i++) {
+                    let orders = [];
+                    orders = yield work_order_model_1.WorkOrderModel.find({ manager: managers[i]._id });
+                    ordersAssignedCount.push(orders.length);
+                }
+                const minCount = Math.min(...ordersAssignedCount);
+                const index = ordersAssignedCount.indexOf(minCount);
+                req.body.manager = managers[index]._id;
+            }
+        }
         const newWorkOrder = yield work_order_model_1.WorkOrderModel.create(Object.assign({}, req.body));
         if (newWorkOrder) {
             let workOrder = yield work_order_model_1.WorkOrderModel.findById(newWorkOrder._id).populate("service");
@@ -179,15 +197,15 @@ const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0,
 exports.updateWorkOrderTransactionStatus = updateWorkOrderTransactionStatus;
 const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { serviceRequestId, status, roleToUpdate } = req.body;
+        const { workOrderId, status, roleToUpdate } = req.body;
         let updatedServiceRequest;
         if (status == work_order_model_1.ServiceStatus.CANCELLED) {
-            const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(serviceRequestId).populate('service');
+            const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(workOrderId).populate('service');
             if (existingServiceRequest) {
                 let dateAfter24Hrs = new Date(existingServiceRequest.createdAt.getTime() + (24 * 60 * 60 * 1000));
                 let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
                 if (diff > 0) {
-                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(serviceRequestId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
+                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
                         .populate('service');
                 }
                 else {
@@ -201,13 +219,20 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         }
         else if (status == work_order_model_1.ServiceStatus.COMPLETED) {
             if (roleToUpdate == User_1.UserRole.EMPLOYEE)
-                updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
+                updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
         }
         else {
-            if (roleToUpdate == User_1.UserRole.EMPLOYEE)
-                updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(serviceRequestId, { employeeServiceStatus: status }, { new: true })
-                    .populate('service');
+            if (roleToUpdate == User_1.UserRole.EMPLOYEE) {
+                if (status == work_order_model_1.ServiceStatus.STUCK) {
+                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })
+                        .populate('service');
+                }
+                else {
+                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true })
+                        .populate('service');
+                }
+            }
         }
         if (updatedServiceRequest) {
             return res.status(200).send({
@@ -281,6 +306,17 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
                 phone: 1
             });
         }
+        else if (type == 'Urgent') {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }, isUrgent: true })
+                .sort({ createdAt: -1 })
+                .populate('service')
+                .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
+        }
         else {
             serviceRequests = yield work_order_model_1.WorkOrderModel.find({
                 employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
@@ -325,8 +361,8 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
 exports.fetchWorkOrdersForEmployee = fetchWorkOrdersForEmployee;
 const submitFeedback = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { serviceRequestId, rating, feedback } = req.body;
-        const updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(serviceRequestId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
+        const { workOrderId, rating, feedback } = req.body;
+        const updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
             .populate('service');
         if (updatedServiceRequest) {
             return res.status(200).send({

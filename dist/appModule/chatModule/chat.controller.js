@@ -14,6 +14,7 @@ const fileUpload_1 = require("../../utils/generic/fileUpload");
 const message_model_1 = require("./message.model");
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
+        const { sentBy } = req.body;
         req.body.content = JSON.parse(req.body.content);
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -31,19 +32,8 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         req.body.isDelivered = true;
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
-            const msg = yield message_model_1.MessageModel.findById(newMessage._id)
-                .populate('customer', {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1
-            })
-                .populate('employee', {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1
-            });
+            const msg = yield message_model_1.MessageModel.findById(newMessage._id);
+            ;
             if (msg) {
                 return res.status(200).send({
                     message: "Message sent successfully",
@@ -83,19 +73,7 @@ const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* 
             longPulling = JSON.parse(longPulling);
         if (longPulling) {
             messages = yield message_model_1.MessageModel.find({ chatRoom: chatRoomId, createdAt: { $gt: time } })
-                .sort({ createdAt: 1 })
-                .populate('customer', {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1
-            })
-                .populate('employee', {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1
-            });
+                .sort({ createdAt: 1 });
         }
         else {
             messages = yield message_model_1.MessageModel.find({ chatRoom: chatRoomId })

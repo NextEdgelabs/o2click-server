@@ -9,29 +9,27 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MessageModel = exports.Message = void 0;
+exports.MessageModel = exports.Message = exports.UserRole = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
-const customer_model_1 = require("../customerModule/customer.model");
-const employee_model_1 = require("../employeeModule/employee.model");
+const mongodb_1 = require("mongodb");
 const chatroom_model_1 = require("./chatroom.model");
+var UserRole;
+(function (UserRole) {
+    UserRole["CUSTOMER"] = "Customer";
+    UserRole["EMPLOYEE"] = "Employee";
+    UserRole["MANAGER"] = "Manager";
+    UserRole["ADMIN"] = "Admin";
+})(UserRole = exports.UserRole || (exports.UserRole = {}));
 class Message {
 }
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => customer_model_1.Customer }),
-    __metadata("design:type", Object)
-], Message.prototype, "customer", void 0);
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", mongodb_1.ObjectId)
+], Message.prototype, "sender", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
-    __metadata("design:type", Object)
-], Message.prototype, "employee", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
-    __metadata("design:type", Object)
-], Message.prototype, "admin", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
-    __metadata("design:type", Object)
-], Message.prototype, "mainAdmin", void 0);
+    (0, typegoose_1.prop)({ enum: UserRole }),
+    __metadata("design:type", String)
+], Message.prototype, "sentBy", void 0);
 __decorate([
     (0, typegoose_1.prop)({ ref: () => chatroom_model_1.ChatRoom }),
     __metadata("design:type", Object)

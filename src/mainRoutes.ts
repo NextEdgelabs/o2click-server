@@ -6,14 +6,13 @@ import { AppGeneralInfoRoutes } from "./appModule/appGeneralInfo/routes/appGener
 import { AdminAuthRoutes } from "./adminModule/adminAuth/adminAuth.route";
 import { AuthRoutes } from "./utils/generic/auth/auth.routes";
 import { ServiceRoutes } from "./appModule/serviceModule/service.routes";
-import { AdminServiceRoutes } from "./adminModule/serviceRequestModule/serviceRequest.routes"
+import { WorkOrderRoutes } from "./adminModule/workOrderModule/workOrder.routes"
 import { AppConfigRoutes } from "./appModule/appGeneralInfo/routes/appConfig.routes";
 import { TransactionRoutes } from "./appModule/transactionModule/transaction.routes";
 import { ChatRoutes } from "./appModule/chatModule/chat.routes";
 import { AdminEmployeeRoutes } from "./adminModule/adminEmployeeModule/admin.Employee.routes";
 import { AdminOurServiceRoutes } from "./adminModule/adminServicesModule/admin.Services.routes";
 import { AdminUsersRoutes } from "./adminModule/adminUserModule/admin.users.routes"
-import { WorkOrderRoutes } from "./appModule/serviceModule/work.order.routes";
 import { NotificationRoutes } from "./appModule/notificationModule/notification.routes";
 
 
@@ -23,7 +22,7 @@ import { NotificationRoutes } from "./appModule/notificationModule/notification.
 app.use("/adminAuth", AdminAuthRoutes);
 
 //api/adminservice
-app.use("/adminService", AdminServiceRoutes);
+app.use("/adminService", WorkOrderRoutes);
 
 //api/adminEmployee
 app.use("/adminEmployee", AdminEmployeeRoutes);

@@ -2,14 +2,16 @@ import { Response, Request } from "express";
 
 import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
-export const fetchNewRequest = async (req: Request, res: Response)=>{
+
+
+export const fetchworkOrderWithId = async (req: Request, res: Response)=>{
     try {
-        const { status } = req.body;
-        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status}).populate('customer');
+        const { workOrderId } = req.params;
+        const workOrder = await WorkOrderModel.findOne({ _id: workOrderId}).populate('customer').populate('employee');
        
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "workorder fetched with id successfully",
                 success: true,
                 result: workOrder,
             });
@@ -17,7 +19,37 @@ export const fetchNewRequest = async (req: Request, res: Response)=>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch new workorder"
+            });
+
+        }
+
+
+    } catch (err) {
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        })
+    }
+}
+
+export const fetchNewRequest = async (req: Request, res: Response)=>{
+    try {
+        const { status } = req.body;
+        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status}).populate('customer');
+       
+        if (workOrder) {
+            return res.status(200).send({
+                message: "New workorders fetched successfully",
+                success: true,
+                result: workOrder,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch new workorders"
             });
 
         }
@@ -39,7 +71,7 @@ export const fetchAssignedRequest = async (req: Request, res: Response)=>{
        
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Assigned workorders fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -47,7 +79,7 @@ export const fetchAssignedRequest = async (req: Request, res: Response)=>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch assigned workorders"
             });
 
         }
@@ -69,7 +101,7 @@ export const fetchInprogressRequest = async (req: Request, res: Response)=>{
        
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Inprogress workorder fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -77,7 +109,7 @@ export const fetchInprogressRequest = async (req: Request, res: Response)=>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch inprogress workorder"
             });
 
         }
@@ -91,6 +123,7 @@ export const fetchInprogressRequest = async (req: Request, res: Response)=>{
         })
     }
 }
+
 export const fetchOverdueRequest = async (req: Request, res: Response)=>{
     try {
         const { status } = req.body;
@@ -102,7 +135,7 @@ export const fetchOverdueRequest = async (req: Request, res: Response)=>{
        
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Overdue workorder fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -110,7 +143,7 @@ export const fetchOverdueRequest = async (req: Request, res: Response)=>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch overdue workorder"
             });
 
         }
@@ -132,7 +165,7 @@ export const fetchCompletedRequest = async (req: Request, res: Response)=>{
        
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Completed workorder fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -140,7 +173,7 @@ export const fetchCompletedRequest = async (req: Request, res: Response)=>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch completed workorder"
             });
 
         }
@@ -155,12 +188,11 @@ export const fetchCompletedRequest = async (req: Request, res: Response)=>{
     }
 }
 
-
 export const setFinalServiceStatus = async (req: Request, res: Response)=>{
     try {
         const { status , service_Id } = req.body;
         const workOrder = await WorkOrderModel.findByIdAndUpdate(service_Id,
-             { employeeServiceStatus: status, customerServiceStatus:status}
+             { employeeServiceStatus: status, customerServiceStatus:status},{ new: true }
              ).populate('customer');
         if (workOrder) {
             return res.status(200).send({

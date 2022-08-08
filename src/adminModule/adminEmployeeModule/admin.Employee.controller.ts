@@ -92,7 +92,7 @@ export const fetchAssignedEmployee = async (req: Request, res: Response) => {
 export const addEmployee = async (req: Request, res: Response) => {
     try {
 
-        const employee = await EmployeeModel.findOne({ accountNumber: req.body.accountNumber });
+        const employee = await EmployeeModel.findOne({ accountNumber: req.body.accountNumber, phone: req.body.phone, email: req.body.email });
         if (employee) {
             return res.status(200).send({
                 message: "Employee already exist",
@@ -101,6 +101,7 @@ export const addEmployee = async (req: Request, res: Response) => {
             });
         }
         else {
+            req.body.accessControlList = JSON.parse(req.body.accessControlList);
             await EmployeeModel.create(req.body);
             return res.status(200).send({
                 message: "Employee added successfully",
@@ -112,6 +113,35 @@ export const addEmployee = async (req: Request, res: Response) => {
         return res.status(400).send({
             success: false,
             message: "Failed to add employee",
+            error: err,
+        })
+    }
+}
+
+export const fetchEmployee = async (req: Request, res: Response) => {
+    try {
+
+        const employees = await EmployeeModel.findOne({ email: req.body.email });
+        if (employees) {
+            return res.status(200).send({
+                message: "Services fetched successfully",
+                success: true,
+                result: employees,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch services"
+            });
+
+        }
+
+
+    } catch (err) {
+        return res.status(400).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
             error: err,
         })
     }

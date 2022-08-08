@@ -20,7 +20,7 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
       phone: req.body.mobileNo,
       employeeType:{$ne:EmployeeType.EMPLOYEE}
     })
-
+    console.log(employeeExist)
     if (employeeExist) {
       return res.status(200).send({
         message: "Mobile Number found",

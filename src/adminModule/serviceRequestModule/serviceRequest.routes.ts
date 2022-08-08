@@ -6,10 +6,14 @@ import {
     fetchCompletedRequest,
     fetchInprogressRequest,
     fetchOverdueRequest,
-    setFinalServiceStatus
+    setFinalServiceStatus,
+    fetchworkOrderWithId
 }
     from "./serviceRequest.controller"
 export const AdminServiceRoutes: Router = express.Router();
+
+// /api/adminService/fetchworkOrderWithId
+AdminServiceRoutes.get("/fetchworkOrderWithId/:workOrderId", fetchworkOrderWithId);
 
 // /api/adminService/fetchNewRequest
 AdminServiceRoutes.post("/fetchNewRequest", fetchNewRequest);

@@ -34,14 +34,16 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
 export const assignTask = async (req: Request, res: Response) => {
 
     try {
-        const { service_Id ,employee_Id, status } = req.body;
+        const { service_Id, employee_Id, status } = req.body;
 
-        const assignedService = await WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id });
-        if (assignedService) {
+        await WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id }, { new: true });
+        const workOrder = await WorkOrderModel.findById(service_Id).populate('customer').populate('employee');
+
+        if (workOrder) {
             return res.status(200).send({
                 message: "Task assigned successfully",
                 success: true,
-                result: assignedService,
+                result: workOrder,
             });
 
         } else {
@@ -89,7 +91,7 @@ export const fetchAssignedEmployee = async (req: Request, res: Response) => {
 }
 export const addEmployee = async (req: Request, res: Response) => {
     try {
-       
+
         const employee = await EmployeeModel.findOne({ accountNumber: req.body.accountNumber });
         if (employee) {
             return res.status(200).send({

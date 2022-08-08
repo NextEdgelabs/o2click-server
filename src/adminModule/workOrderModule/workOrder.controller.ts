@@ -192,7 +192,7 @@ export const setFinalServiceStatus = async (req: Request, res: Response)=>{
     try {
         const { status , service_Id } = req.body;
         const workOrder = await WorkOrderModel.findByIdAndUpdate(service_Id,
-             { employeeServiceStatus: status, customerServiceStatus:status}
+             { employeeServiceStatus: status, customerServiceStatus:status},{ new: true }
              ).populate('customer');
         if (workOrder) {
             return res.status(200).send({

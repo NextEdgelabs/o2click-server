@@ -7,7 +7,7 @@ import {
     updateWorkOrderStatus,
     fetchWorkOrdersForEmployee,
     submitFeedback,
-    fetchWorkOrderByOrderId
+    fetchChatRoomById
 }
     from "./work.order.controller";
 export const WorkOrderRoutes: Router = express.Router();
@@ -18,8 +18,8 @@ WorkOrderRoutes.post("/createWorkOrder", verifyJwtToken, createWorkOrder);
 // api/workOrder/fetchWorkOrdersByUserId
 WorkOrderRoutes.post("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
 
-// api/workOrder/fetchWorkOrderByOrderId
-WorkOrderRoutes.post("/fetchWorkOrderByOrderId", verifyJwtToken, fetchWorkOrderByOrderId);
+// api/workOrder/fetchChatRoomById
+WorkOrderRoutes.post("/fetchChatRoomById", verifyJwtToken, fetchChatRoomById);
 
 // api/workOrder/updateWorkOrderTransactionStatus
 WorkOrderRoutes.post("/updateWorkOrderTransactionStatus", verifyJwtToken, updateWorkOrderTransactionStatus);

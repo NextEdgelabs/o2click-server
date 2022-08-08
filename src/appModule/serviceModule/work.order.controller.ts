@@ -87,7 +87,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         if (newWorkOrder) {
             let workOrder = await WorkOrderModel.findById(newWorkOrder._id).populate("service");
 
-            const newChatRoom = await ChatRoomModel.create({ customer: user });
+            const newChatRoom = await ChatRoomModel.create({ customer: user, manager: req.body.manager });
             if (newChatRoom) {
                 workOrder = await WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");
@@ -191,24 +191,24 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
     }
 }
 
-export const fetchWorkOrderByOrderId = async (req: Request, res: Response) => {
+export const fetchChatRoomById = async (req: Request, res: Response) => {
     try {
 
-        const { OrderId } = req.body;
+        const { chatRoomId } = req.body;
 
-        const workOrder = await WorkOrderModel.findById(OrderId).populate('service');
+        const chatRoom = await ChatRoomModel.findById(chatRoomId);
 
-        if (workOrder) {
+        if (chatRoom) {
             return res.status(200).send({
-                message: "Work order fecthed successfully",
+                message: "Chat room fecthed successfully",
                 success: true,
-                result: workOrder,
+                result: chatRoom,
             });
 
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch work order"
+                message: "Failed to fetch chat room"
             });
         }
 
@@ -216,7 +216,7 @@ export const fetchWorkOrderByOrderId = async (req: Request, res: Response) => {
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to fetch work order",
+            message: "Failed to fetch chat room",
             error: error,
         });
     }

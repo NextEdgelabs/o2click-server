@@ -6,6 +6,8 @@ import { UserRole } from "../user/User";
 import { NotificationModel } from "./notification";
 const fetch = require("node-fetch");
 
+
+
 export const sendPushNotification = async (notificationDetails: any) => {
     let putItem = new Promise(async (res, rej) => {
         try {
@@ -177,22 +179,28 @@ export const fetchNewNotifcationCount = async (
     next: NextFunction
 ) => {
     const { body } = req;
-    const { userId, userRole } = body;
+    const { user, userRole } = body;
     let isUser;
     if (userRole == UserRole.CUSTOMER) {
-        isUser = await CustomerModel.findById(userId[0]);
+        isUser = await CustomerModel.findById(user);
     } else {
-        isUser = await EmployeeModel.findById(userId[0]);
+        isUser = await EmployeeModel.findById(user);
     }
     if (!isUser) {
-        return next(new ErrorResponse(`User not found by this id: ${userId}`, 404));
+        return next(new ErrorResponse(`User not found by this id: ${user}`, 404));
     }
 
-    const count = await NotificationModel.find({ user: req.body.userId, isViewed: false }).countDocuments()
+    let notificationFilter =
+        userRole == UserRole.CUSTOMER
+            ? { customer: user }
+            : userRole == UserRole.EMPLOYEE ? { employee: user }
+                : { manager: user };
+
+    const count = await NotificationModel.find({ ...notificationFilter, isViewed: false }).countDocuments()
     return res.status(200).json({
-        message: "Success",
+        success: true,
         count: count,
-        type: true,
+        message: "Notification count fetched successfully",
     });
 };
 

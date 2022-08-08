@@ -40,8 +40,8 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.fetchAllEmployee = fetchAllEmployee;
 const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { service_Id } = req.body;
-        const assignedService = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { $set: req.body }, { new: true });
+        const { service_Id, employee_Id, status } = req.body;
+        const assignedService = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id });
         if (assignedService) {
             return res.status(200).send({
                 message: "Task assigned successfully",

@@ -20,6 +20,7 @@ const service_model_1 = require("./service.model");
 var ServiceStatus;
 (function (ServiceStatus) {
     ServiceStatus["PENDING"] = "Pending";
+    ServiceStatus["ASSIGNED"] = "Assigned";
     ServiceStatus["STUCK"] = "Stuck";
     ServiceStatus["INPROGRESS"] = "Inprogress";
     ServiceStatus["COMPLETED"] = "Completed";

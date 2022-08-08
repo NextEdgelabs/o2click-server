@@ -4,8 +4,8 @@ import { ObjectId } from "mongodb";
 export enum UserRole {
   CUSTOMER = "Customer",
   EMPLOYEE = "Employee",
-  ADMIN = "Admin",
-  MAINADMIN = "MainAdmin"
+  MANAGER = "Manager",
+  ADMIN = "Admin"
 }
 
 export class Address {

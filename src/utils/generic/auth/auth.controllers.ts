@@ -18,7 +18,7 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
     console.log(req.body.mobileNo)
     const employeeExist = await EmployeeModel.findOne({
       phone: req.body.mobileNo,
-      employeeType:{$ne:EmployeeType.EMPLOYEE}
+      employeeType: { $ne: EmployeeType.EMPLOYEE }
     })
     console.log(employeeExist)
     if (employeeExist) {
@@ -64,25 +64,25 @@ export const sendOTPtoUser = async (
     URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
   }
 
-  // res.status(200).send({
-  //   success: true,
-  //   result: { 'type': 'success' },
-  // });
+  res.status(200).send({
+    success: true,
+    result: { 'type': 'success' },
+  });
 
-  axios
-    .get(URL)
-    .then(function (response: any) {
-      res.status(200).send({
-        success: true,
-        result: response.data,
-      });
-    })
-    .catch(function (error: any) {
-      res.status(200).send({
-        success: true,
-        error: error,
-      });
-    });
+  // axios
+  //   .get(URL)
+  //   .then(function (response: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       result: response.data,
+  //     });
+  //   })
+  //   .catch(function (error: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       error: error,
+  //     });
+  //   });
 };
 
 export const resendOTPtoUser = async (
@@ -123,23 +123,23 @@ export const verifyOTPofUser = async (
 
   const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
 
-  // res.status(200).send({
-  //   success: true,
-  //   result: { 'type': 'success' },
-  // });
+  res.status(200).send({
+    success: true,
+    result: { 'type': 'success' },
+  });
 
-  axios
-    .get(URL)
-    .then(function (response: any) {
-      res.status(200).send({
-        success: true,
-        result: response.data,
-      });
-    })
-    .catch(function (error: any) {
-      res.status(200).send({
-        success: true,
-        error: error,
-      });
-    });
+  // axios
+  //   .get(URL)
+  //   .then(function (response: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       result: response.data,
+  //     });
+  //   })
+  //   .catch(function (error: any) {
+  //     res.status(200).send({
+  //       success: true,
+  //       error: error,
+  //     });
+  //   });
 };

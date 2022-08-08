@@ -11,6 +11,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.isMobileNoExist = void 0;
 const employee_model_1 = require("../../../appModule/employeeModule/employee.model");
+const employee_model_2 = require("../../../appModule/employeeModule/employee.model");
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
 const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
@@ -18,7 +19,10 @@ const templateId = process.env.MSG91TEMPLATEID;
 const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         console.log(req.body.mobileNo);
-        const employeeExist = yield employee_model_1.EmployeeModel.findOne({ phone: req.body.mobileNo });
+        const employeeExist = yield employee_model_2.EmployeeModel.findOne({
+            phone: req.body.mobileNo,
+            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE }
+        });
         if (employeeExist) {
             return res.status(200).send({
                 message: "Mobile Number found",

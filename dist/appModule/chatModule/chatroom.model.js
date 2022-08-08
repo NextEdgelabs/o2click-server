@@ -23,6 +23,10 @@ __decorate([
     (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
 ], ChatRoom.prototype, "employee", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
+    __metadata("design:type", Object)
+], ChatRoom.prototype, "manager", void 0);
 exports.ChatRoom = ChatRoom;
 exports.ChatRoomModel = (0, typegoose_1.getModelForClass)(ChatRoom, {
     schemaOptions: { timestamps: true },

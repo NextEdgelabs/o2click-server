@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.EmployeeModel = exports.Employee = void 0;
+exports.EmployeeModel = exports.Employee = exports.EmployeeType = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
 const User_1 = require("../user/User");
 const service_model_1 = require("../serviceModule/service.model");
@@ -18,7 +18,7 @@ var EmployeeType;
     EmployeeType["ADMIN"] = "Admin";
     EmployeeType["MANAGER"] = "Manager";
     EmployeeType["EMPLOYEE"] = "Employee";
-})(EmployeeType || (EmployeeType = {}));
+})(EmployeeType = exports.EmployeeType || (exports.EmployeeType = {}));
 class Employee extends User_1.User {
 }
 __decorate([

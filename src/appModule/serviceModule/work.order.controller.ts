@@ -386,7 +386,7 @@ export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) =>
             serviceRequests = await WorkOrderModel.find({
                 employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS,
                 $or: [
-                    { employeeServiceStatus: ServiceStatus.PENDING },
+                    { employeeServiceStatus: ServiceStatus.ASSIGNED },
                     { employeeServiceStatus: ServiceStatus.INPROGRESS },
                     { employeeServiceStatus: ServiceStatus.STUCK },
 

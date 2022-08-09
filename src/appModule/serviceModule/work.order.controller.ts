@@ -333,7 +333,7 @@ export const fetchWorkOrdersForEmployee = async (req: Request, res: Response) =>
         let serviceRequests;
 
         if (type == 'Assigned') {
-            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.PENDING })
+            serviceRequests = await WorkOrderModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, employeeServiceStatus: ServiceStatus.ASSIGNED })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {

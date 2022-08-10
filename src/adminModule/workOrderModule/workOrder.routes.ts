@@ -7,7 +7,8 @@ import {
     fetchInprogressRequest,
     fetchOverdueRequest,
     setFinalServiceStatus,
-    fetchworkOrderWithId
+    fetchworkOrderWithId,
+    setCompletedResponse
 }
     from "./workOrder.controller"
 export const AdminWorkOrderRoutes: Router = express.Router();
@@ -32,4 +33,9 @@ AdminWorkOrderRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
 
 // /api/adminService/setFinalServiceStatus
 AdminWorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
+
+// /api/adminService/setCompletedResponse
+AdminWorkOrderRoutes.post("/setCompletedResponse", setCompletedResponse);
+
+
 

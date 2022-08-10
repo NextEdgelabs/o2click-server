@@ -35,7 +35,7 @@ AdminWorkOrderRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
 AdminWorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
 
 // /api/adminService/setCompletedResponse
-WorkOrderRoutes.post("/setCompletedResponse", setCompletedResponse);
+AdminWorkOrderRoutes.post("/setCompletedResponse", setCompletedResponse);
 
 
 

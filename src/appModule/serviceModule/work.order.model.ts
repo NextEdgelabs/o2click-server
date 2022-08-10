@@ -100,6 +100,9 @@ export class WorkOrder {
     isUrgent: boolean;
 
     @prop()
+    refundedOn: Date;
+
+    @prop()
     feedback: {
         "rating": number,
         "feedback": String

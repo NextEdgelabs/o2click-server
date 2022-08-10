@@ -37,8 +37,15 @@ export class Notification {
   @prop({ default: false })
   isViewed: Boolean;
 
+  @prop({})
+  avatar: String;
+
+  @prop({})
+  senderName: String;
+
   @prop({ enum: NotificationType })
   type: NotificationType;
+
 }
 
 export const NotificationModel = getModelForClass(Notification, {

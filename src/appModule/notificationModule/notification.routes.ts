@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { updateViewState, fetchUserNotifcation, fetchUserNewNotifcation } from "./notifcation.controller";
+import { updateViewState, fetchUserNotifcation, fetchUserNewNotifcation, fetchNewNotifcationCount } from "./notifcation.controller";
 
 export const NotificationRoutes: Router = express.Router();
 
@@ -23,6 +23,13 @@ NotificationRoutes.post(
     "/fetchUserNewNotifcation",
     verifyJwtToken,
     fetchUserNewNotifcation
+);
+
+//api/notification/fetchNewNotifcationCount
+NotificationRoutes.post(
+    "/fetchNewNotifcationCount",
+    verifyJwtToken,
+    fetchNewNotifcationCount
 );
 
 // //api/notification/fetchAdminNewNotifcation

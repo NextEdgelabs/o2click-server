@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { UserModel, UserRole } from "../user/User";
 import Razorpay from "razorpay";
-import { TransactionModel, TransactionMedium, TransactionStatus } from "./transaction.model";
+import { TransactionModel, TransactionMedium, TransactionStatus, TransactionType } from "./transaction.model";
 import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
 
@@ -22,7 +22,7 @@ export async function initializeTransaction(
             customer: userRole == UserRole.CUSTOMER ? user : undefined,
             employee: userRole == UserRole.EMPLOYEE ? user : undefined,
             admin: userRole == UserRole.ADMIN ? user : undefined,
-            mainAdmin: userRole == UserRole.MAINADMIN ? user : undefined,
+            manager: userRole == UserRole.MANAGER ? user : undefined,
             service: service,
             from: user,
             to: to,
@@ -126,6 +126,9 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         const { userRole, startDate, endDate } = req.body;
 
         let transactions;
+        let dailyAmount = 0;
+        let monthlyAmount = 0;
+
         if (userRole == UserRole.CUSTOMER) {
             transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         } else if (userRole == UserRole.EMPLOYEE) {
@@ -134,11 +137,41 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
             transactions = await TransactionModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }
 
+        // Calculate daily and monthly earnings
+        if (userRole == UserRole.EMPLOYEE) {
+
+            let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
+            let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
+            const todaysTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+            if (todaysTransactions) {
+                todaysTransactions.forEach((transaction) => {
+                    if (transaction.transactionType == TransactionType.CREDIT) {
+                        dailyAmount += transaction.amount;
+                    }
+                });
+            }
+
+            const date = new Date();
+            earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
+            earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
+            const monthlyTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+            if (monthlyTransactions) {
+                monthlyTransactions.forEach((transaction) => {
+                    if (transaction.transactionType == TransactionType.CREDIT) {
+                        monthlyAmount += transaction.amount;
+                    }
+                });
+            }
+        }
+
+
         if (transactions) {
             return res.status(200).send({
                 message: "Transactions fetched successfully",
                 success: true,
                 result: transactions,
+                dailyAmount: dailyAmount,
+                monthlyAmount: monthlyAmount
             });
 
         } else {

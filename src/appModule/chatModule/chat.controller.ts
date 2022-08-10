@@ -69,7 +69,7 @@ export const createNewMessage = async (req: any, res: Response) => {
                     }
 
                     let notificationDetails = {
-                        notification: { title: `${sender.fullName} has sent you a message` },
+                        notification: { title: `New message`, body: `${sender.fullName} has sent you a message` },
                         fcmTokens: fcmTokens,
                         data: {
                             featureId: chatRoom._id,
@@ -83,6 +83,8 @@ export const createNewMessage = async (req: any, res: Response) => {
                         remarks: "",
                         ...receivers,
                         thumbnail: "",
+                        avatar: sender.avatar,
+                        senderName: sender.fullName,
                         notificationtype: NotificationType.MESSAGE
                     };
 

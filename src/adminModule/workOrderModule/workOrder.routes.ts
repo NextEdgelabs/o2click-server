@@ -11,28 +11,28 @@ import {
     setCompletedResponse
 }
     from "./workOrder.controller"
-export const WorkOrderRoutes: Router = express.Router();
+export const AdminWorkOrderRoutes: Router = express.Router();
 
 // /api/adminService/fetchworkOrderWithId
-WorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId", fetchworkOrderWithId);
+AdminWorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId", fetchworkOrderWithId);
 
 // /api/adminService/fetchNewRequest
-WorkOrderRoutes.post("/fetchNewRequest", fetchNewRequest);
+AdminWorkOrderRoutes.post("/fetchNewRequest", fetchNewRequest);
 
 // /api/adminService/fetchAssignedRequest
-WorkOrderRoutes.post("/fetchAssignedRequest", fetchAssignedRequest);
+AdminWorkOrderRoutes.post("/fetchAssignedRequest", fetchAssignedRequest);
 
 // /api/adminService/fetchInprogressRequest
-WorkOrderRoutes.post("/fetchInprogressRequest", fetchInprogressRequest);
+AdminWorkOrderRoutes.post("/fetchInprogressRequest", fetchInprogressRequest);
 
 // /api/adminService/fetchOverdueRequest
-WorkOrderRoutes.get("/fetchOverdueRequest", fetchOverdueRequest);
+AdminWorkOrderRoutes.get("/fetchOverdueRequest", fetchOverdueRequest);
 
 // /api/adminService/fetchCompletedRequest
-WorkOrderRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
+AdminWorkOrderRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
 
 // /api/adminService/setFinalServiceStatus
-WorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
+AdminWorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
 
 // /api/adminService/setCompletedResponse
 WorkOrderRoutes.post("/setCompletedResponse", setCompletedResponse);

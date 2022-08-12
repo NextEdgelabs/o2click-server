@@ -8,7 +8,7 @@ import { Service } from "./service.model";
 
 export enum ServiceStatus {
     PENDING = 'Pending',
-    ASSIGNED= 'Assigned',
+    ASSIGNED = 'Assigned',
     STUCK = 'Stuck',
     INPROGRESS = 'Inprogress',
     COMPLETED = 'Completed',
@@ -69,8 +69,8 @@ export class WorkOrder {
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;
 
-    @prop({ ref: () => User })
-    admin: Ref<User>;
+    @prop({ ref: () => Employee })
+    manager: Ref<Employee>;
 
     @prop({ ref: () => Service })
     service: Ref<Service>;

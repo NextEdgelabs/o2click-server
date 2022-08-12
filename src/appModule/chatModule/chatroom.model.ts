@@ -19,6 +19,9 @@ export class ChatRoom {
     @prop({ ref: () => Employee })
     manager: Ref<Employee>;
 
+    @prop({})
+    workOrder: ObjectId;
+
 }
 
 export const ChatRoomModel = getModelForClass(ChatRoom, {

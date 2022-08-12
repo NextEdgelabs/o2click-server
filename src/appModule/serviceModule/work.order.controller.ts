@@ -87,7 +87,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         if (newWorkOrder) {
             let workOrder = await WorkOrderModel.findById(newWorkOrder._id).populate("service");
 
-            const newChatRoom = await ChatRoomModel.create({ customer: user, manager: req.body.manager });
+            const newChatRoom = await ChatRoomModel.create({ customer: user, manager: req.body.manager, workOrder: newWorkOrder._id });
             if (newChatRoom) {
                 workOrder = await WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");

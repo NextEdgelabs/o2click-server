@@ -13,6 +13,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         const { sentBy, } = req.body;
 
         req.body.content = JSON.parse(req.body.content);
+        if (req.body.isApproved) req.body.isApproved = JSON.parse(req.body.isApproved);
 
         if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
             let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
@@ -20,9 +21,11 @@ export const createNewMessage = async (req: any, res: Response) => {
                 req.body.chatRoom = chatRoomDetail._id;
             }
         }
+
         if (req.body.accessUserRole == 'Admin' || req.body.accessUserRole == 'Manager') {
             req.body.isApproved = true;
         }
+
         if (req.files != null) {
 
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {

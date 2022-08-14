@@ -1,8 +1,8 @@
 import { Response, Request, NextFunction } from "express";
 import { ErrorResponse } from "../../utils/errorResponse";
+import { UserRole } from "../chatModule/message.model";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
-import { UserRole } from "../user/User";
 import { NotificationModel } from "./notification";
 const fetch = require("node-fetch");
 

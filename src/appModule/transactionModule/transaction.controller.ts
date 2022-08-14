@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import { UserModel, UserRole } from "../user/User";
+import { UserModel } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus, TransactionType } from "./transaction.model";
 import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
+import { UserRole } from "../chatModule/message.model";
 
 export async function initializeTransaction(
     user: any,

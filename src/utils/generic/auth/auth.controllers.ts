@@ -1,9 +1,5 @@
 import { Response, Request, NextFunction } from "express";
 import { EmployeeType } from "../../../appModule/employeeModule/employee.model"
-import { createAccessToken } from "./auth.middlewares";
-import { ErrorResponse } from "../../errorResponse";
-import { uploadToS3Bucket } from "../fileUpload";
-import { User, UserModel, UserRole } from "../../../appModule/user/User";
 import { EmployeeModel } from "../../../appModule/employeeModule/employee.model";
 import { sign } from "jsonwebtoken";
 

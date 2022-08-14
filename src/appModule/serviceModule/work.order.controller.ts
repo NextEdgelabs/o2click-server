@@ -5,8 +5,9 @@ import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
-import { UserModel, UserRole } from "../user/User";
+import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
+import { UserRole } from "../chatModule/message.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {

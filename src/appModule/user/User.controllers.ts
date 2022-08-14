@@ -1,11 +1,12 @@
 import { Response, Request, NextFunction } from "express";
-import { UserModel, UserRole } from "./User";
+import { UserModel } from "./User";
 import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { NotificationType } from "../notificationModule/notification";
 import { sendPushNotification, createNotification } from "../notificationModule/notifcation.controller";
+import { UserRole } from "../chatModule/message.model";
 
 
 function generateRandomNumber(min: any, max: any) {

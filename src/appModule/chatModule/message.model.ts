@@ -41,6 +41,12 @@ export class Message {
     @prop({ default: false })
     isDelivered: boolean;
 
+    @prop({ default: true })
+    isActive: boolean;
+
+    @prop({ default: false })
+    isDeleted: boolean;
+
 }
 
 export const MessageModel = getModelForClass(Message, {

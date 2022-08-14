@@ -15,7 +15,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         req.body.content = JSON.parse(req.body.content);
 
         if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
-            let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
+            let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workworkOrderId });
             if (chatRoomDetail) {
                 req.body.chatRoom = chatRoomDetail._id;
             }
@@ -196,10 +196,10 @@ export const fetchMessages = async (req: any, res: Response) => {
 export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
     try {
 
-        let { orderId } = req.body;
+        let { workOrderId } = req.params;
         let messages;
 
-        let chatRoom = await ChatRoomModel.findOne({ workOrder: orderId });
+        let chatRoom = await ChatRoomModel.findOne({ workOrder: workOrderId });
         if (chatRoom) {
 
 

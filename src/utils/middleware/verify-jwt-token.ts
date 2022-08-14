@@ -1,5 +1,6 @@
 import { NextFunction, request, Request, Response } from "express";
 import { verify } from "jsonwebtoken";
+import { EmployeeModel } from "../../appModule/employeeModule/employee.model";
 import { AdminAuthUserModel } from "../../adminModule/adminAuth/adminAuth";
 
 export const verifyJwtToken = async (
@@ -12,12 +13,12 @@ export const verifyJwtToken = async (
   if (authorization) {
     const token = authorization.split(" ")[1];
     // console.log(req['files']);
-    const payload: any = await verify(token, process.env.ACCESS_TOKEN_SECRET!);
+    const payload: any = verify(token, process.env.ACCESS_TOKEN_SECRET!);
     if (payload.type != undefined) {
-      const user = await AdminAuthUserModel.findById(payload.userId).exec();
+      const user = await EmployeeModel.findById(payload.userId).exec();
       if (user) {
         req.body.user = user._id;
-        req.body.accessUserRole = user.userRole;
+        req.body.accessUserRole = user.role;
 
         return next();
       } else {

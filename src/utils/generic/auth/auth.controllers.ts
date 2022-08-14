@@ -5,6 +5,7 @@ import { ErrorResponse } from "../../errorResponse";
 import { uploadToS3Bucket } from "../fileUpload";
 import { User, UserModel, UserRole } from "../../../appModule/user/User";
 import { EmployeeModel } from "../../../appModule/employeeModule/employee.model";
+import { sign } from "jsonwebtoken";
 
 
 const axios = require("axios").default;
@@ -26,6 +27,7 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
         message: "Mobile Number found",
         success: true,
         result: employeeExist,
+        accessToken: await createAccessTokenForAdmin(employeeExist._id),
       });
 
     } else {
@@ -142,4 +144,15 @@ export const verifyOTPofUser = async (
   //       error: error,
   //     });
   //   });
+};
+
+const createAccessTokenForAdmin = async (userId: any): Promise<string> => {
+  let token = sign(
+    { userId: userId, type: "ADMIN" },
+    process.env.ACCESS_TOKEN_SECRET!,
+    {
+      expiresIn: "180d",
+    }
+  );
+  return token;
 };

@@ -141,18 +141,20 @@ export const createNewMessage = async (req: any, res: Response) => {
 export const fetchMessages = async (req: any, res: Response) => {
     try {
 
-        let { chatRoomId, longPulling, time, skip, limit } = req.body;
+        let { chatRoomId, userRole, longPulling, time, skip, limit } = req.body;
         let messages;
         if (longPulling)
             longPulling = JSON.parse(longPulling);
 
+        let filters = userRole == UserRole.CUSTOMER ? { chatRoom: chatRoomId, isApproved: true } : { chatRoom: chatRoomId };
+
         if (longPulling) {
-            messages = await MessageModel.find({ chatRoom: chatRoomId, createdAt: { $gt: time } })
+            messages = await MessageModel.find({ ...filters, createdAt: { $gt: time } })
                 .sort({ createdAt: 1 });
 
         } else {
 
-            messages = await MessageModel.find({ chatRoom: chatRoomId })
+            messages = await MessageModel.find({ ...filters })
                 .sort({ createdAt: -1 })
                 .skip(Number(skip))
                 .limit(Number(limit))

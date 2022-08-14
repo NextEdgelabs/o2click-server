@@ -10,9 +10,16 @@ import { MessageModel, UserRole } from "./message.model";
 export const createNewMessage = async (req: any, res: Response) => {
     try {
 
-        const { sentBy } = req.body;
+        const { sentBy, } = req.body;
 
         req.body.content = JSON.parse(req.body.content);
+
+        if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
+            let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
+            if (chatRoomDetail) {
+                req.body.chatRoom = chatRoomDetail._id;
+            }
+        }
 
         if (req.files != null) {
 

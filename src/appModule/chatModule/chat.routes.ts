@@ -10,5 +10,5 @@ ChatRoutes.post("/createNewMessage", verifyJwtToken, createNewMessage);
 ChatRoutes.post("/fetchMessages", verifyJwtToken, fetchMessages);
 
 // api/chat/fetchMessageOfOrderChat
-ChatRoutes.get("/fetchMessageOfOrderChat", verifyJwtToken, fetchMessageOfOrderChat);
+ChatRoutes.get("/fetchMessageOfOrderChat/:workOrderId", fetchMessageOfOrderChat);
 

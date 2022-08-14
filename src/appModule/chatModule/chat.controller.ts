@@ -15,12 +15,14 @@ export const createNewMessage = async (req: any, res: Response) => {
         req.body.content = JSON.parse(req.body.content);
 
         if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
-            let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workworkOrderId });
+            let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
             if (chatRoomDetail) {
                 req.body.chatRoom = chatRoomDetail._id;
             }
         }
-
+        if (req.body.accessUserRole == 'Admin' || req.body.accessUserRole == 'Manager') {
+            req.body.isApproved = true;
+        }
         if (req.files != null) {
 
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -251,13 +253,15 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
             } else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to fetch messages"
+                    message: "Failed to fetch messages",
+                    result: []
                 });
             }
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch messages"
+                message: "Failed to fetch messages",
+                result: []
             });
         }
 
@@ -272,7 +276,7 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
     } catch (error) {
         console.log(error);
         return res.status(200).send({
-            success: false,
+            success: false, result: [],
             message: "Failed to fetch messages",
             error: error,
         });

@@ -194,20 +194,46 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
 
         let chatRoom = await ChatRoomModel.findOne({ workOrder: orderId });
         if (chatRoom) {
-            messages = await MessageModel.find({ chatRoom: chatRoom._id })
-                .sort({ createdAt: -1 })
-                .populate('customer', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                })
-                .populate('employee', {
-                    _id: 1,
-                    fullName: 1,
-                    avatar: 1,
-                    phone: 1
-                });
+
+
+            messages = await MessageModel.aggregate([
+                {
+                    "$match": {
+                        chatRoom: chatRoom._id
+                    }
+                },
+                {
+                    $sort: { createdAt: -1 }
+                },
+                {
+                    $lookup: {
+                        from: "employees",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "employee",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+                {
+                    $lookup: {
+                        from: "customers",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "customer",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+            ]);
             if (messages) {
                 return res.status(200).send({
                     message: "Messages fetched successfully",

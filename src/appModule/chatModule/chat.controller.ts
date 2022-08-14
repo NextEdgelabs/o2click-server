@@ -203,7 +203,7 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
                     }
                 },
                 {
-                    $sort: { createdAt: -1 }
+                    $sort: { createdAt: 1 }
                 },
                 {
                     $lookup: {

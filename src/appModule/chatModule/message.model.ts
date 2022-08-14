@@ -36,6 +36,9 @@ export class Message {
     isViewed: boolean;
 
     @prop({ default: false })
+    isApproved: boolean;
+
+    @prop({ default: false })
     isDelivered: boolean;
 
 }

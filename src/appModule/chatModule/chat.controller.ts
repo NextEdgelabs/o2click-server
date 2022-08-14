@@ -185,3 +185,63 @@ export const fetchMessages = async (req: any, res: Response) => {
         });
     }
 }
+
+export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
+    try {
+
+        let { orderId } = req.body;
+        let messages;
+
+        let chatRoom = await ChatRoomModel.findOne({ workOrder: orderId });
+        if (chatRoom) {
+            messages = await MessageModel.find({ chatRoom: chatRoom._id })
+                .sort({ createdAt: -1 })
+                .populate('customer', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                })
+                .populate('employee', {
+                    _id: 1,
+                    fullName: 1,
+                    avatar: 1,
+                    phone: 1
+                });
+            if (messages) {
+                return res.status(200).send({
+                    message: "Messages fetched successfully",
+                    success: true,
+                    result: messages,
+                });
+
+            } else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to fetch messages"
+                });
+            }
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch messages"
+            });
+        }
+
+
+
+
+
+
+
+
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch messages",
+            error: error,
+        });
+    }
+}

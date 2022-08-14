@@ -18,7 +18,7 @@ export const verifyJwtToken = async (
       const user = await EmployeeModel.findById(payload.userId).exec();
       if (user) {
         req.body.user = user._id;
-        req.body.accessUserRole = user.role;
+        req.body.accessUserRole = user.employeeType;
 
         return next();
       } else {

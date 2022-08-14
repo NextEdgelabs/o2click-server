@@ -208,7 +208,7 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
             messages = await MessageModel.aggregate([
                 {
                     "$match": {
-                        chatRoom: chatRoom._id
+                        chatRoom: chatRoom._id,
                     }
                 },
                 {
@@ -278,6 +278,44 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
         return res.status(200).send({
             success: false, result: [],
             message: "Failed to fetch messages",
+            error: error,
+        });
+    }
+}
+
+export const approveMessageStatus = async (req: any, res: Response) => {
+    try {
+        let { messagId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messagId, { isApproved: true }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages Approved successfully",
+            success: true,
+            result: messages,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to approve messages",
+            error: error,
+        });
+    }
+}
+
+export const deleteMessage = async (req: any, res: Response) => {
+    try {
+        let { messagId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messagId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages Deleted successfully",
+            success: true,
+            result: messages,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to delete messages",
             error: error,
         });
     }

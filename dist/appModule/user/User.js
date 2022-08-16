@@ -9,15 +9,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UserModel = exports.User = exports.Address = exports.UserRole = void 0;
+exports.UserModel = exports.User = exports.Address = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
-var UserRole;
-(function (UserRole) {
-    UserRole["CUSTOMER"] = "Customer";
-    UserRole["EMPLOYEE"] = "Employee";
-    UserRole["ADMIN"] = "Admin";
-    UserRole["MAINADMIN"] = "MainAdmin";
-})(UserRole = exports.UserRole || (exports.UserRole = {}));
 class Address {
 }
 __decorate([
@@ -91,10 +84,6 @@ __decorate([
     (0, typegoose_1.prop)({ default: false }),
     __metadata("design:type", Boolean)
 ], User.prototype, "isDeleted", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ enum: UserRole }),
-    __metadata("design:type", String)
-], User.prototype, "role", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)

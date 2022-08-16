@@ -14,7 +14,6 @@ const typegoose_1 = require("@typegoose/typegoose");
 const mongodb_1 = require("mongodb");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
-const User_1 = require("../user/User");
 const final_response_model_1 = require("./final.response.model");
 const service_model_1 = require("./service.model");
 var ServiceStatus;
@@ -84,9 +83,9 @@ __decorate([
     __metadata("design:type", Object)
 ], WorkOrder.prototype, "employee", void 0);
 __decorate([
-    (0, typegoose_1.prop)({ ref: () => User_1.User }),
+    (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
-], WorkOrder.prototype, "admin", void 0);
+], WorkOrder.prototype, "manager", void 0);
 __decorate([
     (0, typegoose_1.prop)({ ref: () => service_model_1.Service }),
     __metadata("design:type", Object)
@@ -123,6 +122,10 @@ __decorate([
     (0, typegoose_1.prop)({ default: false }),
     __metadata("design:type", Boolean)
 ], WorkOrder.prototype, "isUrgent", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Date)
+], WorkOrder.prototype, "refundedOn", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Object)

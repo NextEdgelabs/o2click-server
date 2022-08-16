@@ -45,7 +45,19 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ default: false }),
     __metadata("design:type", Boolean)
+], Message.prototype, "isApproved", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
 ], Message.prototype, "isDelivered", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: true }),
+    __metadata("design:type", Boolean)
+], Message.prototype, "isActive", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], Message.prototype, "isDeleted", void 0);
 exports.Message = Message;
 exports.MessageModel = (0, typegoose_1.getModelForClass)(Message, {
     schemaOptions: { timestamps: true },

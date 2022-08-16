@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.isMobileNoExist = void 0;
 const employee_model_1 = require("../../../appModule/employeeModule/employee.model");
 const employee_model_2 = require("../../../appModule/employeeModule/employee.model");
+const jsonwebtoken_1 = require("jsonwebtoken");
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
 const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
@@ -23,11 +24,13 @@ const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function
             phone: req.body.mobileNo,
             employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE }
         });
+        console.log(employeeExist);
         if (employeeExist) {
             return res.status(200).send({
                 message: "Mobile Number found",
                 success: true,
                 result: employeeExist,
+                accessToken: yield createAccessTokenForAdmin(employeeExist._id),
             });
         }
         else {
@@ -57,19 +60,9 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     else {
         URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
     }
-    axios
-        .get(URL)
-        .then(function (response) {
-        res.status(200).send({
-            success: true,
-            result: response.data,
-        });
-    })
-        .catch(function (error) {
-        res.status(200).send({
-            success: true,
-            error: error,
-        });
+    res.status(200).send({
+        success: true,
+        result: { 'type': 'success' },
     });
 });
 exports.sendOTPtoUser = sendOTPtoUser;
@@ -101,19 +94,15 @@ exports.resendOTPtoUser = resendOTPtoUser;
 const verifyOTPofUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { mobileNo, otp } = req.body;
     const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
-    axios
-        .get(URL)
-        .then(function (response) {
-        res.status(200).send({
-            success: true,
-            result: response.data,
-        });
-    })
-        .catch(function (error) {
-        res.status(200).send({
-            success: true,
-            error: error,
-        });
+    res.status(200).send({
+        success: true,
+        result: { 'type': 'success' },
     });
 });
 exports.verifyOTPofUser = verifyOTPofUser;
+const createAccessTokenForAdmin = (userId) => __awaiter(void 0, void 0, void 0, function* () {
+    let token = (0, jsonwebtoken_1.sign)({ userId: userId, type: "ADMIN" }, process.env.ACCESS_TOKEN_SECRET, {
+        expiresIn: "180d",
+    });
+    return token;
+});

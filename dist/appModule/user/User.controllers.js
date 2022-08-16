@@ -15,6 +15,7 @@ const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
+const message_model_1 = require("../chatModule/message.model");
 function generateRandomNumber(min, max) {
     return Math.floor(Math.random() * (max - min) + min);
 }
@@ -22,22 +23,17 @@ const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
     try {
         req.body.referralCode = generateRandomNumber(100000, 999999);
         let user;
-        if (req.body.role == User_1.UserRole.CUSTOMER) {
-            if (req.body.referredBy) {
-                const referredByUser = yield customer_model_1.CustomerModel.findOne({
-                    phone: req.body.referredByPhone,
-                });
-                if (referredByUser) {
-                    req.body.referredBy.referredByUserId = referredByUser._id;
-                }
-                user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
-            }
-            else {
-                user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
+        if (req.body.role == message_model_1.UserRole.CUSTOMER) {
+            user = yield customer_model_1.CustomerModel.create(Object.assign({}, req.body));
+            if (user && req.body.fcmToken) {
+                const updatedCustomer = customer_model_1.CustomerModel.findByIdAndUpdate(user._id, { $addToSet: { fcmTokens: req.body.fcmToken } });
             }
         }
-        else if (req.body.role == User_1.UserRole.EMPLOYEE) {
+        else if (req.body.role == message_model_1.UserRole.EMPLOYEE) {
             user = yield employee_model_1.EmployeeModel.create(Object.assign({}, req.body));
+            if (user && req.body.fcmToken) {
+                const updatedEmployee = employee_model_1.EmployeeModel.findByIdAndUpdate(user._id, { $addToSet: { fcmTokens: req.body.fcmToken } });
+            }
         }
         else {
             user = yield User_1.UserModel.create(Object.assign({}, req.body));
@@ -81,7 +77,7 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
     try {
         const { userRole } = req.body;
         let user;
-        if (userRole == User_1.UserRole.CUSTOMER) {
+        if (userRole == message_model_1.UserRole.CUSTOMER) {
             user = yield customer_model_1.CustomerModel.findOne({
                 phone: String(req.body.phone),
             });
@@ -89,10 +85,11 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
         else {
             user = yield employee_model_1.EmployeeModel.findOne({
                 phone: String(req.body.phone),
+                employeeType: employee_model_1.EmployeeType.EMPLOYEE
             });
         }
         if (req.body.fcmToken) {
-            if (userRole == User_1.UserRole.CUSTOMER) {
+            if (userRole == message_model_1.UserRole.CUSTOMER) {
                 yield customer_model_1.CustomerModel.findOneAndUpdate({
                     phone: req.body.phone,
                 }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
@@ -100,6 +97,7 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
             else {
                 yield employee_model_1.EmployeeModel.findOneAndUpdate({
                     phone: req.body.phone,
+                    employeeType: employee_model_1.EmployeeType.EMPLOYEE
                 }, { $addToSet: { fcmTokens: req.body.fcmToken } }, { runValidators: true, new: true });
             }
         }
@@ -146,7 +144,7 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
         }
         req.body.updatedAt = Date.now();
         let user;
-        if (req.body.userRole == User_1.UserRole.CUSTOMER) {
+        if (req.body.userRole == message_model_1.UserRole.CUSTOMER) {
             user = yield customer_model_1.CustomerModel.findByIdAndUpdate(req.body.user, req.body, {
                 new: true,
                 runValidators: true,
@@ -174,8 +172,14 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
 exports.updateProfile = updateProfile;
 const deleteFCMToken = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        let { userId, fcmToken } = req.body;
-        const user = yield User_1.UserModel.findOneAndUpdate({ _id: req.body.user, role: req.body.role }, { $pull: { fcmTokens: fcmToken } }, { new: true, runValidators: true });
+        let { userRole, fcmToken } = req.body;
+        let user;
+        if (userRole == message_model_1.UserRole.CUSTOMER) {
+            user = yield customer_model_1.CustomerModel.findOneAndUpdate({ _id: req.body.user }, { $pull: { fcmTokens: fcmToken } }, { new: true, runValidators: true });
+        }
+        else {
+            user = yield employee_model_1.EmployeeModel.findOneAndUpdate({ _id: req.body.user }, { $pull: { fcmTokens: fcmToken } }, { new: true, runValidators: true });
+        }
         if (user) {
             res.status(200).json({
                 message: "Deletd FCM token Successfully",

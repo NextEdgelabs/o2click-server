@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ChatRoomModel = exports.ChatRoom = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
+const mongodb_1 = require("mongodb");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 class ChatRoom {
@@ -27,6 +28,10 @@ __decorate([
     (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
 ], ChatRoom.prototype, "manager", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", mongodb_1.ObjectId)
+], ChatRoom.prototype, "workOrder", void 0);
 exports.ChatRoom = ChatRoom;
 exports.ChatRoomModel = (0, typegoose_1.getModelForClass)(ChatRoom, {
     schemaOptions: { timestamps: true },

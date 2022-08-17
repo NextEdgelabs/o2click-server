@@ -41,8 +41,14 @@ const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.fetchworkOrderWithId = fetchworkOrderWithId;
 const fetchNewRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { status } = req.body;
-        const workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        }
+        else {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "New workorders fetched successfully",
@@ -68,8 +74,14 @@ const fetchNewRequest = (req, res) => __awaiter(void 0, void 0, void 0, function
 exports.fetchNewRequest = fetchNewRequest;
 const fetchAssignedRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { status } = req.body;
-        const workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        }
+        else {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Assigned workorders fetched successfully",
@@ -95,8 +107,14 @@ const fetchAssignedRequest = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.fetchAssignedRequest = fetchAssignedRequest;
 const fetchInprogressRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { status } = req.body;
-        const workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        }
+        else {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Inprogress workorder fetched successfully",
@@ -122,13 +140,23 @@ const fetchInprogressRequest = (req, res) => __awaiter(void 0, void 0, void 0, f
 exports.fetchInprogressRequest = fetchInprogressRequest;
 const fetchOverdueRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { status } = req.body;
+        const { status, user, accessUserRole } = req.body;
+        let workOrder;
         let currentDate = new Date();
-        const workOrder = yield work_order_model_1.WorkOrderModel.find({
-            employeeDueDate: {
-                $lt: currentDate
-            }
-        }).populate('customer');
+        if (accessUserRole == 'Admin') {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({
+                employeeDueDate: {
+                    $lt: currentDate
+                }
+            }).populate('customer');
+        }
+        else {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({
+                employeeDueDate: {
+                    $lt: currentDate
+                }, manager: user
+            }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Overdue workorder fetched successfully",
@@ -154,8 +182,14 @@ const fetchOverdueRequest = (req, res) => __awaiter(void 0, void 0, void 0, func
 exports.fetchOverdueRequest = fetchOverdueRequest;
 const fetchCompletedRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { status } = req.body;
-        const workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        }
+        else {
+            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Completed workorder fetched successfully",

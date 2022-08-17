@@ -17,19 +17,19 @@ export const AdminWorkOrderRoutes: Router = express.Router();
 AdminWorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId", fetchworkOrderWithId);
 
 // /api/adminService/fetchNewRequest
-AdminWorkOrderRoutes.post("/fetchNewRequest", fetchNewRequest);
+AdminWorkOrderRoutes.post("/fetchNewRequest",verifyJwtToken, fetchNewRequest);
 
 // /api/adminService/fetchAssignedRequest
-AdminWorkOrderRoutes.post("/fetchAssignedRequest", fetchAssignedRequest);
+AdminWorkOrderRoutes.post("/fetchAssignedRequest",verifyJwtToken, fetchAssignedRequest);
 
 // /api/adminService/fetchInprogressRequest
-AdminWorkOrderRoutes.post("/fetchInprogressRequest", fetchInprogressRequest);
+AdminWorkOrderRoutes.post("/fetchInprogressRequest",verifyJwtToken, fetchInprogressRequest);
 
 // /api/adminService/fetchOverdueRequest
-AdminWorkOrderRoutes.get("/fetchOverdueRequest", fetchOverdueRequest);
+AdminWorkOrderRoutes.get("/fetchOverdueRequest",verifyJwtToken, fetchOverdueRequest);
 
 // /api/adminService/fetchCompletedRequest
-AdminWorkOrderRoutes.post("/fetchCompletedRequest", fetchCompletedRequest);
+AdminWorkOrderRoutes.post("/fetchCompletedRequest",verifyJwtToken, fetchCompletedRequest);
 
 // /api/adminService/setFinalServiceStatus
 AdminWorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);

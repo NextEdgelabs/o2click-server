@@ -1,7 +1,7 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 
-import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import { ServiceStatus, WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
 
 
@@ -35,19 +35,39 @@ export const fetchworkOrderWithId = async (req: Request, res: Response) => {
     }
 }
 
-export const fetchNewRequest = async (req: Request, res: Response) => {
+
+export const fetchWorkOrders = async (req: Request, res: Response) => {
     try {
         let { status, user, accessUserRole } = req.body;
+        console.log(req.body)
         let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        } else {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        if (status == 'Overdue') {
+            let currentDate = new Date();
+            if (accessUserRole == 'Admin') {
+                workOrder = await WorkOrderModel.find({
+                    employeeDueDate: {
+                        $lt: currentDate
+                    }
+                }).populate('customer');
+            } else {
+                workOrder = await WorkOrderModel.find({
+                    employeeDueDate: {
+                        $lt: currentDate
+                    }, manager: user
+                }).populate('customer');
+            }
+        }
+        else {
+            if (accessUserRole == 'Admin') {
+                workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+            } else {
+                workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+            }
         }
 
         if (workOrder) {
             return res.status(200).send({
-                message: "New workorders fetched successfully",
+                message: " workorders fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -55,7 +75,7 @@ export const fetchNewRequest = async (req: Request, res: Response) => {
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new workorders"
+                message: "Failed to fetch  workorders"
             });
 
         }
@@ -70,152 +90,6 @@ export const fetchNewRequest = async (req: Request, res: Response) => {
     }
 }
 
-export const fetchAssignedRequest = async (req: Request, res: Response) => {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        } else {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Assigned workorders fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-
-        } else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch assigned workorders"
-            });
-
-        }
-
-
-    } catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        })
-    }
-}
-
-export const fetchInprogressRequest = async (req: Request, res: Response) => {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        } else {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Inprogress workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-
-        } else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch inprogress workorder"
-            });
-
-        }
-
-
-    } catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        })
-    }
-}
-
-export const fetchOverdueRequest = async (req: Request, res: Response) => {
-    try {
-        const { status, user, accessUserRole } = req.body;
-        let workOrder;
-        let currentDate = new Date();
-        if (accessUserRole == 'Admin') {
-            workOrder = await WorkOrderModel.find({
-                employeeDueDate: {
-                    $lt: currentDate
-                }
-            }).populate('customer');
-        } else {
-            workOrder = await WorkOrderModel.find({
-                employeeDueDate: {
-                    $lt: currentDate
-                }, manager: user
-            }).populate('customer');
-        }
-
-
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Overdue workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-
-        } else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch overdue workorder"
-            });
-
-        }
-
-
-    } catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        })
-    }
-}
-
-export const fetchCompletedRequest = async (req: Request, res: Response) => {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        } else {
-            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Completed workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-
-        } else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch completed workorder"
-            });
-
-        }
-
-
-    } catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        })
-    }
-}
 
 export const setFinalServiceStatus = async (req: Request, res: Response) => {
     try {

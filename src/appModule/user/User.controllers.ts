@@ -1,6 +1,6 @@
 import { Response, Request, NextFunction } from "express";
 import { UserModel } from "./User";
-import { createAccessToken } from "../../utils/generic/auth/auth.middlewares";
+import { createAccessToken, createAccessTokenForEmployee } from "../../utils/generic/auth/auth.middlewares";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
@@ -141,8 +141,8 @@ export const isUserExists = async (
         message: "New User",
         success: true,
       });
-    } else {
 
+    } else {
       // let notificationDetails = {
       //   notification: { title: `Welcome to O2 Click ${user.fullName}` },
       //   fcmTokens: user.fcmTokens,
@@ -174,7 +174,8 @@ export const isUserExists = async (
         message: "User Already exists",
         success: true,
         result: user,
-        accessToken: await createAccessToken(user._id),
+        accessToken: userRole == UserRole.CUSTOMER ? await createAccessToken(user._id)
+          : await createAccessTokenForEmployee(user._id),
       });
     }
   } catch (error) {

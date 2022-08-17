@@ -112,7 +112,8 @@ const isUserExists = (req, res, next) => __awaiter(void 0, void 0, void 0, funct
                 message: "User Already exists",
                 success: true,
                 result: user,
-                accessToken: yield (0, auth_middlewares_1.createAccessToken)(user._id),
+                accessToken: userRole == message_model_1.UserRole.CUSTOMER ? yield (0, auth_middlewares_1.createAccessToken)(user._id)
+                    : yield (0, auth_middlewares_1.createAccessTokenForEmployee)(user._id),
             });
         }
     }

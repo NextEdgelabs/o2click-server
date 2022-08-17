@@ -146,7 +146,10 @@ export const fetchMessages = async (req: any, res: Response) => {
         if (longPulling)
             longPulling = JSON.parse(longPulling);
 
-        let filters = userRole == UserRole.CUSTOMER ? { chatRoom: chatRoomId, isApproved: true } : { chatRoom: chatRoomId };
+        let filters: any = { chatRoom: chatRoomId, isDeleted: false };
+
+        if (userRole == UserRole.CUSTOMER)
+            filters.isApproved = true;
 
         if (longPulling) {
             messages = await MessageModel.find({ ...filters, createdAt: { $gt: time } })

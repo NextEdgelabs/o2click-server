@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchCompletedRequest = exports.fetchOverdueRequest = exports.fetchInprogressRequest = exports.fetchAssignedRequest = exports.fetchNewRequest = exports.fetchworkOrderWithId = void 0;
+exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -39,19 +39,40 @@ const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.fetchworkOrderWithId = fetchworkOrderWithId;
-const fetchNewRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { status, user, accessUserRole } = req.body;
+        console.log(req.body);
         let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        if (status == 'Overdue') {
+            let currentDate = new Date(new Date().setHours(0, 0, 0));
+            if (accessUserRole == 'Admin') {
+                workOrder = yield work_order_model_1.WorkOrderModel.find({
+                    employeeDueDate: { $lt: currentDate },
+                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }
+                })
+                    .populate('customer');
+            }
+            else {
+                workOrder = yield work_order_model_1.WorkOrderModel.find({
+                    employeeDueDate: { $lt: currentDate },
+                    manager: user,
+                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }
+                })
+                    .populate('customer');
+            }
         }
         else {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+            if (accessUserRole == 'Admin') {
+                workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+            }
+            else {
+                workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+            }
         }
         if (workOrder) {
             return res.status(200).send({
-                message: "New workorders fetched successfully",
+                message: " workorders fetched successfully",
                 success: true,
                 result: workOrder,
             });
@@ -59,7 +80,7 @@ const fetchNewRequest = (req, res) => __awaiter(void 0, void 0, void 0, function
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new workorders"
+                message: "Failed to fetch  workorders"
             });
         }
     }
@@ -71,148 +92,7 @@ const fetchNewRequest = (req, res) => __awaiter(void 0, void 0, void 0, function
         });
     }
 });
-exports.fetchNewRequest = fetchNewRequest;
-const fetchAssignedRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        }
-        else {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Assigned workorders fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch assigned workorders"
-            });
-        }
-    }
-    catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        });
-    }
-});
-exports.fetchAssignedRequest = fetchAssignedRequest;
-const fetchInprogressRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        }
-        else {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Inprogress workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch inprogress workorder"
-            });
-        }
-    }
-    catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        });
-    }
-});
-exports.fetchInprogressRequest = fetchInprogressRequest;
-const fetchOverdueRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        const { status, user, accessUserRole } = req.body;
-        let workOrder;
-        let currentDate = new Date();
-        if (accessUserRole == 'Admin') {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({
-                employeeDueDate: {
-                    $lt: currentDate
-                }
-            }).populate('customer');
-        }
-        else {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({
-                employeeDueDate: {
-                    $lt: currentDate
-                }, manager: user
-            }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Overdue workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch overdue workorder"
-            });
-        }
-    }
-    catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        });
-    }
-});
-exports.fetchOverdueRequest = fetchOverdueRequest;
-const fetchCompletedRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        let { status, user, accessUserRole } = req.body;
-        let workOrder;
-        if (accessUserRole == 'Admin') {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-        }
-        else {
-            workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
-        }
-        if (workOrder) {
-            return res.status(200).send({
-                message: "Completed workorder fetched successfully",
-                success: true,
-                result: workOrder,
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch completed workorder"
-            });
-        }
-    }
-    catch (err) {
-        return res.status(200).send({
-            dsuccess: false,
-            message: "Failed to fetch service requests",
-            error: err,
-        });
-    }
-});
-exports.fetchCompletedRequest = fetchCompletedRequest;
+exports.fetchWorkOrders = fetchWorkOrders;
 const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { status, service_Id } = req.body;

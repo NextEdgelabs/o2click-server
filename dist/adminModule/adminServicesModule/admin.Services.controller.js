@@ -40,7 +40,13 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.fetchAllServices = fetchAllServices;
 const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const newService = yield service_model_1.ServiceModel.create(Object.assign({}, req.body));
+        const { express, normal, description, name } = req.body;
+        console.log(req.body);
+        const price = {
+            'normal': normal,
+            'express': express
+        };
+        const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price }));
         if (newService) {
             return res.status(200).send({
                 message: "Service created successfully",

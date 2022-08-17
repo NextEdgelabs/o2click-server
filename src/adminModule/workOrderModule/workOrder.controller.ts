@@ -41,20 +41,23 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
         let { status, user, accessUserRole } = req.body;
         console.log(req.body)
         let workOrder;
+
         if (status == 'Overdue') {
-            let currentDate = new Date();
+            let currentDate = new Date(new Date().setHours(0, 0, 0));
             if (accessUserRole == 'Admin') {
                 workOrder = await WorkOrderModel.find({
-                    employeeDueDate: {
-                        $lt: currentDate
-                    }
-                }).populate('customer');
+                    employeeDueDate: { $lt: currentDate },
+                    customerServiceStatus: { $ne: ServiceStatus.COMPLETED }
+                })
+                    .populate('customer');
+
             } else {
                 workOrder = await WorkOrderModel.find({
-                    employeeDueDate: {
-                        $lt: currentDate
-                    }, manager: user
-                }).populate('customer');
+                    employeeDueDate: { $lt: currentDate },
+                    manager: user,
+                    customerServiceStatus: { $ne: ServiceStatus.COMPLETED }
+                })
+                    .populate('customer');
             }
         }
         else {

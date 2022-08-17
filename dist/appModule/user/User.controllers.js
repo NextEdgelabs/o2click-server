@@ -42,7 +42,8 @@ const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
             message: "Success",
             success: true,
             result: user,
-            accessToken: yield (0, auth_middlewares_1.createAccessToken)(user._id),
+            accessToken: req.body.role == message_model_1.UserRole.CUSTOMER ? yield (0, auth_middlewares_1.createAccessToken)(user._id)
+                : yield (0, auth_middlewares_1.createAccessTokenForEmployee)(user._id),
         });
     }
     catch (error) {

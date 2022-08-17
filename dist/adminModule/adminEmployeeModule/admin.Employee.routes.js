@@ -7,7 +7,7 @@ exports.AdminEmployeeRoutes = void 0;
 const express_1 = __importDefault(require("express"));
 const admin_Employee_controller_1 = require("./admin.Employee.controller");
 exports.AdminEmployeeRoutes = express_1.default.Router();
-exports.AdminEmployeeRoutes.get("/fetchAllEmployee", admin_Employee_controller_1.fetchAllEmployee);
+exports.AdminEmployeeRoutes.post("/fetchAllEmployee", admin_Employee_controller_1.fetchAllEmployee);
 exports.AdminEmployeeRoutes.post("/assignTask", admin_Employee_controller_1.assignTask);
 exports.AdminEmployeeRoutes.post("/fetchAssignedEmployee", admin_Employee_controller_1.fetchAssignedEmployee);
 exports.AdminEmployeeRoutes.post("/addEmployee", admin_Employee_controller_1.addEmployee);

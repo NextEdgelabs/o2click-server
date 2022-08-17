@@ -61,7 +61,8 @@ export const register = async (
       message: "Success",
       success: true,
       result: user,
-      accessToken: await createAccessToken(user._id),
+      accessToken: req.body.role == UserRole.CUSTOMER ? await createAccessToken(user._id)
+        : await createAccessTokenForEmployee(user._id),
     });
   } catch (error) {
     console.log(error);

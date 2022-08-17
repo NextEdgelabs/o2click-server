@@ -286,6 +286,7 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
 export const approveMessageStatus = async (req: any, res: Response) => {
     try {
         let { messagId } = req.body;
+        console.log(req.body);
         let messages = await MessageModel.findByIdAndUpdate(messagId, { isApproved: true }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Approved successfully",

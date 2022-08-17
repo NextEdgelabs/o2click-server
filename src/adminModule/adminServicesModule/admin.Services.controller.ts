@@ -32,8 +32,13 @@ export const fetchAllServices = async (req: Request, res: Response) => {
 
 export const AddServices = async (req: Request, res: Response) => {
     try {
-
-        const newService = await ServiceModel.create({ ...req.body });
+        const {express, normal ,description, name } = req.body
+        console.log(req.body)
+        const price = {
+            'normal': normal,
+            'express': express
+        }
+        const newService = await ServiceModel.create({ ...req.body , price : price });
 
         if (newService) {
             return res.status(200).send({

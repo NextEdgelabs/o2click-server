@@ -2,6 +2,7 @@ import { NextFunction, request, Request, Response } from "express";
 import { verify } from "jsonwebtoken";
 import { EmployeeModel } from "../../appModule/employeeModule/employee.model";
 import { AdminAuthUserModel } from "../../adminModule/adminAuth/adminAuth";
+import { UserRole } from "./../../appModule/chatModule/message.model";
 
 export const verifyJwtToken = async (
   req: any,
@@ -24,6 +25,9 @@ export const verifyJwtToken = async (
       } else {
         res.status(401).json({ message: "You are not authenticated." });
       }
+
+    } else {
+      req.body.userRole = UserRole.CUSTOMER;
     }
     const userId = payload.userId;
     // const user = await UserModel.findById(payload.userId).exec();

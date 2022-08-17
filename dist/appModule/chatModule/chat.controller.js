@@ -246,8 +246,8 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
 exports.fetchMessageOfOrderChat = fetchMessageOfOrderChat;
 const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        let { messagId } = req.body;
-        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messagId, { isApproved: true }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Approved successfully",
             success: true,
@@ -266,8 +266,8 @@ const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.approveMessageStatus = approveMessageStatus;
 const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        let { messagId } = req.body;
-        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messagId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

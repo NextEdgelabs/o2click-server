@@ -290,8 +290,8 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
 
 export const approveMessageStatus = async (req: any, res: Response) => {
     try {
-        let { messagId } = req.body;
-        let messages = await MessageModel.findByIdAndUpdate(messagId, { isApproved: true }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Approved successfully",
             success: true,
@@ -309,8 +309,8 @@ export const approveMessageStatus = async (req: any, res: Response) => {
 
 export const deleteMessage = async (req: any, res: Response) => {
     try {
-        let { messagId } = req.body;
-        let messages = await MessageModel.findByIdAndUpdate(messagId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

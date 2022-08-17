@@ -13,19 +13,19 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
-const User_1 = require("../user/User");
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
 const work_order_model_1 = require("../serviceModule/work.order.model");
 const withdrawRequest_model_1 = require("./withdrawRequest.model");
+const message_model_1 = require("../chatModule/message.model");
 function initializeTransaction(user, userRole, to, service, razorPayId, transactionType, transactionMedium, amount) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
             let trans = yield transaction_model_1.TransactionModel.create({
-                customer: userRole == User_1.UserRole.CUSTOMER ? user : undefined,
-                employee: userRole == User_1.UserRole.EMPLOYEE ? user : undefined,
-                admin: userRole == User_1.UserRole.ADMIN ? user : undefined,
-                mainAdmin: userRole == User_1.UserRole.MAINADMIN ? user : undefined,
+                customer: userRole == message_model_1.UserRole.CUSTOMER ? user : undefined,
+                employee: userRole == message_model_1.UserRole.EMPLOYEE ? user : undefined,
+                admin: userRole == message_model_1.UserRole.ADMIN ? user : undefined,
+                manager: userRole == message_model_1.UserRole.MANAGER ? user : undefined,
                 service: service,
                 from: user,
                 to: to,
@@ -97,20 +97,47 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
     try {
         const { userRole, startDate, endDate } = req.body;
         let transactions;
-        if (userRole == User_1.UserRole.CUSTOMER) {
+        let dailyAmount = 0;
+        let monthlyAmount = 0;
+        if (userRole == message_model_1.UserRole.CUSTOMER) {
             transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }
-        else if (userRole == User_1.UserRole.EMPLOYEE) {
+        else if (userRole == message_model_1.UserRole.EMPLOYEE) {
             transactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
         }
         else {
             transactions = yield transaction_model_1.TransactionModel.find({ admin: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+        }
+        if (userRole == message_model_1.UserRole.EMPLOYEE) {
+            let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
+            let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
+            const todaysTransactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+            if (todaysTransactions) {
+                todaysTransactions.forEach((transaction) => {
+                    if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
+                        dailyAmount += transaction.amount;
+                    }
+                });
+            }
+            const date = new Date();
+            earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
+            earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
+            const monthlyTransactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+            if (monthlyTransactions) {
+                monthlyTransactions.forEach((transaction) => {
+                    if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
+                        monthlyAmount += transaction.amount;
+                    }
+                });
+            }
         }
         if (transactions) {
             return res.status(200).send({
                 message: "Transactions fetched successfully",
                 success: true,
                 result: transactions,
+                dailyAmount: dailyAmount,
+                monthlyAmount: monthlyAmount
             });
         }
         else {

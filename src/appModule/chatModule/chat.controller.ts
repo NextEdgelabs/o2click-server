@@ -13,6 +13,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         const { sentBy, } = req.body;
 
         req.body.content = JSON.parse(req.body.content);
+        if (req.body.isApproved) req.body.isApproved = JSON.parse(req.body.isApproved);
 
         if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
             let chatRoomDetail = await ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
@@ -20,9 +21,11 @@ export const createNewMessage = async (req: any, res: Response) => {
                 req.body.chatRoom = chatRoomDetail._id;
             }
         }
+
         if (req.body.accessUserRole == 'Admin' || req.body.accessUserRole == 'Manager') {
             req.body.isApproved = true;
         }
+
         if (req.files != null) {
 
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -138,18 +141,20 @@ export const createNewMessage = async (req: any, res: Response) => {
 export const fetchMessages = async (req: any, res: Response) => {
     try {
 
-        let { chatRoomId, longPulling, time, skip, limit } = req.body;
+        let { chatRoomId, userRole, longPulling, time, skip, limit } = req.body;
         let messages;
         if (longPulling)
             longPulling = JSON.parse(longPulling);
 
+        let filters = userRole == UserRole.CUSTOMER ? { chatRoom: chatRoomId, isApproved: true } : { chatRoom: chatRoomId };
+
         if (longPulling) {
-            messages = await MessageModel.find({ chatRoom: chatRoomId, createdAt: { $gt: time } })
+            messages = await MessageModel.find({ ...filters, createdAt: { $gt: time } })
                 .sort({ createdAt: 1 });
 
         } else {
 
-            messages = await MessageModel.find({ chatRoom: chatRoomId })
+            messages = await MessageModel.find({ ...filters })
                 .sort({ createdAt: -1 })
                 .skip(Number(skip))
                 .limit(Number(limit))
@@ -285,9 +290,8 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
 
 export const approveMessageStatus = async (req: any, res: Response) => {
     try {
-        let { messagId } = req.body;
-        console.log(req.body);
-        let messages = await MessageModel.findByIdAndUpdate(messagId, { isApproved: true }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Approved successfully",
             success: true,
@@ -305,8 +309,8 @@ export const approveMessageStatus = async (req: any, res: Response) => {
 
 export const deleteMessage = async (req: any, res: Response) => {
     try {
-        let { messagId } = req.body;
-        let messages = await MessageModel.findByIdAndUpdate(messagId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        let { messageId } = req.body;
+        let messages = await MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

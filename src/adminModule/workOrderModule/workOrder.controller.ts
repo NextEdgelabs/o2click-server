@@ -37,8 +37,13 @@ export const fetchworkOrderWithId = async (req: Request, res: Response) => {
 
 export const fetchNewRequest = async (req: Request, res: Response) => {
     try {
-        const { status } = req.body;
-        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        } else {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
 
         if (workOrder) {
             return res.status(200).send({
@@ -67,9 +72,13 @@ export const fetchNewRequest = async (req: Request, res: Response) => {
 
 export const fetchAssignedRequest = async (req: Request, res: Response) => {
     try {
-        const { status } = req.body;
-        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        } else {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Assigned workorders fetched successfully",
@@ -97,9 +106,13 @@ export const fetchAssignedRequest = async (req: Request, res: Response) => {
 
 export const fetchInprogressRequest = async (req: Request, res: Response) => {
     try {
-        const { status } = req.body;
-        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        } else {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Inprogress workorder fetched successfully",
@@ -127,13 +140,23 @@ export const fetchInprogressRequest = async (req: Request, res: Response) => {
 
 export const fetchOverdueRequest = async (req: Request, res: Response) => {
     try {
-        const { status } = req.body;
+        const { status, user, accessUserRole } = req.body;
+        let workOrder;
         let currentDate = new Date();
-        const workOrder = await WorkOrderModel.find({
-            employeeDueDate: {
-                $lt: currentDate
-            }
-        }).populate('customer');
+        if (accessUserRole == 'Admin') {
+            workOrder = await WorkOrderModel.find({
+                employeeDueDate: {
+                    $lt: currentDate
+                }
+            }).populate('customer');
+        } else {
+            workOrder = await WorkOrderModel.find({
+                employeeDueDate: {
+                    $lt: currentDate
+                }, manager: user
+            }).populate('customer');
+        }
+
 
         if (workOrder) {
             return res.status(200).send({
@@ -162,9 +185,13 @@ export const fetchOverdueRequest = async (req: Request, res: Response) => {
 
 export const fetchCompletedRequest = async (req: Request, res: Response) => {
     try {
-        const { status } = req.body;
-        const workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-
+        let { status, user, accessUserRole } = req.body;
+        let workOrder;
+        if (accessUserRole == 'Admin') {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+        } else {
+            workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+        }
         if (workOrder) {
             return res.status(200).send({
                 message: "Completed workorder fetched successfully",
@@ -260,7 +287,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         }
         let finalResponse = {
             text: text,
-            documents:   req.body.documents ,
+            documents: req.body.documents,
             audioNotes: req.body.audioNotes
         }
         const response = await WorkOrderModel.findByIdAndUpdate(workOrderId,

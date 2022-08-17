@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -41,12 +41,13 @@ exports.fetchAllEmployee = fetchAllEmployee;
 const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { service_Id, employee_Id, status } = req.body;
-        const assignedService = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id });
-        if (assignedService) {
+        yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id }, { new: true });
+        const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id).populate('customer').populate('employee');
+        if (workOrder) {
             return res.status(200).send({
                 message: "Task assigned successfully",
                 success: true,
-                result: assignedService,
+                result: workOrder,
             });
         }
         else {
@@ -95,7 +96,7 @@ const fetchAssignedEmployee = (req, res) => __awaiter(void 0, void 0, void 0, fu
 exports.fetchAssignedEmployee = fetchAssignedEmployee;
 const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employee = yield employee_model_1.EmployeeModel.findOne({ accountNumber: req.body.accountNumber });
+        const employee = yield employee_model_1.EmployeeModel.findOne({ accountNumber: req.body.accountNumber, phone: req.body.phone, email: req.body.email });
         if (employee) {
             return res.status(200).send({
                 message: "Employee already exist",
@@ -104,6 +105,7 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
             });
         }
         else {
+            req.body.accessControlList = JSON.parse(req.body.accessControlList);
             yield employee_model_1.EmployeeModel.create(req.body);
             return res.status(200).send({
                 message: "Employee added successfully",
@@ -121,3 +123,29 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
     }
 });
 exports.addEmployee = addEmployee;
+const fetchEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const employees = yield employee_model_1.EmployeeModel.findOne({ email: req.body.email });
+        if (employees) {
+            return res.status(200).send({
+                message: "Services fetched successfully",
+                success: true,
+                result: employees,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch services"
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        });
+    }
+});
+exports.fetchEmployee = fetchEmployee;

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.updateWorkOrderTransactionStatus = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -18,6 +18,7 @@ const transaction_model_1 = require("../transactionModule/transaction.model");
 const chatroom_model_1 = require("../chatModule/chatroom.model");
 const User_1 = require("../user/User");
 const employee_model_1 = require("../employeeModule/employee.model");
+const message_model_1 = require("../chatModule/message.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { dueDate, user, service } = req.body;
@@ -79,13 +80,13 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         const newWorkOrder = yield work_order_model_1.WorkOrderModel.create(Object.assign({}, req.body));
         if (newWorkOrder) {
             let workOrder = yield work_order_model_1.WorkOrderModel.findById(newWorkOrder._id).populate("service");
-            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: user });
+            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: user, manager: req.body.manager, workOrder: newWorkOrder._id });
             if (newChatRoom) {
                 workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
                     .populate("service");
             }
-            const admin = yield User_1.UserModel.findOne({ role: User_1.UserRole.MAINADMIN });
-            const transaction = (0, transaction_controller_1.initializeTransaction)(user, User_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newWorkOrder.service, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
+            const admin = yield User_1.UserModel.findOne({ role: message_model_1.UserRole.ADMIN });
+            const transaction = (0, transaction_controller_1.initializeTransaction)(user, message_model_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newWorkOrder.service, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",
@@ -123,19 +124,19 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
         let workOrders;
         let serviceStatusFilter;
         if (type == 'Pending') {
-            if (userRole == User_1.UserRole.CUSTOMER)
+            if (userRole == message_model_1.UserRole.CUSTOMER)
                 serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING };
             else
                 serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.PENDING };
         }
         else if (type == 'Completed') {
-            if (userRole == User_1.UserRole.CUSTOMER)
+            if (userRole == message_model_1.UserRole.CUSTOMER)
                 serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
             else
                 serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
         }
         else if (type == 'Cancelled') {
-            if (userRole == User_1.UserRole.CUSTOMER)
+            if (userRole == message_model_1.UserRole.CUSTOMER)
                 serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
             else
                 serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
@@ -167,6 +168,34 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
     }
 });
 exports.fetchWorkOrdersByUserId = fetchWorkOrdersByUserId;
+const fetchChatRoomById = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { chatRoomId } = req.body;
+        const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(chatRoomId);
+        if (chatRoom) {
+            return res.status(200).send({
+                message: "Chat room fecthed successfully",
+                success: true,
+                result: chatRoom,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch chat room"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch chat room",
+            error: error,
+        });
+    }
+});
+exports.fetchChatRoomById = fetchChatRoomById;
 const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId, status } = req.body;
@@ -218,12 +247,12 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
             }
         }
         else if (status == work_order_model_1.ServiceStatus.COMPLETED) {
-            if (roleToUpdate == User_1.UserRole.EMPLOYEE)
+            if (roleToUpdate == message_model_1.UserRole.EMPLOYEE)
                 updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
         }
         else {
-            if (roleToUpdate == User_1.UserRole.EMPLOYEE) {
+            if (roleToUpdate == message_model_1.UserRole.EMPLOYEE) {
                 if (status == work_order_model_1.ServiceStatus.STUCK) {
                     updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })
                         .populate('service');
@@ -263,7 +292,7 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
         const { type } = req.body;
         let serviceRequests;
         if (type == 'Assigned') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.PENDING })
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED })
                 .sort({ createdAt: -1 })
                 .populate('service')
                 .populate('customer', {
@@ -321,7 +350,7 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
             serviceRequests = yield work_order_model_1.WorkOrderModel.find({
                 employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
                 $or: [
-                    { employeeServiceStatus: work_order_model_1.ServiceStatus.PENDING },
+                    { employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
                     { employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS },
                     { employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK },
                 ]

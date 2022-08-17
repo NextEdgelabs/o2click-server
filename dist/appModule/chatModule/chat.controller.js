@@ -9,13 +9,29 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchMessages = exports.createNewMessage = void 0;
+exports.deleteMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.createNewMessage = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
+const customer_model_1 = require("../customerModule/customer.model");
+const employee_model_1 = require("../employeeModule/employee.model");
+const notification_1 = require("../notificationModule/notification");
+const notifcation_controller_1 = require("../notificationModule/notifcation.controller");
+const chatroom_model_1 = require("./chatroom.model");
 const message_model_1 = require("./message.model");
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { sentBy } = req.body;
+        const { sentBy, } = req.body;
         req.body.content = JSON.parse(req.body.content);
+        if (req.body.isApproved)
+            req.body.isApproved = JSON.parse(req.body.isApproved);
+        if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
+            let chatRoomDetail = yield chatroom_model_1.ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
+            if (chatRoomDetail) {
+                req.body.chatRoom = chatRoomDetail._id;
+            }
+        }
+        if (req.body.accessUserRole == 'Admin' || req.body.accessUserRole == 'Manager') {
+            req.body.isApproved = true;
+        }
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {
@@ -33,7 +49,40 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
             const msg = yield message_model_1.MessageModel.findById(newMessage._id);
-            ;
+            let sender;
+            if (sentBy == message_model_1.UserRole.CUSTOMER) {
+                sender = yield customer_model_1.CustomerModel.findById(req.body.sender);
+            }
+            else {
+                sender = yield employee_model_1.EmployeeModel.findById(req.body.sender);
+            }
+            if (sender) {
+                const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(newMessage.chatRoom);
+                let receivers;
+                let fcmTokens;
+                if (chatRoom) {
+                    if (sentBy == message_model_1.UserRole.CUSTOMER) {
+                        receivers = { employee: chatRoom.employee, manager: chatRoom.manager };
+                        const employee = yield employee_model_1.EmployeeModel.findById(chatRoom.employee);
+                        if (employee) {
+                            fcmTokens = employee.fcmTokens;
+                        }
+                    }
+                    else {
+                        receivers = { customer: chatRoom.customer };
+                        const customer = yield customer_model_1.CustomerModel.findById(chatRoom.customer);
+                        if (customer) {
+                            fcmTokens = customer.fcmTokens;
+                        }
+                    }
+                    let notificationDetails = Object.assign(Object.assign({ notification: { title: `New message`, body: `${sender.fullName} has sent you a message` }, fcmTokens: fcmTokens, data: {
+                            featureId: chatRoom._id,
+                            type: notification_1.NotificationType.MESSAGE,
+                        }, featureId: chatRoom._id, notificationData: {}, title: `${sender.fullName} has sent you a message`, remarks: "" }, receivers), { thumbnail: "", avatar: sender.avatar, senderName: sender.fullName, notificationtype: notification_1.NotificationType.MESSAGE });
+                    (0, notifcation_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notifcation_controller_1.createNotification)(notificationDetails);
+                }
+            }
             if (msg) {
                 return res.status(200).send({
                     message: "Message sent successfully",
@@ -67,16 +116,17 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.createNewMessage = createNewMessage;
 const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        let { chatRoomId, longPulling, time, skip, limit } = req.body;
+        let { chatRoomId, userRole, longPulling, time, skip, limit } = req.body;
         let messages;
         if (longPulling)
             longPulling = JSON.parse(longPulling);
+        let filters = userRole == message_model_1.UserRole.CUSTOMER ? { chatRoom: chatRoomId, isApproved: true } : { chatRoom: chatRoomId };
         if (longPulling) {
-            messages = yield message_model_1.MessageModel.find({ chatRoom: chatRoomId, createdAt: { $gt: time } })
+            messages = yield message_model_1.MessageModel.find(Object.assign(Object.assign({}, filters), { createdAt: { $gt: time } }))
                 .sort({ createdAt: 1 });
         }
         else {
-            messages = yield message_model_1.MessageModel.find({ chatRoom: chatRoomId })
+            messages = yield message_model_1.MessageModel.find(Object.assign({}, filters))
                 .sort({ createdAt: -1 })
                 .skip(Number(skip))
                 .limit(Number(limit))
@@ -117,3 +167,120 @@ const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     }
 });
 exports.fetchMessages = fetchMessages;
+const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { workOrderId } = req.params;
+        let messages;
+        let chatRoom = yield chatroom_model_1.ChatRoomModel.findOne({ workOrder: workOrderId });
+        if (chatRoom) {
+            messages = yield message_model_1.MessageModel.aggregate([
+                {
+                    "$match": {
+                        chatRoom: chatRoom._id,
+                    }
+                },
+                {
+                    $sort: { createdAt: 1 }
+                },
+                {
+                    $lookup: {
+                        from: "employees",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "employee",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+                {
+                    $lookup: {
+                        from: "customers",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "customer",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+            ]);
+            if (messages) {
+                return res.status(200).send({
+                    message: "Messages fetched successfully",
+                    success: true,
+                    result: messages,
+                });
+            }
+            else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to fetch messages",
+                    result: []
+                });
+            }
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch messages",
+                result: []
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to fetch messages",
+            error: error,
+        });
+    }
+});
+exports.fetchMessageOfOrderChat = fetchMessageOfOrderChat;
+const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { messageId } = req.body;
+        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages Approved successfully",
+            success: true,
+            result: messages,
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to approve messages",
+            error: error,
+        });
+    }
+});
+exports.approveMessageStatus = approveMessageStatus;
+const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { messageId } = req.body;
+        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages Deleted successfully",
+            success: true,
+            result: messages,
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to delete messages",
+            error: error,
+        });
+    }
+});
+exports.deleteMessage = deleteMessage;

@@ -5,4 +5,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NotificationRoutes = void 0;
 const express_1 = __importDefault(require("express"));
+const verify_jwt_token_1 = require("../../utils/middleware/verify-jwt-token");
+const notifcation_controller_1 = require("./notifcation.controller");
 exports.NotificationRoutes = express_1.default.Router();
+exports.NotificationRoutes.post("/updateViewState", verify_jwt_token_1.verifyJwtToken, notifcation_controller_1.updateViewState);
+exports.NotificationRoutes.post("/fetchUserNotifcation", verify_jwt_token_1.verifyJwtToken, notifcation_controller_1.fetchUserNotifcation);
+exports.NotificationRoutes.post("/fetchUserNewNotifcation", verify_jwt_token_1.verifyJwtToken, notifcation_controller_1.fetchUserNewNotifcation);
+exports.NotificationRoutes.post("/fetchNewNotifcationCount", verify_jwt_token_1.verifyJwtToken, notifcation_controller_1.fetchNewNotifcationCount);

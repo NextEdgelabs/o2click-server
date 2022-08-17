@@ -62,6 +62,10 @@ __decorate([
     __metadata("design:type", String)
 ], Employee.prototype, "empAddress", void 0);
 __decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Array)
+], Employee.prototype, "accessControlList", void 0);
+__decorate([
     (0, typegoose_1.prop)({ enum: EmployeeType }),
     __metadata("design:type", String)
 ], Employee.prototype, "employeeType", void 0);

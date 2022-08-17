@@ -1,12 +1,23 @@
 import { Response, Request } from "express";
 
-import { EmployeeModel } from "../../appModule/employeeModule/employee.model";
+import { EmployeeModel, EmployeeType } from "../../appModule/employeeModule/employee.model";
 import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
-    try {
 
-        const employees = await EmployeeModel.find({});
+    try {
+        const { managers, admins } = req.body;
+
+        let conditions: any = { $or: [{ employeeType: EmployeeType.EMPLOYEE }] };
+
+        if (managers) {
+            conditions.$or.push({ employeeType: EmployeeType.MANAGER });
+        }
+        if (admins) {
+            conditions.$or.push({ employeeType: EmployeeType.ADMIN });
+        }
+
+        const employees = await EmployeeModel.find(conditions);
         if (employees) {
             return res.status(200).send({
                 message: "Services fetched successfully",

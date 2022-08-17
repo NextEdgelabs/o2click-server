@@ -14,7 +14,15 @@ const employee_model_1 = require("../../appModule/employeeModule/employee.model"
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employees = yield employee_model_1.EmployeeModel.find({});
+        const { managers, admins } = req.body;
+        let conditions = { $or: [{ employeeType: employee_model_1.EmployeeType.EMPLOYEE }] };
+        if (managers) {
+            conditions.$or.push({ employeeType: employee_model_1.EmployeeType.MANAGER });
+        }
+        if (admins) {
+            conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
+        }
+        const employees = yield employee_model_1.EmployeeModel.find(conditions);
         if (employees) {
             return res.status(200).send({
                 message: "Services fetched successfully",

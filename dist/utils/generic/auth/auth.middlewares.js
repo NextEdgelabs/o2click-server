@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createAccessToken = void 0;
+exports.createAccessTokenForEmployee = exports.createAccessToken = void 0;
 const jsonwebtoken_1 = require("jsonwebtoken");
 const createAccessToken = (userId) => __awaiter(void 0, void 0, void 0, function* () {
     let token = (0, jsonwebtoken_1.sign)({ userId: userId }, process.env.ACCESS_TOKEN_SECRET, {
@@ -18,3 +18,10 @@ const createAccessToken = (userId) => __awaiter(void 0, void 0, void 0, function
     return token;
 });
 exports.createAccessToken = createAccessToken;
+const createAccessTokenForEmployee = (userId) => __awaiter(void 0, void 0, void 0, function* () {
+    let token = (0, jsonwebtoken_1.sign)({ userId: userId, type: "EMPLOYEE" }, process.env.ACCESS_TOKEN_SECRET, {
+        expiresIn: "150d",
+    });
+    return token;
+});
+exports.createAccessTokenForEmployee = createAccessTokenForEmployee;

@@ -120,7 +120,9 @@ const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         let messages;
         if (longPulling)
             longPulling = JSON.parse(longPulling);
-        let filters = userRole == message_model_1.UserRole.CUSTOMER ? { chatRoom: chatRoomId, isApproved: true } : { chatRoom: chatRoomId };
+        let filters = { chatRoom: chatRoomId, isDeleted: false };
+        if (userRole == message_model_1.UserRole.CUSTOMER)
+            filters.isApproved = true;
         if (longPulling) {
             messages = yield message_model_1.MessageModel.find(Object.assign(Object.assign({}, filters), { createdAt: { $gt: time } }))
                 .sort({ createdAt: 1 });

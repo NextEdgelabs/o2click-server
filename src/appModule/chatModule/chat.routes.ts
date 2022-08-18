@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { approveMessageStatus, createNewMessage, deleteMessage, fetchMessageOfOrderChat, fetchMessages } from "./chat.controller";
+import { approveMessageStatus, createNewMessage, deleteMessage, fetchMessageOfOrderChat, fetchMessages ,editMessage} from "./chat.controller";
 export const ChatRoutes: Router = express.Router();
 
 // api/chat/createNewMessage
@@ -11,6 +11,9 @@ ChatRoutes.post("/fetchMessages", verifyJwtToken, fetchMessages);
 
 // api/chat/approveMessageStatus
 ChatRoutes.post("/approveMessageStatus", verifyJwtToken, approveMessageStatus);
+
+// api/chat/editMessage
+ChatRoutes.post("/editMessage", verifyJwtToken, editMessage);
 
 // api/chat/deleteMessage
 ChatRoutes.post("/deleteMessage", verifyJwtToken, deleteMessage);

@@ -310,6 +310,31 @@ export const approveMessageStatus = async (req: any, res: Response) => {
     }
 }
 
+export const editMessage = async (req: any, res: Response) => {
+    try {
+        let { messageId, text , type } = req.body;
+        let content = {
+            url: '',
+            docName: '',
+            type: type,
+            text: text,
+            thumbnail: '',
+        };
+        let messages = await MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages edited successfully",
+            success: true,
+            result: messages,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to edit messages",
+            error: error,
+        });
+    }
+}
 export const deleteMessage = async (req: any, res: Response) => {
     try {
         let { messageId } = req.body;

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.createNewMessage = void 0;
+exports.deleteMessage = exports.editMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.createNewMessage = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
@@ -266,6 +266,33 @@ const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.approveMessageStatus = approveMessageStatus;
+const editMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { messageId, text, type } = req.body;
+        let content = {
+            url: '',
+            docName: '',
+            type: type,
+            text: text,
+            thumbnail: '',
+        };
+        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
+        return res.status(200).send({
+            message: "Messages edited successfully",
+            success: true,
+            result: messages,
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false, result: [],
+            message: "Failed to edit messages",
+            error: error,
+        });
+    }
+});
+exports.editMessage = editMessage;
 const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { messageId } = req.body;

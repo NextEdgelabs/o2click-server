@@ -11,5 +11,6 @@ exports.ChatRoutes = express_1.default.Router();
 exports.ChatRoutes.post("/createNewMessage", verify_jwt_token_1.verifyJwtToken, chat_controller_1.createNewMessage);
 exports.ChatRoutes.post("/fetchMessages", verify_jwt_token_1.verifyJwtToken, chat_controller_1.fetchMessages);
 exports.ChatRoutes.post("/approveMessageStatus", verify_jwt_token_1.verifyJwtToken, chat_controller_1.approveMessageStatus);
+exports.ChatRoutes.post("/editMessage", verify_jwt_token_1.verifyJwtToken, chat_controller_1.editMessage);
 exports.ChatRoutes.post("/deleteMessage", verify_jwt_token_1.verifyJwtToken, chat_controller_1.deleteMessage);
 exports.ChatRoutes.get("/fetchMessageOfOrderChat/:workOrderId", chat_controller_1.fetchMessageOfOrderChat);

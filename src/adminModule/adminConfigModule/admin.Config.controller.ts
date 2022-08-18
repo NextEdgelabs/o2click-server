@@ -37,9 +37,7 @@ export const fetchConfigInfo = async (req: Request, res: Response) => {
 export const updateConfigInfo = async (req: Request, res: Response) => {
 
     try {
-        // return res.status(200).send({
-        //     data : req.body
-        // })
+       
         const { razorpay_id, tax_id, tax, id} = req.body
         const updatedRezorpay = await AppConfigModel.findByIdAndUpdate(razorpay_id,{ value: id}, { new: true });
         const updatedTax = await AppConfigModel.findByIdAndUpdate(tax_id,{ value: tax}, { new: true });

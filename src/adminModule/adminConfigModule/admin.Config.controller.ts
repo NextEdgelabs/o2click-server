@@ -39,6 +39,7 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
     try {
        
         const { razorpay_id, tax_id, tax, id} = req.body
+        console.log(req.body)
         const updatedRezorpay = await AppConfigModel.findByIdAndUpdate(razorpay_id,{ value: id}, { new: true });
         const updatedTax = await AppConfigModel.findByIdAndUpdate(tax_id,{ value: tax}, { new: true });
         if (updatedRezorpay && updatedTax ) {

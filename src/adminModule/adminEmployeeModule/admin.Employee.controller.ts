@@ -161,7 +161,7 @@ export const fetchEmployee = async (req: Request, res: Response) => {
 export const fetchEmployeeDetailsWithId = async (req: Request, res: Response) => {
     try {
         const { employeeId } = req.params;
-        const workOrder = await EmployeeModel.findOne({ _id: employeeId }).populate('service');
+        const workOrder = await EmployeeModel.findOne({ _id: employeeId }).populate('service').populate('customer');
 
         if (workOrder) {
             return res.status(200).send({
@@ -216,3 +216,33 @@ export const updateEmployeeDetails = async (req: Request, res: Response)=>{
         })
     }
 }
+
+export const fetchOrderWithEmployeeId = async (req: Request, res: Response)=>{
+    try {
+        const { _id } = req.body;
+
+        const workorderDetails = await WorkOrderModel.find({employee: _id}).populate('customer');
+        if (workorderDetails) {
+            return res.status(200).send({
+                message: "workOrder details fetch with respect to employee id successfully",
+                success: true,
+                result: workorderDetails,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetchworkOrder details "
+            });
+
+        }
+
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to update service",
+            error: err,
+        })
+    }
+}
+

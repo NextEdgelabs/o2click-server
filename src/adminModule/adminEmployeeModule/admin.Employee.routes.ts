@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllEmployee, assignTask, fetchAssignedEmployee, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails} from "./admin.Employee.controller"
+import { fetchAllEmployee, assignTask, fetchAssignedEmployee, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
 export const AdminEmployeeRoutes: Router = express.Router();
 
 // api/adminEmployee/fetchAllEmployee
@@ -21,5 +21,10 @@ AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId", fetchEmployee
 // /api/adminEmployee/updateEmployeeDetails
 AdminEmployeeRoutes.post("/updateEmployeeDetails", updateEmployeeDetails);
 
+// /api/adminEmployee/fetchOrderWithEmployeeId
+AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId", fetchOrderWithEmployeeId);
+
 // /api/adminEmployee/fetchEmployee
 AdminEmployeeRoutes.post("/fetchEmployee", fetchEmployee);
+
+

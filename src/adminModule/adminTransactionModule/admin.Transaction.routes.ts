@@ -1,0 +1,11 @@
+import express, { Router } from "express";
+import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
+import { fetchAllTransaction , fetchTransactionDetailsWithId} from "./admin.Transaction.controller";
+
+export const AdminTransactionRoutes: Router = express.Router();
+
+//  /api/adminTransaction/fetchAllTransaction
+AdminTransactionRoutes.get("/fetchAllTransaction", fetchAllTransaction);
+
+// /api/adminTransaction/fetchTransactionDetailsWithId
+AdminTransactionRoutes.get("/fetchTransactionDetailsWithId/:transactionID", fetchTransactionDetailsWithId);

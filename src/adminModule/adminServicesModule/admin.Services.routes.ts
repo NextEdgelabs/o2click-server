@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllServices ,AddServices,updateServices} from "./admin.Services.controller";
+import { fetchAllServices ,AddServices,updateServices, setServiceStatus} from "./admin.Services.controller";
 
 export const AdminOurServiceRoutes: Router = express.Router();
 
@@ -13,3 +13,5 @@ AdminOurServiceRoutes.post("/AddServices",AddServices);
 // /api/adminOurService/updateServices
 AdminOurServiceRoutes.post("/updateServices",updateServices);
 
+// /api/adminOurService/setServiceStatus
+AdminOurServiceRoutes.post("/setServiceStatus",setServiceStatus);

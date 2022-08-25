@@ -17,6 +17,7 @@ import { NotificationRoutes } from "./appModule/notificationModule/notification.
 import { WorkOrderRoutes } from "./appModule/serviceModule/work.order.routes";
 import { AdminConfigRoutes } from "./adminModule/adminConfigModule/admin.Config.routes";
 import { AdminTransactionRoutes } from "./adminModule/adminTransactionModule/admin.Transaction.routes";
+import { AdminBannerRoutes } from "./adminModule/adminBannerModule/admin.Banner.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -41,6 +42,9 @@ app.use("/adminConfig", AdminConfigRoutes);
 
 // /api/adminTransaction
 app.use("/adminTransaction", AdminTransactionRoutes)
+
+// /api/adminBanner
+app.use("/adminBanner", AdminBannerRoutes)
 
 // *********************************** App Module Routes ***********************************
 

@@ -193,3 +193,33 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         })
     }
 }
+
+
+export const updateEmployeeDueDate = async (req: Request, res: Response) => {
+    try {
+        const { id, dueDate } = req.body;
+
+        const updatedDueDate = await WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate,  }, { new: true });
+        if (updatedDueDate) {
+            return res.status(200).send({
+                message: "Due Date Updated successfully",
+                success: true,
+                result: updatedDueDate,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update due date"
+            });
+
+        }
+
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to update due date",
+            error: err,
+        })
+    }
+}

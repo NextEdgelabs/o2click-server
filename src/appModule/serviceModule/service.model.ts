@@ -21,6 +21,13 @@ export class Service {
     @prop()
     imageUrl: String;
 
+    @prop({ default: false })
+    isDeleted: boolean;
+
+    @prop({ default: false })
+    isDeletedCompletely: boolean;
+    
+
 }
 
 export const ServiceModel = getModelForClass(Service, {

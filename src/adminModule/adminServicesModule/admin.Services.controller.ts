@@ -134,8 +134,8 @@ export const updateServices = async (req: any, res: Response) => {
                 }
             }
             const price = {
-                'normal': normal,
-                'express': express
+                'normal': parseInt(normal),
+                'express': parseInt(express)
             };
             const imageUrl = req.body.documents[0].fileUrl
             const updatedService = await ServiceModel.findByIdAndUpdate(id, { ...req.body, price: price, imageUrl:imageUrl }, { new: true });

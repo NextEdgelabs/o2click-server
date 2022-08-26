@@ -10,3 +10,4 @@ exports.AdminOurServiceRoutes = express_1.default.Router();
 exports.AdminOurServiceRoutes.get("/fetchAllServices", admin_Services_controller_1.fetchAllServices);
 exports.AdminOurServiceRoutes.post("/AddServices", admin_Services_controller_1.AddServices);
 exports.AdminOurServiceRoutes.post("/updateServices", admin_Services_controller_1.updateServices);
+exports.AdminOurServiceRoutes.post("/setServiceStatus", admin_Services_controller_1.setServiceStatus);

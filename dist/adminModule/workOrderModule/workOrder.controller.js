@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
+exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -180,3 +180,30 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.setCompletedResponse = setCompletedResponse;
+const updateEmployeeDueDate = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id, dueDate } = req.body;
+        const updatedDueDate = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate, }, { new: true });
+        if (updatedDueDate) {
+            return res.status(200).send({
+                message: "Due Date Updated successfully",
+                success: true,
+                result: updatedDueDate,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update due date"
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to update due date",
+            error: err,
+        });
+    }
+});
+exports.updateEmployeeDueDate = updateEmployeeDueDate;

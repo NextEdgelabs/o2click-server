@@ -9,7 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateServices = exports.AddServices = exports.fetchAllServices = void 0;
+exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchAllServices = void 0;
+const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -41,12 +42,39 @@ exports.fetchAllServices = fetchAllServices;
 const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { express, normal, description, name } = req.body;
-        console.log(req.body);
+        req.body.documents = [];
+        req.body.audioNotes = [];
+        if (req.files != null) {
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+                    let S3Response;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                        S3Response = data;
+                    }));
+                    let extension = fileName.split(".")[fileName.split(".").length - 1];
+                    if (extension == 'mp3') {
+                        req.body.audioNotes.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response.Location
+                        });
+                    }
+                    else {
+                        req.body.documents.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response.Location
+                        });
+                    }
+                }
+            }
+        }
         const price = {
             'normal': normal,
             'express': express
         };
-        const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price }));
+        const imageUrl = req.body.documents[0].fileUrl;
+        const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
         if (newService) {
             return res.status(200).send({
                 message: "Service created successfully",
@@ -73,8 +101,74 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
 exports.AddServices = AddServices;
 const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { _id } = req.body;
-        const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(_id, { $set: req.body }, { new: true });
+        const { name, description, express, normal, id } = req.body;
+        req.body.documents = [];
+        req.body.audioNotes = [];
+        if (req.files != null) {
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+                    let S3Response;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                        S3Response = data;
+                    }));
+                    let extension = fileName.split(".")[fileName.split(".").length - 1];
+                    if (extension == 'mp3') {
+                        req.body.audioNotes.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response.Location
+                        });
+                    }
+                    else {
+                        req.body.documents.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response.Location
+                        });
+                    }
+                }
+            }
+            const price = {
+                'normal': parseInt(normal),
+                'express': parseInt(express)
+            };
+            const imageUrl = req.body.documents[0].fileUrl;
+            const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }), { new: true });
+            if (updatedService) {
+                return res.status(200).send({
+                    message: "Service Updated successfully",
+                    success: true,
+                    result: updatedService,
+                });
+            }
+            else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service"
+                });
+            }
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Banner is not Uploaded correctly!"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to update the service",
+            error: error,
+        });
+    }
+});
+exports.updateServices = updateServices;
+const setServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id, status, isDeletedCompletely } = req.body;
+        const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(id, { isDeleted: status, isDeletedCompletely: isDeletedCompletely }, { new: true });
         if (updatedService) {
             return res.status(200).send({
                 message: "Service Updated successfully",
@@ -97,4 +191,4 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
         });
     }
 });
-exports.updateServices = updateServices;
+exports.setServiceStatus = setServiceStatus;

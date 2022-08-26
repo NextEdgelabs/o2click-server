@@ -1,0 +1,72 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
+const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.find({
+            $or: [
+                { type: "Razorpay" },
+                { type: "Tax" }
+            ]
+        });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.fetchConfigInfo = fetchConfigInfo;
+const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { razorpay_id, tax_id, tax, id } = req.body;
+        console.log(req.body);
+        const updatedRezorpay = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(razorpay_id, { value: id }, { new: true });
+        const updatedTax = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(tax_id, { value: tax }, { new: true });
+        if (updatedRezorpay && updatedTax) {
+            return res.status(200).send({
+                message: "Service Updated successfully",
+                success: true,
+                result: {
+                    updatedRezorpay,
+                    updatedTax
+                },
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update service"
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.updateConfigInfo = updateConfigInfo;

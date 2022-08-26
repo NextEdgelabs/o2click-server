@@ -29,6 +29,14 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
 ], Service.prototype, "imageUrl", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], Service.prototype, "isDeleted", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], Service.prototype, "isDeletedCompletely", void 0);
 exports.Service = Service;
 exports.ServiceModel = (0, typegoose_1.getModelForClass)(Service, {
     schemaOptions: { timestamps: true },

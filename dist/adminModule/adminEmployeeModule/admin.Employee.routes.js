@@ -11,4 +11,7 @@ exports.AdminEmployeeRoutes.post("/fetchAllEmployee", admin_Employee_controller_
 exports.AdminEmployeeRoutes.post("/assignTask", admin_Employee_controller_1.assignTask);
 exports.AdminEmployeeRoutes.post("/fetchAssignedEmployee", admin_Employee_controller_1.fetchAssignedEmployee);
 exports.AdminEmployeeRoutes.post("/addEmployee", admin_Employee_controller_1.addEmployee);
+exports.AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId", admin_Employee_controller_1.fetchEmployeeDetailsWithId);
+exports.AdminEmployeeRoutes.post("/updateEmployeeDetails", admin_Employee_controller_1.updateEmployeeDetails);
+exports.AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId", admin_Employee_controller_1.fetchOrderWithEmployeeId);
 exports.AdminEmployeeRoutes.post("/fetchEmployee", admin_Employee_controller_1.fetchEmployee);

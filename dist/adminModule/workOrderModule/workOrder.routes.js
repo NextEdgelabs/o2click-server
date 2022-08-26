@@ -10,5 +10,6 @@ const workOrder_controller_1 = require("./workOrder.controller");
 exports.AdminWorkOrderRoutes = express_1.default.Router();
 exports.AdminWorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId", workOrder_controller_1.fetchworkOrderWithId);
 exports.AdminWorkOrderRoutes.post("/fetchWorkOrders", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.fetchWorkOrders);
+exports.AdminWorkOrderRoutes.post("/updateEmployeeDueDate", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.updateEmployeeDueDate);
 exports.AdminWorkOrderRoutes.post("/setFinalServiceStatus", workOrder_controller_1.setFinalServiceStatus);
 exports.AdminWorkOrderRoutes.post("/setCompletedResponse", workOrder_controller_1.setCompletedResponse);

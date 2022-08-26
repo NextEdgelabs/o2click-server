@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -157,3 +157,84 @@ const fetchEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     }
 });
 exports.fetchEmployee = fetchEmployee;
+const fetchEmployeeDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { employeeId } = req.params;
+        const workOrder = yield employee_model_1.EmployeeModel.findOne({ _id: employeeId }).populate('service').populate('customer');
+        if (workOrder) {
+            return res.status(200).send({
+                message: "employee details fetched with id successfully",
+                success: true,
+                result: workOrder,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch new workorder"
+            });
+        }
+    }
+    catch (err) {
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        });
+    }
+});
+exports.fetchEmployeeDetailsWithId = fetchEmployeeDetailsWithId;
+const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { _id } = req.body;
+        const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(_id, { $set: req.body }, { new: true });
+        if (updatedEmployee) {
+            return res.status(200).send({
+                message: "Employee details updated successfully",
+                success: true,
+                result: updatedEmployee,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update employee details"
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to update service",
+            error: err,
+        });
+    }
+});
+exports.updateEmployeeDetails = updateEmployeeDetails;
+const fetchOrderWithEmployeeId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { _id } = req.body;
+        const workorderDetails = yield work_order_model_1.WorkOrderModel.find({ employee: _id }).populate('customer');
+        if (workorderDetails) {
+            return res.status(200).send({
+                message: "workOrder details fetch with respect to employee id successfully",
+                success: true,
+                result: workorderDetails,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetchworkOrder details "
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to update service",
+            error: err,
+        });
+    }
+});
+exports.fetchOrderWithEmployeeId = fetchOrderWithEmployeeId;

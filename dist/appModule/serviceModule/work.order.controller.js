@@ -86,7 +86,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                     .populate("service");
             }
             const admin = yield User_1.UserModel.findOne({ role: message_model_1.UserRole.ADMIN });
-            const transaction = (0, transaction_controller_1.initializeTransaction)(user, message_model_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newWorkOrder.service, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, req.body.orderAmount);
+            const transaction = (0, transaction_controller_1.initializeTransaction)(user, message_model_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newWorkOrder.service, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, Number(req.body.amount));
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",

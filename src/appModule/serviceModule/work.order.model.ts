@@ -91,6 +91,9 @@ export class WorkOrder {
     amount: number;
 
     @prop()
+    employeeCut: number;
+
+    @prop()
     invoice: String;
 
     @prop()

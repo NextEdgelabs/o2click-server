@@ -8,6 +8,7 @@ import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { UserRole } from "../chatModule/message.model";
+import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -18,6 +19,21 @@ export const createWorkOrder = async (req: any, res: Response) => {
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
+
+
+        const defaultCutPercent = 10;
+        const config = await AppConfigModel.findOne({ type: "EmployeeCut" });
+        if (config) {
+            if (config.value.isPercentage) {
+                req.body.employeeCut = (config.value.cut * req.body.amount) / 100;
+
+            } else {
+                req.body.employeeCut = config.value.cut;
+            }
+
+        } else {
+            req.body.employeeCut = (defaultCutPercent * req.body.amount) / 100;
+        }
 
         if (req.files != null) {
 

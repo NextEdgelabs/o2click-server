@@ -168,7 +168,12 @@ export const setCompletedResponse = async (req: any, res: Response) => {
             audioNotes: req.body.audioNotes
         }
         const response = await WorkOrderModel.findByIdAndUpdate(workOrderId,
-            { finalResponse: finalResponse }, { new: true }
+            {
+                finalResponse: finalResponse,
+                customerServiceStatus: ServiceStatus.COMPLETED,
+                employeeServiceStatus: ServiceStatus.COMPLETED,
+                completedOn: new Date(),
+            }, { new: true }
         ).populate('customer');
         if (response) {
             return res.status(200).send({
@@ -199,7 +204,7 @@ export const updateEmployeeDueDate = async (req: Request, res: Response) => {
     try {
         const { id, dueDate } = req.body;
 
-        const updatedDueDate = await WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate,  }, { new: true });
+        const updatedDueDate = await WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate, }, { new: true });
         if (updatedDueDate) {
             return res.status(200).send({
                 message: "Due Date Updated successfully",

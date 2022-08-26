@@ -50,10 +50,26 @@ export const sendOTPtoUser = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { mobileNo } = req.body;
+  const { mobileNo, employee = false } = req.body;
 
   var user;
+  var existing;
 
+  if (employee) {
+    const existing = await EmployeeModel.findOne({
+      phone: mobileNo,
+      isDeleted: false,
+      isActive: true,
+    });
+
+    if (!existing) {
+      return res.status(200).send({
+        success: true,
+        employeeExists: false,
+        result: { 'type': 'fail' },
+      });
+    }
+  }
 
   let URL;
   if (mobileNo == "8899221111" || mobileNo == "8899331111") {
@@ -62,22 +78,26 @@ export const sendOTPtoUser = async (
     URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
   }
 
-  res.status(200).send({
+
+  return res.status(200).send({
     success: true,
+    employeeExists: true,
     result: { 'type': 'success' },
   });
 
   // axios
   //   .get(URL)
   //   .then(function (response: any) {
-  //     res.status(200).send({
+  //     return res.status(200).send({
   //       success: true,
   //       result: response.data,
+  //       employeeExists: true,
   //     });
   //   })
   //   .catch(function (error: any) {
-  //     res.status(200).send({
+  //     return res.status(200).send({
   //       success: true,
+  //       employeeExists: true,
   //       error: error,
   //     });
   //   });

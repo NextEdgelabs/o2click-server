@@ -97,32 +97,76 @@ export const AddServices = async (req: any, res: Response) => {
     }
 }
 
-export const updateServices = async (req: Request, res: Response) => {
+
+export const updateServices = async (req: any, res: Response) => {
     try {
-        const { _id } = req.body;
+        const { name, description ,express, normal, id} = req.body
+        req.body.documents = [];
+        req.body.audioNotes = [];
 
-        const updatedService = await ServiceModel.findByIdAndUpdate(_id, { $set: req.body }, { new: true });
-        if (updatedService) {
-            return res.status(200).send({
-                message: "Service Updated successfully",
-                success: true,
-                result: updatedService,
-            });
+        if (req.files != null) {
 
-        } else {
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+
+                    let S3Response: any;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+
+                    await uploadToS3Bucket(fileName, fileData).then(async (data) => {
+                        S3Response = data;
+                    });
+
+                    let extension = fileName.split(".")[fileName.split(".").length - 1];
+
+                    if (extension == 'mp3') {
+                        req.body.audioNotes.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response!.Location
+                        });
+
+                    } else {
+                        req.body.documents.push({
+                            "name": req.files[key].name,
+                            "fileUrl": S3Response!.Location
+                        });
+                    }
+                }
+            }
+            const price = {
+                'normal': normal,
+                'express': express
+            };
+            const imageUrl = req.body.documents[0].fileUrl
+            const updatedService = await ServiceModel.findByIdAndUpdate(id, { ...req.body, price: price, imageUrl:imageUrl }, { new: true });
+            if (updatedService) {
+                return res.status(200).send({
+                    message: "Service Updated successfully",
+                    success: true,
+                    result: updatedService,
+                });
+    
+            } else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service"
+                });
+    
+            }
+        }
+        else{
             return res.status(200).send({
                 success: false,
-                message: "Failed to update service"
+                message: "Banner is not Uploaded correctly!"
             });
-
         }
-
-    } catch (err) {
-        return res.status(400).send({
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
             success: false,
-            message: "Failed to update service",
-            error: err,
-        })
+            message: "Failed to update the service",
+            error: error,
+        });
     }
 }
 

@@ -105,7 +105,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 req.body.rzpOrderId,
                 TransactionType.DEBIT,
                 TransactionMedium.WALLET,
-                req.body.orderAmount,
+                Number(req.body.amount),
             );
             if (workOrder) {
                 return res.status(200).send({

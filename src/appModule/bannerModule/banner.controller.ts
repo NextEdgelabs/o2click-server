@@ -5,7 +5,7 @@ import { BannerModel } from './banner.model'
 export const fetchBanners = async (req: Request, res: Response) => {
 
     try {
-        const banners = await BannerModel.find({});
+        const banners = await BannerModel.find({ isDeleted: false });
 
         if (banners) {
             return res.status(200).json({

@@ -18,6 +18,7 @@ import { WorkOrderRoutes } from "./appModule/serviceModule/work.order.routes";
 import { AdminConfigRoutes } from "./adminModule/adminConfigModule/admin.Config.routes";
 import { AdminTransactionRoutes } from "./adminModule/adminTransactionModule/admin.Transaction.routes";
 import { AdminBannerRoutes } from "./adminModule/adminBannerModule/admin.Banner.routes";
+import { BannerRoutes } from "./appModule/bannerModule/banner.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -74,6 +75,9 @@ app.use("/chat", ChatRoutes);
 
 // api/notification
 app.use("/notification", NotificationRoutes);
+
+// api/banner
+app.use("/banner", BannerRoutes);
 
 
 

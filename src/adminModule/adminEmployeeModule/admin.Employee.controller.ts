@@ -1,4 +1,5 @@
 import { Response, Request } from "express";
+import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
 
 import { EmployeeModel, EmployeeType } from "../../appModule/employeeModule/employee.model";
 import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
@@ -51,6 +52,11 @@ export const assignTask = async (req: Request, res: Response) => {
         const workOrder = await WorkOrderModel.findById(service_Id).populate('customer').populate('employee');
 
         if (workOrder) {
+
+            const chatRoom = await ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
+                employee: workOrder.employee
+            });
+
             return res.status(200).send({
                 message: "Task assigned successfully",
                 success: true,
@@ -188,7 +194,7 @@ export const fetchEmployeeDetailsWithId = async (req: Request, res: Response) =>
     }
 }
 
-export const updateEmployeeDetails = async (req: Request, res: Response)=>{
+export const updateEmployeeDetails = async (req: Request, res: Response) => {
     try {
         const { _id } = req.body;
 
@@ -217,11 +223,11 @@ export const updateEmployeeDetails = async (req: Request, res: Response)=>{
     }
 }
 
-export const fetchOrderWithEmployeeId = async (req: Request, res: Response)=>{
+export const fetchOrderWithEmployeeId = async (req: Request, res: Response) => {
     try {
         const { _id } = req.body;
 
-        const workorderDetails = await WorkOrderModel.find({employee: _id}).populate('customer');
+        const workorderDetails = await WorkOrderModel.find({ employee: _id }).populate('customer');
         if (workorderDetails) {
             return res.status(200).send({
                 message: "workOrder details fetch with respect to employee id successfully",

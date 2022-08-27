@@ -5,7 +5,7 @@ import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { NotificationType } from "../notificationModule/notification";
-import { sendPushNotification, createNotification } from "../notificationModule/notifcation.controller";
+import { sendPushNotification, createNotification } from "../notificationModule/notification.controller";
 import { UserRole } from "../chatModule/message.model";
 
 

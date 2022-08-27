@@ -3,7 +3,7 @@ import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
 import { NotificationType } from "../notificationModule/notification";
-import { sendPushNotification, createNotification } from "../notificationModule/notifcation.controller";
+import { sendPushNotification, createNotification } from "../notificationModule/notification.controller";
 import { ChatRoom, ChatRoomModel } from "./chatroom.model";
 import { MessageModel, UserRole } from "./message.model";
 
@@ -53,9 +53,12 @@ export const createNewMessage = async (req: any, res: Response) => {
         if (newMessage) {
             const msg = await MessageModel.findById(newMessage._id);
             let sender;
+            let receiverName = '';
 
             if (sentBy == UserRole.CUSTOMER) {
                 sender = await CustomerModel.findById(req.body.sender);
+            } else if (sentBy == UserRole.EMPLOYEE) {
+                sender = await EmployeeModel.findById(req.body.sender);
             } else {
                 sender = await EmployeeModel.findById(req.body.sender);
             }
@@ -72,6 +75,11 @@ export const createNewMessage = async (req: any, res: Response) => {
                             fcmTokens = employee.fcmTokens;
                         }
 
+                    } else if (sentBy == UserRole.EMPLOYEE) {
+                        receivers = { manager: chatRoom.manager };
+                        const cust = await CustomerModel.findById(chatRoom.customer);
+                        if (cust) receiverName = cust.fullName;
+
                     } else {
                         receivers = { customer: chatRoom.customer };
                         const customer = await CustomerModel.findById(chatRoom.customer);
@@ -81,7 +89,9 @@ export const createNewMessage = async (req: any, res: Response) => {
                     }
 
                     let notificationDetails = {
-                        notification: { title: `New message`, body: `${sender.fullName} has sent you a message` },
+                        notification: sentBy == UserRole.CUSTOMER ? { title: sender.fullName, body: `sent you a message` }
+                            : sentBy == UserRole.EMPLOYEE ? { title: sender.fullName, body: `wants to send message to ${receiverName}` }
+                                : { title: 'You have a new message' },
                         fcmTokens: fcmTokens,
                         data: {
                             featureId: chatRoom._id,
@@ -100,8 +110,11 @@ export const createNewMessage = async (req: any, res: Response) => {
                         notificationtype: NotificationType.MESSAGE
                     };
 
-                    sendPushNotification(notificationDetails);
+                    if (sentBy != UserRole.EMPLOYEE)
+                        sendPushNotification(notificationDetails);
+
                     createNotification(notificationDetails);
+
                 }
             }
 
@@ -312,7 +325,7 @@ export const approveMessageStatus = async (req: any, res: Response) => {
 
 export const editMessage = async (req: any, res: Response) => {
     try {
-        let { messageId, text , type } = req.body;
+        let { messageId, text, type } = req.body;
         let content = {
             url: '',
             docName: '',

@@ -70,6 +70,7 @@ export const createNotification = async (notificationDetails: any) => {
                 avatar: notificationDetails.avatar,
                 featureId: notificationDetails.featureId,
                 title: notificationDetails.title,
+                body: notificationDetails.body,
                 remarks: notificationDetails.remarks,
                 thumbnail: notificationDetails.thumbnail,
                 type: notificationDetails.notificationtype,

@@ -18,6 +18,7 @@ var NotificationType;
 (function (NotificationType) {
     NotificationType["MESSAGE"] = "Message";
     NotificationType["SIGNUP"] = "Signup";
+    NotificationType["ORDER"] = "Order";
 })(NotificationType = exports.NotificationType || (exports.NotificationType = {}));
 class Notification {
 }

@@ -40,7 +40,7 @@ const createService = (req, res) => __awaiter(void 0, void 0, void 0, function* 
 exports.createService = createService;
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const services = yield service_model_1.ServiceModel.find().sort({ createdAt: 1 });
+        const services = yield service_model_1.ServiceModel.find({ isDeleted: false }).sort({ createdAt: 1 });
         if (services) {
             return res.status(200).send({
                 message: "Services fetched successfully",

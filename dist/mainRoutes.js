@@ -22,6 +22,7 @@ const work_order_routes_1 = require("./appModule/serviceModule/work.order.routes
 const admin_Config_routes_1 = require("./adminModule/adminConfigModule/admin.Config.routes");
 const admin_Transaction_routes_1 = require("./adminModule/adminTransactionModule/admin.Transaction.routes");
 const admin_Banner_routes_1 = require("./adminModule/adminBannerModule/admin.Banner.routes");
+const banner_routes_1 = require("./appModule/bannerModule/banner.routes");
 app.use("/adminAuth", adminAuth_route_1.AdminAuthRoutes);
 app.use("/adminService", workOrder_routes_1.AdminWorkOrderRoutes);
 app.use("/adminEmployee", admin_Employee_routes_1.AdminEmployeeRoutes);
@@ -39,4 +40,5 @@ app.use("/workOrder", work_order_routes_1.WorkOrderRoutes);
 app.use("/transaction", transaction_routes_1.TransactionRoutes);
 app.use("/chat", chat_routes_1.ChatRoutes);
 app.use("/notification", notification_routes_1.NotificationRoutes);
+app.use("/banner", banner_routes_1.BannerRoutes);
 module.exports = app;

@@ -2,6 +2,8 @@ import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 
 import { ServiceStatus, WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import { NotificationType } from "./../../appModule/notificationModule/notification";
+import { createNotification, sendPushNotification } from "./../../appModule/notificationModule/notification.controller";
 
 
 
@@ -167,7 +169,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
             documents: req.body.documents,
             audioNotes: req.body.audioNotes
         }
-        const response = await WorkOrderModel.findByIdAndUpdate(workOrderId,
+        const order = await WorkOrderModel.findByIdAndUpdate(workOrderId,
             {
                 finalResponse: finalResponse,
                 customerServiceStatus: ServiceStatus.COMPLETED,
@@ -175,11 +177,42 @@ export const setCompletedResponse = async (req: any, res: Response) => {
                 completedOn: new Date(),
             }, { new: true }
         ).populate('customer');
-        if (response) {
+
+
+        if (order) {
+            const customer: any = order.customer;
+
+            const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
+
+            let notificationDetails = {
+                notification: titleAndBody,
+                fcmTokens: customer.fcmTokens,
+                data: {
+                    featureId: order._id,
+                    type: NotificationType.ORDER,
+                },
+                featureId: order._id,
+                notificationData: {
+                    // "customerName": customer.fullName,
+                },
+                ...titleAndBody,
+                remarks: "",
+                customer: customer._id,
+                thumbnail: "",
+                avatar: '',
+                senderName: 'O2 Click',
+                notificationtype: NotificationType.ORDER
+            };
+
+            sendPushNotification(notificationDetails);
+            createNotification(notificationDetails);
+
+
+
             return res.status(200).send({
                 message: "Final response submitted successfully",
                 success: true,
-                result: response,
+                result: order,
             });
 
         } else {

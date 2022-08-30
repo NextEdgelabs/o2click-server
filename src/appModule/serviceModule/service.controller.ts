@@ -33,7 +33,7 @@ export const createService = async (req: Request, res: Response) => {
 export const fetchAllServices = async (req: Request, res: Response) => {
     try {
 
-        const services = await ServiceModel.find().sort({ createdAt: 1 });
+        const services = await ServiceModel.find({ isDeleted: false }).sort({ createdAt: 1 });
 
         if (services) {
             return res.status(200).send({

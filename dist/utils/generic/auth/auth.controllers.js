@@ -51,8 +51,23 @@ const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function
 });
 exports.isMobileNoExist = isMobileNoExist;
 const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const { mobileNo } = req.body;
+    const { mobileNo, employee = false } = req.body;
     var user;
+    var existing;
+    if (employee) {
+        const existing = yield employee_model_2.EmployeeModel.findOne({
+            phone: mobileNo,
+            isDeleted: false,
+            isActive: true,
+        });
+        if (!existing) {
+            return res.status(200).send({
+                success: true,
+                employeeExists: false,
+                result: { 'type': 'fail' },
+            });
+        }
+    }
     let URL;
     if (mobileNo == "8899221111" || mobileNo == "8899331111") {
         URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6&otp=123456`;
@@ -60,8 +75,9 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     else {
         URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
     }
-    res.status(200).send({
+    return res.status(200).send({
         success: true,
+        employeeExists: true,
         result: { 'type': 'success' },
     });
 });

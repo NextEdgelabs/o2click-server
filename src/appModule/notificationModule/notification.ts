@@ -5,7 +5,8 @@ import { Employee } from "../employeeModule/employee.model";
 
 export enum NotificationType {
   MESSAGE = "Message",
-  SIGNUP = "Signup"
+  SIGNUP = "Signup",
+  ORDER = "Order"
 }
 
 export class Notification {

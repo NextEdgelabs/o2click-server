@@ -3,6 +3,10 @@ import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
 
 import { EmployeeModel, EmployeeType } from "../../appModule/employeeModule/employee.model";
 import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import { CustomerModel } from "./../../appModule/customerModule/customer.model";
+import { NotificationType } from "./../../appModule/notificationModule/notification";
+import { sendPushNotification, createNotification } from "./../../appModule/notificationModule/notification.controller";
+
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
 
@@ -56,6 +60,36 @@ export const assignTask = async (req: Request, res: Response) => {
             const chatRoom = await ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
                 employee: workOrder.employee
             });
+
+            const customer = await CustomerModel.findById(workOrder.customer);
+
+            if (customer) {
+                const fcmTokens = customer.fcmTokens;
+                const titleAndBody = { title: 'Service update', body: 'Your work is assigned to a representative' };
+
+                let notificationDetails = {
+                    notification: titleAndBody,
+                    fcmTokens: fcmTokens,
+                    data: {
+                        featureId: workOrder._id,
+                        type: NotificationType.ORDER,
+                    },
+                    featureId: workOrder._id,
+                    notificationData: {
+                        // "customerName": customer.fullName,
+                    },
+                    ...titleAndBody,
+                    remarks: "",
+                    customer: workOrder.customer,
+                    thumbnail: "",
+                    avatar: '',
+                    senderName: 'O2 Click',
+                    notificationtype: NotificationType.ORDER
+                };
+
+                sendPushNotification(notificationDetails);
+                createNotification(notificationDetails);
+            }
 
             return res.status(200).send({
                 message: "Task assigned successfully",

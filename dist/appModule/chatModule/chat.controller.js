@@ -14,7 +14,7 @@ const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 const notification_1 = require("../notificationModule/notification");
-const notifcation_controller_1 = require("../notificationModule/notifcation.controller");
+const notification_controller_1 = require("../notificationModule/notification.controller");
 const chatroom_model_1 = require("./chatroom.model");
 const message_model_1 = require("./message.model");
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -50,8 +50,12 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (newMessage) {
             const msg = yield message_model_1.MessageModel.findById(newMessage._id);
             let sender;
+            let receiverName = '';
             if (sentBy == message_model_1.UserRole.CUSTOMER) {
                 sender = yield customer_model_1.CustomerModel.findById(req.body.sender);
+            }
+            else if (sentBy == message_model_1.UserRole.EMPLOYEE) {
+                sender = yield employee_model_1.EmployeeModel.findById(req.body.sender);
             }
             else {
                 sender = yield employee_model_1.EmployeeModel.findById(req.body.sender);
@@ -68,6 +72,12 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                             fcmTokens = employee.fcmTokens;
                         }
                     }
+                    else if (sentBy == message_model_1.UserRole.EMPLOYEE) {
+                        receivers = { manager: chatRoom.manager };
+                        const cust = yield customer_model_1.CustomerModel.findById(chatRoom.customer);
+                        if (cust)
+                            receiverName = cust.fullName;
+                    }
                     else {
                         receivers = { customer: chatRoom.customer };
                         const customer = yield customer_model_1.CustomerModel.findById(chatRoom.customer);
@@ -75,12 +85,16 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                             fcmTokens = customer.fcmTokens;
                         }
                     }
-                    let notificationDetails = Object.assign(Object.assign({ notification: { title: `New message`, body: `${sender.fullName} has sent you a message` }, fcmTokens: fcmTokens, data: {
+                    let titleAndBody = sentBy == message_model_1.UserRole.CUSTOMER ? { title: sender.fullName, body: `Sent you a message` }
+                        : sentBy == message_model_1.UserRole.EMPLOYEE ? { title: sender.fullName, body: `wants to send message to ${receiverName}` }
+                            : { title: 'O2 Click', body: 'You have a new message' };
+                    let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                             featureId: chatRoom._id,
                             type: notification_1.NotificationType.MESSAGE,
-                        }, featureId: chatRoom._id, notificationData: {}, title: `${sender.fullName} has sent you a message`, remarks: "" }, receivers), { thumbnail: "", avatar: sender.avatar, senderName: sender.fullName, notificationtype: notification_1.NotificationType.MESSAGE });
-                    (0, notifcation_controller_1.sendPushNotification)(notificationDetails);
-                    (0, notifcation_controller_1.createNotification)(notificationDetails);
+                        }, featureId: chatRoom._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: sender.avatar, senderName: sender.fullName, notificationtype: notification_1.NotificationType.MESSAGE });
+                    if (sentBy != message_model_1.UserRole.EMPLOYEE)
+                        (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
             if (msg) {

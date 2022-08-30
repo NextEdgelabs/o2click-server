@@ -88,10 +88,12 @@ export const createNewMessage = async (req: any, res: Response) => {
                         }
                     }
 
+                    let titleAndBody = sentBy == UserRole.CUSTOMER ? { title: sender.fullName, body: `Sent you a message` }
+                        : sentBy == UserRole.EMPLOYEE ? { title: sender.fullName, body: `wants to send message to ${receiverName}` }
+                            : { title: 'O2 Click', body: 'You have a new message' };
+
                     let notificationDetails = {
-                        notification: sentBy == UserRole.CUSTOMER ? { title: sender.fullName, body: `sent you a message` }
-                            : sentBy == UserRole.EMPLOYEE ? { title: sender.fullName, body: `wants to send message to ${receiverName}` }
-                                : { title: 'You have a new message' },
+                        notification: titleAndBody,
                         fcmTokens: fcmTokens,
                         data: {
                             featureId: chatRoom._id,
@@ -101,7 +103,7 @@ export const createNewMessage = async (req: any, res: Response) => {
                         notificationData: {
                             // "customerName": customer.fullName,
                         },
-                        title: `${sender.fullName} has sent you a message`,
+                        ...titleAndBody,
                         remarks: "",
                         ...receivers,
                         thumbnail: "",

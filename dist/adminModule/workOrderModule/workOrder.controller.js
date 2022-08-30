@@ -12,6 +12,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
+const notification_1 = require("./../../appModule/notificationModule/notification");
+const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId } = req.params;
@@ -156,12 +158,25 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             documents: req.body.documents,
             audioNotes: req.body.audioNotes
         };
-        const response = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { finalResponse: finalResponse }, { new: true }).populate('customer');
-        if (response) {
+        const order = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+            finalResponse: finalResponse,
+            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
+            employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
+            completedOn: new Date(),
+        }, { new: true }).populate('customer');
+        if (order) {
+            const customer = order.customer;
+            const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
+            let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
+                    featureId: order._id,
+                    type: notification_1.NotificationType.ORDER,
+                }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+            (0, notification_controller_1.sendPushNotification)(notificationDetails);
+            (0, notification_controller_1.createNotification)(notificationDetails);
             return res.status(200).send({
                 message: "Final response submitted successfully",
                 success: true,
-                result: response,
+                result: order,
             });
         }
         else {

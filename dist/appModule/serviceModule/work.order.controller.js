@@ -19,6 +19,7 @@ const chatroom_model_1 = require("../chatModule/chatroom.model");
 const User_1 = require("../user/User");
 const employee_model_1 = require("../employeeModule/employee.model");
 const message_model_1 = require("../chatModule/message.model");
+const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { dueDate, user, service } = req.body;
@@ -28,6 +29,19 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
+        const defaultCutPercent = 10;
+        const config = yield appConfig_model_1.AppConfigModel.findOne({ type: "EmployeeCut" });
+        if (config) {
+            if (config.value.isPercentage) {
+                req.body.employeeCut = (config.value.cut * req.body.amount) / 100;
+            }
+            else {
+                req.body.employeeCut = config.value.cut;
+            }
+        }
+        else {
+            req.body.employeeCut = (defaultCutPercent * req.body.amount) / 100;
+        }
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {

@@ -10,8 +10,12 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
+const customer_model_1 = require("./../../appModule/customerModule/customer.model");
+const notification_1 = require("./../../appModule/notificationModule/notification");
+const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { managers, admins } = req.body;
@@ -52,6 +56,20 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
         yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id }, { new: true });
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id).populate('customer').populate('employee');
         if (workOrder) {
+            const chatRoom = yield chatroom_model_1.ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
+                employee: workOrder.employee
+            });
+            const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
+            if (customer) {
+                const fcmTokens = customer.fcmTokens;
+                const titleAndBody = { title: 'Service update', body: 'Your work is assigned to a representative' };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                        featureId: workOrder._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
             return res.status(200).send({
                 message: "Task assigned successfully",
                 success: true,

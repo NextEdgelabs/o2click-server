@@ -13,7 +13,7 @@ exports.fetchBanners = void 0;
 const banner_model_1 = require("./banner.model");
 const fetchBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const banners = yield banner_model_1.BannerModel.find({});
+        const banners = yield banner_model_1.BannerModel.find({ isDeleted: false });
         if (banners) {
             return res.status(200).json({
                 result: banners,

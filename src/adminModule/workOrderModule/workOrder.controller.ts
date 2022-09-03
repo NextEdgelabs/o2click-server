@@ -1,9 +1,10 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 
-import { ServiceStatus, WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import { ServiceStatus, TransactionStatus, WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 import { NotificationType } from "./../../appModule/notificationModule/notification";
 import { createNotification, sendPushNotification } from "./../../appModule/notificationModule/notification.controller";
+import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
 
 
 
@@ -63,11 +64,17 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
             }
         }
         else {
-            if (accessUserRole == 'Admin') {
-                workOrder = await WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
-            } else {
-                workOrder = await WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+            let condition: any = { employeeServiceStatus: status };
+            if (status == ServiceStatus.PENDING) {
+                condition.transactionStatus = TransactionStatus.SUCCESS;
             }
+            if (accessUserRole != 'Admin') {
+                condition.manager = user;
+            }
+            // else {
+            //     // workOrder = await WorkOrderModel.find(condition).populate('customer');
+            // }
+            workOrder = await WorkOrderModel.find(condition).populate('customer');
         }
 
         if (workOrder) {
@@ -180,7 +187,13 @@ export const setCompletedResponse = async (req: any, res: Response) => {
 
 
         if (order) {
+
             const customer: any = order.customer;
+
+            await EmployeeModel.findByIdAndUpdate(order.employee, {
+                $in: { balance: order.employeeCut }
+            }, { new: true });
+
 
             const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
 

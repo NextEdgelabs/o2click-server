@@ -11,7 +11,7 @@ import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
 export const fetchworkOrderWithId = async (req: Request, res: Response) => {
     try {
         const { workOrderId } = req.params;
-        const workOrder = await WorkOrderModel.findOne({ _id: workOrderId }).populate('customer').populate('employee');
+        const workOrder = await WorkOrderModel.findOne({ _id: workOrderId }).populate('service').populate('customer').populate('employee');
 
         if (workOrder) {
             return res.status(200).send({

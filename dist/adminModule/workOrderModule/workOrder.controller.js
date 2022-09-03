@@ -14,10 +14,11 @@ const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
+const employee_model_1 = require("./../../appModule/employeeModule/employee.model");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId } = req.params;
-        const workOrder = yield work_order_model_1.WorkOrderModel.findOne({ _id: workOrderId }).populate('customer').populate('employee');
+        const workOrder = yield work_order_model_1.WorkOrderModel.findOne({ _id: workOrderId }).populate('service').populate('customer').populate('employee');
         if (workOrder) {
             return res.status(200).send({
                 message: "workorder fetched with id successfully",
@@ -65,12 +66,14 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
             }
         }
         else {
-            if (accessUserRole == 'Admin') {
-                workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status }).populate('customer');
+            let condition = { employeeServiceStatus: status };
+            if (status == work_order_model_1.ServiceStatus.PENDING) {
+                condition.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
             }
-            else {
-                workOrder = yield work_order_model_1.WorkOrderModel.find({ employeeServiceStatus: status, manager: user }).populate('customer');
+            if (accessUserRole != 'Admin') {
+                condition.manager = user;
             }
+            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate('customer');
         }
         if (workOrder) {
             return res.status(200).send({
@@ -166,6 +169,9 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }, { new: true }).populate('customer');
         if (order) {
             const customer = order.customer;
+            yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
+                $inc: { balance: order.employeeCut, totalEarnedMoney: order.employeeCut }
+            }, { new: true });
             const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
             let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
                     featureId: order._id,
@@ -180,6 +186,7 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             });
         }
         else {
+            console.log('else');
             return res.status(200).send({
                 success: false,
                 message: "Failed to submit final response"
@@ -187,6 +194,8 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }
     }
     catch (err) {
+        console.log('error');
+        console.log(err);
         return res.status(200).send({
             dsuccess: false,
             message: "Failed to fetch service requests",

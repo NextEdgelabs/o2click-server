@@ -190,9 +190,11 @@ export const setCompletedResponse = async (req: any, res: Response) => {
 
             const customer: any = order.customer;
 
-            await EmployeeModel.findByIdAndUpdate(order.employee, {
-                $in: { balance: order.employeeCut }
-            }, { new: true });
+            await EmployeeModel.findByIdAndUpdate(
+                order.employee,
+                {
+                    $inc: { balance: order.employeeCut, totalEarnedMoney: order.employeeCut }
+                }, { new: true });
 
 
             const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
@@ -229,6 +231,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
             });
 
         } else {
+            console.log('else');
             return res.status(200).send({
                 success: false,
                 message: "Failed to submit final response"
@@ -237,6 +240,8 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         }
 
     } catch (err) {
+        console.log('error');
+        console.log(err);
         return res.status(200).send({
             dsuccess: false,
             message: "Failed to fetch service requests",

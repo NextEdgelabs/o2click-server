@@ -21,9 +21,6 @@ export class Employee extends User {
     overdueCount: number;
 
     @prop({ default: 0 })
-    balance: number;
-
-    @prop({ default: 0 })
     totalEarnedMoney: number;
 
     @prop({})

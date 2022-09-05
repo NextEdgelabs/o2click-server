@@ -263,18 +263,39 @@ exports.fetchMessageOfOrderChat = fetchMessageOfOrderChat;
 const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { messageId } = req.body;
-        let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
-        return res.status(200).send({
-            message: "Messages Approved successfully",
-            success: true,
-            result: messages,
-        });
+        let message = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
+        if (message) {
+            const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(message.chatRoom);
+            if (chatRoom) {
+                const customer = yield customer_model_1.CustomerModel.findById(chatRoom._id);
+                if (customer) {
+                    const titleAndBody = { title: 'O2 Click', body: 'You have a new message' };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
+                            featureId: chatRoom._id,
+                            type: notification_1.NotificationType.MESSAGE,
+                        }, featureId: chatRoom._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.MESSAGE });
+                    (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
+            return res.status(200).send({
+                message: "Message approved successfully",
+                success: true,
+                result: message,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false, result: [],
+                message: "Failed to approve message"
+            });
+        }
     }
     catch (error) {
         console.log(error);
         return res.status(200).send({
             success: false, result: [],
-            message: "Failed to approve messages",
+            message: "Failed to approve message",
             error: error,
         });
     }

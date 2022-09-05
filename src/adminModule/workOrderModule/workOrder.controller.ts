@@ -193,7 +193,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
             await EmployeeModel.findByIdAndUpdate(
                 order.employee,
                 {
-                    $inc: { balance: order.employeeCut, totalEarnedMoney: order.employeeCut }
+                    $inc: { walletBalance: order.employeeCut, totalEarnedMoney: order.employeeCut }
                 }, { new: true });
 
 

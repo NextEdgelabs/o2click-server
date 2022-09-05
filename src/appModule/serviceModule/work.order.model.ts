@@ -22,6 +22,13 @@ export enum TransactionStatus {
     REFUND = "Refund",
 }
 
+export enum TransactionMedium {
+    WALLET = "Wallet",
+    CASH = "Cash",
+    HYRBID = "Hybrid"
+}
+
+
 export class WorkOrder {
     readonly _id: ObjectId;
 
@@ -59,6 +66,9 @@ export class WorkOrder {
 
     @prop({ enum: TransactionStatus, default: TransactionStatus.PENDING })
     transactionStatus: TransactionStatus;
+
+    @prop({ enum: TransactionMedium })
+    transactionMedium: TransactionMedium;
 
     @prop()
     rzpOrderId: String;

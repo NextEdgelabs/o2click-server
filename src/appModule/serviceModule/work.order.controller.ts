@@ -3,7 +3,7 @@ import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
-import { TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
+import { TransactionFor, TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
@@ -113,16 +113,18 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
             const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
-            const transaction = initializeTransaction(
-                user,
-                UserRole.CUSTOMER,
-                admin?._id,
-                newWorkOrder.service,
-                req.body.rzpOrderId,
-                TransactionType.DEBIT,
-                TransactionMedium.WALLET,
-                Number(req.body.amount),
-            );
+            const transaction = initializeTransaction({
+                user: user,
+                userRole: UserRole.CUSTOMER,
+                to: admin?._id,
+                service: newWorkOrder.service,
+                workOrder: newWorkOrder._id,
+                razorPayId: req.body.rzpOrderId,
+                transactionType: TransactionType.DEBIT,
+                transactionMedium: TransactionMedium.CASH,
+                transactionFor: TransactionFor.WORKORDER,
+                amount: Number(req.body.amount)
+            });
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",

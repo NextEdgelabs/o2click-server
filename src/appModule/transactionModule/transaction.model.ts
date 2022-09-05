@@ -4,6 +4,7 @@ import { AdminAuthUser } from "../../adminModule/adminAuth/adminAuth";
 import { Customer } from "../customerModule/customer.model";
 import { Employee } from "../employeeModule/employee.model";
 import { Service } from "../serviceModule/service.model";
+import { WorkOrder } from "../serviceModule/work.order.model";
 import { User } from "../user/User";
 
 
@@ -21,6 +22,13 @@ export enum TransactionStatus {
 
 export enum TransactionMedium {
     WALLET = "Wallet",
+    CASH = "Cash",
+    // HYRBID = "Hybrid"
+}
+
+export enum TransactionFor {
+    CASHBACK = "Cashback",
+    WORKORDER = "Work Order",
     REDEEM = "Redeem",
 }
 
@@ -30,9 +38,6 @@ export class Transaction {
     readonly createdAt: Date;
 
     readonly updatedAt: Date;
-
-    @prop({ enum: TransactionType })
-    transactionType: TransactionType;
 
     @prop({ ref: () => Customer })
     customer: Ref<Customer>;
@@ -55,11 +60,17 @@ export class Transaction {
     @prop()
     amount: number;
 
+    @prop({ enum: TransactionType })
+    transactionType: TransactionType;
+
     @prop({ enum: TransactionStatus })
     transactionStatus: TransactionStatus;
 
     @prop({ enum: TransactionMedium })
     transactionMedium: TransactionMedium;
+
+    @prop({ enum: TransactionFor })
+    transactionFor: TransactionFor;
 
     @prop()
     rzpOrderId: string;
@@ -75,6 +86,9 @@ export class Transaction {
 
     @prop({ ref: () => Service })
     service: Ref<Service>;
+
+    @prop({ ref: () => WorkOrder })
+    workOrder: Ref<WorkOrder>;
 }
 
 export const TransactionModel = getModelForClass(Transaction, {

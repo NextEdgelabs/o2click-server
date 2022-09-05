@@ -6,32 +6,25 @@ import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
 import { UserRole } from "../chatModule/message.model";
 
-export async function initializeTransaction(
-    user: any,
-    userRole: any,
-    to: any,
-    service: any,
-    razorPayId: any,
-    transactionType: any,
-    transactionMedium: any,
-    amount: any
-) {
+export async function initializeTransaction(transactionData: any) {
     return new Promise(async (res, rej) => {
         // const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
         let trans = await TransactionModel.create({
-            customer: userRole == UserRole.CUSTOMER ? user : undefined,
-            employee: userRole == UserRole.EMPLOYEE ? user : undefined,
-            admin: userRole == UserRole.ADMIN ? user : undefined,
-            manager: userRole == UserRole.MANAGER ? user : undefined,
-            service: service,
-            from: user,
-            to: to,
-            rzpOrderId: razorPayId,
+            customer: transactionData.userRole == UserRole.CUSTOMER ? transactionData.user : undefined,
+            employee: transactionData.userRole == UserRole.EMPLOYEE ? transactionData.user : undefined,
+            admin: transactionData.userRole == UserRole.ADMIN ? transactionData.user : undefined,
+            manager: transactionData.userRole == UserRole.MANAGER ? transactionData.user : undefined,
+            service: transactionData.service,
+            workOrder: transactionData.workOrder,
+            from: transactionData.user,
+            to: transactionData.to,
+            rzpOrderId: transactionData.razorPayId,
             transactionStatus: TransactionStatus.PENDING,
-            transactionType: transactionType,
-            amount: amount,
-            transactionMedium: transactionMedium,
+            transactionType: transactionData.transactionType,
+            transactionFor: transactionData.transactionFor,
+            transactionMedium: transactionData.transactionMedium,
+            amount: transactionData.amount,
         });
 
         if (!trans) {
@@ -131,7 +124,8 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         let monthlyAmount = 0;
 
         if (userRole == UserRole.CUSTOMER) {
-            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
+                .populate('service');
         } else if (userRole == UserRole.EMPLOYEE) {
             transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
         } else {

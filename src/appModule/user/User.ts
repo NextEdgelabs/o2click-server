@@ -83,6 +83,9 @@ export class User {
 
   @prop()
   couponUsed: ObjectId[];
+
+  @prop({ default: 0 })
+  walletBalance: number;
 }
 
 export const UserModel = getModelForClass(User, {

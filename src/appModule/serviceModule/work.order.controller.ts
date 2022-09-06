@@ -66,17 +66,6 @@ export const createWorkOrder = async (req: any, res: Response) => {
             }
         }
 
-        var options = {
-            amount: Math.round(req.body.amount * 100),
-            currency: "INR",
-            receipt: `O2 Click order`,
-        };
-
-        // razor pay
-        let result = await rzp_instance.orders.create(options);
-        req.body.rzpOrderId = result.id;
-        // razor pay
-
         // Assign manager START
         const managers = await EmployeeModel.find({ employeeType: EmployeeType.MANAGER, service: service });
         if (managers) {
@@ -87,9 +76,13 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 let ordersAssignedCount = [];
 
                 for (let i = 0; i < managers.length; i++) {
-                    let orders = [];
-                    orders = await WorkOrderModel.find({ manager: managers[i]._id });
-                    ordersAssignedCount.push(orders.length);
+
+                    const ordersCount = await WorkOrderModel.find({
+                        manager: managers[i]._id,
+                        transactionStatus: TransactionStatus.SUCCESS
+                    }).countDocuments();
+
+                    ordersAssignedCount.push(ordersCount);
                 }
 
                 const minCount = Math.min(...ordersAssignedCount);
@@ -98,6 +91,19 @@ export const createWorkOrder = async (req: any, res: Response) => {
             }
         }
         // Assign manager END
+
+        // razor pay
+        if (req.body.cashAmount > 0) {
+            var options = {
+                amount: Math.round(req.body.cashAmount * 100),
+                currency: "INR",
+                receipt: `O2 Click order`,
+            };
+
+            let result = await rzp_instance.orders.create(options);
+            req.body.rzpOrderId = result.id;
+        }
+        // razor pay
 
         const newWorkOrder = await WorkOrderModel.create({ ...req.body });
 
@@ -123,8 +129,9 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 transactionType: TransactionType.DEBIT,
                 transactionMedium: TransactionMedium.CASH,
                 transactionFor: TransactionFor.WORKORDER,
-                amount: Number(req.body.amount)
+                amount: Number(req.body.cashAmount)
             });
+
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",

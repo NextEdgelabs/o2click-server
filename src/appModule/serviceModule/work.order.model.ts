@@ -100,6 +100,12 @@ export class WorkOrder {
     @prop()
     amount: number;
 
+    @prop({ default: 0 })
+    walletAmount: number;
+
+    @prop({})
+    cashAmount: number;
+
     @prop()
     employeeCut: number;
 

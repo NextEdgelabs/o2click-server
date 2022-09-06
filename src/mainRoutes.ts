@@ -20,6 +20,7 @@ import { AdminTransactionRoutes } from "./adminModule/adminTransactionModule/adm
 import { AdminBannerRoutes } from "./adminModule/adminBannerModule/admin.Banner.routes";
 import { BannerRoutes } from "./appModule/bannerModule/banner.routes";
 import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/adminWithdrawal.routes";
+import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -49,7 +50,10 @@ app.use("/adminTransaction", AdminTransactionRoutes)
 app.use("/adminBanner", AdminBannerRoutes)
 
 //  /api/adminWithdrawal
-app.use("/adminWithdrawal", AdminWithdrawalRoutes)
+app.use("/adminWithdrawal", AdminWithdrawalRoutes),
+
+// /api/adminDashboard
+app.use("/adminDashboard",AdminDashboardRoutes)
 
 // *********************************** App Module Routes ***********************************
 

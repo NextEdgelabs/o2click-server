@@ -4,7 +4,7 @@ import { Response, Request } from "express";
 
 export const fetchWithdrawalRequest = async (req: Request, res: Response) => {
     try{
-        const withdrawRequest = await WithdrawRequestModel.find({});
+        const withdrawRequest = await WithdrawRequestModel.find({}).populate('employee');
         if (withdrawRequest) {
             return res.status(200).send({
                 message: " withdrawRequests fetched successfully",

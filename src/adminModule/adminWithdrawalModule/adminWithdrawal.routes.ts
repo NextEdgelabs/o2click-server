@@ -6,7 +6,7 @@ import { fetchWithdrawalRequest } from "./adminWithdrawal.controller";
 export const AdminWithdrawalRoutes: Router = express.Router();
 
 // api/adminWithdrawal/fetchWithdrawalRequest
-AdminWithdrawalRoutes.post("/fetchWithdrawalRequest", fetchWithdrawalRequest);
+AdminWithdrawalRoutes.get("/fetchWithdrawalRequest", fetchWithdrawalRequest);
 
 
 

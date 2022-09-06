@@ -9,6 +9,7 @@ import {
   EmployeeType,
 } from "../../appModule/employeeModule/employee.model";
 import { UserModel } from "../../appModule/user/User";
+import { CustomerModel } from "../../appModule/customerModule/customer.model";
 
 export const fetchDashboardData = async (req: Request, res: Response) => {
   try {
@@ -37,7 +38,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
     const employees = await EmployeeModel.find({
       EmployeeType: { $ne: EmployeeType.ADMIN },
     }).countDocuments();
-    const users = await UserModel.find({ isDeleted: false }).countDocuments();
+    const users = await CustomerModel.find({ isDeleted: false }).countDocuments();
     const pending = await WorkOrderModel.find({
       customerServiceStatus: ServiceStatus.PENDING,
     }).countDocuments();

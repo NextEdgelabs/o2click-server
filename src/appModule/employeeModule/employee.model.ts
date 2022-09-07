@@ -46,6 +46,9 @@ export class Employee extends User {
 
     @prop({ ref: () => Service })
     service: Ref<Service>;
+    
+    @prop()
+    imageUrl: String;
 }
 
 export const EmployeeModel = getModelForClass(Employee, {

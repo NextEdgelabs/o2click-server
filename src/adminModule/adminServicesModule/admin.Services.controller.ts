@@ -133,32 +133,28 @@ export const updateServices = async (req: any, res: Response) => {
                     }
                 }
             }
-            const price = {
-                'normal': parseInt(normal),
-                'express': parseInt(express)
-            };
-            const imageUrl = req.body.documents[0].fileUrl
-            const updatedService = await ServiceModel.findByIdAndUpdate(id, { ...req.body, price: price, imageUrl:imageUrl }, { new: true });
-            if (updatedService) {
-                return res.status(200).send({
-                    message: "Service Updated successfully",
-                    success: true,
-                    result: updatedService,
-                });
-    
-            } else {
-                return res.status(200).send({
-                    success: false,
-                    message: "Failed to update service"
-                });
-    
-            }
+            
+           
         }
-        else{
+        const price = {
+            'normal': parseInt(normal),
+            'express': parseInt(express)
+        };
+        const imageUrl = req.body.documents[0].fileUrl
+        const updatedService = await ServiceModel.findByIdAndUpdate(id, { ...req.body, price: price, imageUrl:imageUrl }, { new: true });
+        if (updatedService) {
+            return res.status(200).send({
+                message: "Service Updated successfully",
+                success: true,
+                result: updatedService,
+            });
+
+        } else {
             return res.status(200).send({
                 success: false,
-                message: "Banner is not Uploaded correctly!"
+                message: "Failed to update service"
             });
+
         }
     } catch (error) {
         console.log(error);

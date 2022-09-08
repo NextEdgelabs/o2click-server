@@ -21,7 +21,7 @@ export async function initializeTransaction(transactionData: any) {
             from: transactionData.user,
             to: transactionData.to,
             rzpOrderId: transactionData.razorPayId,
-            transactionStatus: TransactionStatus.PENDING,
+            transactionStatus: transactionData.cashAmount <= 0 ? TransactionStatus.SUCCESS : TransactionStatus.PENDING,
             transactionType: transactionData.transactionType,
             transactionFor: transactionData.transactionFor,
             transactionMedium: transactionData.transactionMedium,

@@ -9,6 +9,7 @@ import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { UserRole } from "../chatModule/message.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
+import { CustomerModel } from "../customerModule/customer.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -20,6 +21,19 @@ export const createWorkOrder = async (req: any, res: Response) => {
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
+        let updateWalletCustomer;
+
+
+
+        if (walletAmount > 0) {
+            const customer = await CustomerModel.findById(user);
+            if (!customer || customer.walletBalance < walletAmount) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Insufficient wallet balance"
+                });
+            }
+        }
 
         const defaultCutPercent = 10;
         const config = await AppConfigModel.findOne({ type: "EmployeeCut" });
@@ -107,9 +121,17 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
             let result = await rzp_instance.orders.create(options);
             req.body.rzpOrderId = result.id;
-        }
-        // razor pay
+            // razor pay
 
+        } else if (walletAmount > 0 && cashAmount <= 0) {
+            updateWalletCustomer = await CustomerModel.findByIdAndUpdate(user, {
+                $inc: { walletBalance: -walletAmount }
+            }, { new: true });
+            if (updateWalletCustomer) {
+                req.body.transactionStatus = TransactionStatus.SUCCESS;
+            }
+        }
+        // transactionStatus
         const newWorkOrder = await WorkOrderModel.create({ ...req.body });
 
         if (newWorkOrder) {
@@ -121,26 +143,30 @@ export const createWorkOrder = async (req: any, res: Response) => {
                     .populate("service");
             }
 
-
             const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
-            const transaction = await initializeTransaction({
-                user: user,
-                userRole: UserRole.CUSTOMER,
-                to: admin?._id,
-                service: newWorkOrder.service,
-                workOrder: newWorkOrder._id,
-                razorPayId: req.body.rzpOrderId,
-                transactionType: TransactionType.DEBIT,
-                transactionMedium:
-                    (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
-                        : cashAmount > 0 ? TransactionMedium.CASH
-                            : TransactionMedium.WALLET,
-                transactionFor: TransactionFor.WORKORDER,
-                cashAmount: Number(cashAmount),
-                walletAmount: Number(walletAmount),
-                totalAmount: Number(totalAmount),
-            });
+            if (updateWalletCustomer || cashAmount > 0) {
+                const transaction = await initializeTransaction({
+                    user: user,
+                    userRole: UserRole.CUSTOMER,
+                    to: admin?._id,
+                    service: newWorkOrder.service,
+                    workOrder: newWorkOrder._id,
+                    razorPayId: req.body.rzpOrderId,
+                    transactionType: TransactionType.DEBIT,
+                    transactionMedium:
+                        (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
+                            : cashAmount > 0 ? TransactionMedium.CASH
+                                : TransactionMedium.WALLET,
+                    transactionFor: TransactionFor.WORKORDER,
+                    cashAmount: Number(cashAmount),
+                    walletAmount: Number(walletAmount),
+                    totalAmount: Number(totalAmount),
+                });
+            }
+
+
+
 
             if (workOrder) {
                 return res.status(200).send({

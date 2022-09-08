@@ -1,10 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { UserModel } from "../user/User";
 import Razorpay from "razorpay";
-import { TransactionModel, TransactionMedium, TransactionStatus, TransactionType } from "./transaction.model";
+import { TransactionModel, TransactionMedium, TransactionStatus, TransactionType, TransactionFor } from "./transaction.model";
 import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
 import { UserRole } from "../chatModule/message.model";
+import { CustomerModel } from "../customerModule/customer.model";
 
 export async function initializeTransaction(transactionData: any) {
     return new Promise(async (res, rej) => {
@@ -89,6 +90,12 @@ export const updateTransactionStatus = async (
         if (!transaction) {
             console.log("transaction not found");
             return res.status(200).json("transaction not found");
+        }
+
+        if (transaction.transactionFor == TransactionFor.WORKORDER) {
+            const customer = await CustomerModel.findByIdAndUpdate(transaction.customer, {
+                $inc: { walletBalance: -transaction.walletAmount }
+            }, { new: true });
         }
 
         transaction.rzpPaymentId = entity.id;

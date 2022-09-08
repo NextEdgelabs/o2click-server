@@ -18,6 +18,7 @@ const transaction_model_1 = require("./transaction.model");
 const work_order_model_1 = require("../serviceModule/work.order.model");
 const withdrawRequest_model_1 = require("./withdrawRequest.model");
 const message_model_1 = require("../chatModule/message.model");
+const customer_model_1 = require("../customerModule/customer.model");
 function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
@@ -82,6 +83,11 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         if (!transaction) {
             console.log("transaction not found");
             return res.status(200).json("transaction not found");
+        }
+        if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
+            const customer = yield customer_model_1.CustomerModel.findByIdAndUpdate(transaction.customer, {
+                $inc: { walletBalance: -transaction.walletAmount }
+            }, { new: true });
         }
         transaction.rzpPaymentId = entity.id;
         transaction.transactionStatus = transaction_model_1.TransactionStatus.SUCCESS;

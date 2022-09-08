@@ -124,7 +124,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
             const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
-            const transaction = initializeTransaction({
+            const transaction = await initializeTransaction({
                 user: user,
                 userRole: UserRole.CUSTOMER,
                 to: admin?._id,
@@ -152,21 +152,21 @@ export const createWorkOrder = async (req: any, res: Response) => {
             } else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to send service request"
+                    message: "Failed to place service request order"
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to send service request"
+                message: "Failed to place service request order"
             });
         }
     } catch (error) {
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to send service request",
+            message: "Failed to place service request order",
             error: error,
         });
     }

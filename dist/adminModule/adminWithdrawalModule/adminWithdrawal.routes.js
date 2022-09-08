@@ -8,3 +8,4 @@ const express_1 = __importDefault(require("express"));
 const adminWithdrawal_controller_1 = require("./adminWithdrawal.controller");
 exports.AdminWithdrawalRoutes = express_1.default.Router();
 exports.AdminWithdrawalRoutes.get("/fetchWithdrawalRequest", adminWithdrawal_controller_1.fetchWithdrawalRequest);
+exports.AdminWithdrawalRoutes.post("/fetchWithdrawalWithId", adminWithdrawal_controller_1.fetchWithdrawalWithId);

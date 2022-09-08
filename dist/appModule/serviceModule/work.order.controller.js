@@ -109,7 +109,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                     .populate("service");
             }
             const admin = yield User_1.UserModel.findOne({ role: message_model_1.UserRole.ADMIN });
-            const transaction = (0, transaction_controller_1.initializeTransaction)({
+            const transaction = yield (0, transaction_controller_1.initializeTransaction)({
                 user: user,
                 userRole: message_model_1.UserRole.CUSTOMER,
                 to: admin === null || admin === void 0 ? void 0 : admin._id,
@@ -135,14 +135,14 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
             else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to send service request"
+                    message: "Failed to place service request order"
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to send service request"
+                message: "Failed to place service request order"
             });
         }
     }
@@ -150,7 +150,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to send service request",
+            message: "Failed to place service request order",
             error: error,
         });
     }

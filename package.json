@@ -1,5 +1,5 @@
 {
-  "name": "printent-server",
+  "name": "o2-click-server",
   "version": "1.0.0",
   "description": "Node.js, Express, Typegoose and Typescript",
   "main": "index.ts",

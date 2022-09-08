@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchWithdrawalRequest = void 0;
+exports.fetchWithdrawalWithId = exports.fetchWithdrawalRequest = void 0;
 const withdrawRequest_model_1 = require("../../appModule/transactionModule/withdrawRequest.model");
 const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -37,3 +37,30 @@ const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, f
     }
 });
 exports.fetchWithdrawalRequest = fetchWithdrawalRequest;
+const fetchWithdrawalWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.body;
+        const withdrawalDetails = yield withdrawRequest_model_1.WithdrawRequestModel.findOne({ _id: id }).populate('employee');
+        if (withdrawalDetails) {
+            return res.status(200).send({
+                message: "employee withdrawalDetails fetched with id successfully",
+                success: true,
+                result: withdrawalDetails,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch new withdrawalDetails"
+            });
+        }
+    }
+    catch (err) {
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        });
+    }
+});
+exports.fetchWithdrawalWithId = fetchWithdrawalWithId;

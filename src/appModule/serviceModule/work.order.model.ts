@@ -98,7 +98,7 @@ export class WorkOrder {
     cancelledOn: Date;
 
     @prop()
-    amount: number;
+    totalAmount: number;
 
     @prop({ default: 0 })
     walletAmount: number;

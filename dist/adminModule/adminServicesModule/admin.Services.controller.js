@@ -25,7 +25,7 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch services",
             });
         }
     }
@@ -54,24 +54,24 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                     else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                 }
             }
         }
         const price = {
-            'normal': normal,
-            'express': express
+            normal: normal,
+            express: express,
         };
         const imageUrl = req.body.documents[0].fileUrl;
         const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
@@ -85,7 +85,7 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to create the service"
+                message: "Failed to create the service",
             });
         }
     }
@@ -114,44 +114,38 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                     else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                 }
             }
-            const price = {
-                'normal': parseInt(normal),
-                'express': parseInt(express)
-            };
-            const imageUrl = req.body.documents[0].fileUrl;
-            const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }), { new: true });
-            if (updatedService) {
-                return res.status(200).send({
-                    message: "Service Updated successfully",
-                    success: true,
-                    result: updatedService,
-                });
-            }
-            else {
-                return res.status(200).send({
-                    success: false,
-                    message: "Failed to update service"
-                });
-            }
+        }
+        const price = {
+            normal: parseInt(normal),
+            express: parseInt(express),
+        };
+        const imageUrl = req.body.documents[0].fileUrl;
+        const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }), { new: true });
+        if (updatedService) {
+            return res.status(200).send({
+                message: "Service Updated successfully",
+                success: true,
+                result: updatedService,
+            });
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Banner is not Uploaded correctly!"
+                message: "Failed to update service",
             });
         }
     }
@@ -179,7 +173,7 @@ const setServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, functio
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update service"
+                message: "Failed to update service",
             });
         }
     }

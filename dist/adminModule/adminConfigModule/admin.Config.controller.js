@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -70,3 +70,26 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.updateConfigInfo = updateConfigInfo;
+const fetchCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.find({ commonType: 'Cashback' });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.fetchCashbackInfo = fetchCashbackInfo;

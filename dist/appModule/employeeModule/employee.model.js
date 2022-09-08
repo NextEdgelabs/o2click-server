@@ -69,6 +69,10 @@ __decorate([
     (0, typegoose_1.prop)({ ref: () => service_model_1.Service }),
     __metadata("design:type", Object)
 ], Employee.prototype, "service", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Employee.prototype, "imageUrl", void 0);
 exports.Employee = Employee;
 exports.EmployeeModel = (0, typegoose_1.getModelForClass)(Employee, {
     schemaOptions: { timestamps: true },

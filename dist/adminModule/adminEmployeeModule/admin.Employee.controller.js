@@ -16,6 +16,7 @@ const work_order_model_1 = require("../../appModule/serviceModule/work.order.mod
 const customer_model_1 = require("./../../appModule/customerModule/customer.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
+const fileUpload_1 = require("../../utils/generic/fileUpload");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { managers, admins } = req.body;
@@ -37,7 +38,7 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch services",
             });
         }
     }
@@ -54,19 +55,24 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
     try {
         const { service_Id, employee_Id, status } = req.body;
         yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id }, { new: true });
-        const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id).populate('customer').populate('employee');
+        const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id)
+            .populate("customer")
+            .populate("employee");
         if (workOrder) {
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
-                employee: workOrder.employee
+                employee: workOrder.employee,
             });
             const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
             if (customer) {
                 const fcmTokens = customer.fcmTokens;
-                const titleAndBody = { title: 'Service update', body: 'Your work is assigned to a representative' };
+                const titleAndBody = {
+                    title: "Service update",
+                    body: "Your work is assigned to a representative",
+                };
                 let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                         featureId: workOrder._id,
                         type: notification_1.NotificationType.ORDER,
-                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
                 (0, notification_controller_1.createNotification)(notificationDetails);
             }
@@ -79,7 +85,7 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to assign service"
+                message: "Failed to assign service",
             });
         }
     }
@@ -122,7 +128,39 @@ const fetchAssignedEmployee = (req, res) => __awaiter(void 0, void 0, void 0, fu
 exports.fetchAssignedEmployee = fetchAssignedEmployee;
 const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employee = yield employee_model_1.EmployeeModel.findOne({ accountNumber: req.body.accountNumber, phone: req.body.phone, email: req.body.email });
+        req.body.documents = [];
+        req.body.audioNotes = [];
+        if (req.files != null) {
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+                    let S3Response;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                        S3Response = data;
+                    }));
+                    let extension = fileName.split(".")[fileName.split(".").length - 1];
+                    if (extension == "mp3") {
+                        req.body.audioNotes.push({
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
+                        });
+                    }
+                    else {
+                        req.body.documents.push({
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
+                        });
+                    }
+                }
+            }
+        }
+        var imageUrl = req.body.documents[0].fileUrl;
+        const employee = yield employee_model_1.EmployeeModel.findOne({
+            accountNumber: req.body.accountNumber,
+            phone: req.body.phone,
+            email: req.body.email,
+        });
         if (employee) {
             return res.status(200).send({
                 message: "Employee already exist",
@@ -132,7 +170,7 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         }
         else {
             req.body.accessControlList = JSON.parse(req.body.accessControlList);
-            yield employee_model_1.EmployeeModel.create(req.body);
+            yield employee_model_1.EmployeeModel.create(Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }));
             return res.status(200).send({
                 message: "Employee added successfully",
                 success: true,
@@ -140,11 +178,12 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
             });
         }
     }
-    catch (err) {
-        return res.status(400).send({
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
             success: false,
-            message: "Failed to add employee",
-            error: err,
+            message: "Failed to create the service",
+            error: error,
         });
     }
 });
@@ -162,7 +201,7 @@ const fetchEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to fetch services",
             });
         }
     }
@@ -178,7 +217,9 @@ exports.fetchEmployee = fetchEmployee;
 const fetchEmployeeDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { employeeId } = req.params;
-        const workOrder = yield employee_model_1.EmployeeModel.findOne({ _id: employeeId }).populate('service').populate('customer');
+        const workOrder = yield employee_model_1.EmployeeModel.findOne({ _id: employeeId })
+            .populate("service")
+            .populate("customer");
         if (workOrder) {
             return res.status(200).send({
                 message: "employee details fetched with id successfully",
@@ -189,7 +230,7 @@ const fetchEmployeeDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new workorder"
+                message: "Failed to fetch new workorder",
             });
         }
     }
@@ -204,8 +245,37 @@ const fetchEmployeeDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 
 exports.fetchEmployeeDetailsWithId = fetchEmployeeDetailsWithId;
 const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { _id } = req.body;
-        const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(_id, { $set: req.body }, { new: true });
+        const { id } = req.body;
+        console.log(req.body);
+        req.body.documents = [];
+        req.body.audioNotes = [];
+        if (req.files != null) {
+            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                for (const key in req.files) {
+                    let S3Response;
+                    let fileName = `${req.files[key].name}`;
+                    let fileData = req.files[key].data;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                        S3Response = data;
+                    }));
+                    let extension = fileName.split(".")[fileName.split(".").length - 1];
+                    if (extension == "mp3") {
+                        req.body.audioNotes.push({
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
+                        });
+                    }
+                    else {
+                        req.body.documents.push({
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
+                        });
+                    }
+                }
+            }
+        }
+        const imageUrl = req.body.documents[0].fileUrl;
+        const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }), { new: true });
         if (updatedEmployee) {
             return res.status(200).send({
                 message: "Employee details updated successfully",
@@ -216,15 +286,16 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update employee details"
+                message: "Failed to update employee details",
             });
         }
     }
-    catch (err) {
-        return res.status(400).send({
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
             success: false,
-            message: "Failed to update service",
-            error: err,
+            message: "Failed to update the service",
+            error: error,
         });
     }
 });
@@ -232,7 +303,9 @@ exports.updateEmployeeDetails = updateEmployeeDetails;
 const fetchOrderWithEmployeeId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { _id } = req.body;
-        const workorderDetails = yield work_order_model_1.WorkOrderModel.find({ employee: _id }).populate('customer');
+        const workorderDetails = yield work_order_model_1.WorkOrderModel.find({
+            employee: _id,
+        }).populate("customer");
         if (workorderDetails) {
             return res.status(200).send({
                 message: "workOrder details fetch with respect to employee id successfully",
@@ -243,7 +316,7 @@ const fetchOrderWithEmployeeId = (req, res) => __awaiter(void 0, void 0, void 0,
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetchworkOrder details "
+                message: "Failed to fetchworkOrder details ",
             });
         }
     }

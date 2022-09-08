@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WorkOrderModel = exports.WorkOrder = exports.TransactionStatus = exports.ServiceStatus = void 0;
+exports.WorkOrderModel = exports.WorkOrder = exports.TransactionMedium = exports.TransactionStatus = exports.ServiceStatus = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
 const mongodb_1 = require("mongodb");
 const customer_model_1 = require("../customerModule/customer.model");
@@ -32,6 +32,12 @@ var TransactionStatus;
     TransactionStatus["FAILED"] = "Failed";
     TransactionStatus["REFUND"] = "Refund";
 })(TransactionStatus = exports.TransactionStatus || (exports.TransactionStatus = {}));
+var TransactionMedium;
+(function (TransactionMedium) {
+    TransactionMedium["WALLET"] = "Wallet";
+    TransactionMedium["CASH"] = "Cash";
+    TransactionMedium["HYRBID"] = "Hybrid";
+})(TransactionMedium = exports.TransactionMedium || (exports.TransactionMedium = {}));
 class WorkOrder {
 }
 __decorate([
@@ -70,6 +76,10 @@ __decorate([
     (0, typegoose_1.prop)({ enum: TransactionStatus, default: TransactionStatus.PENDING }),
     __metadata("design:type", String)
 ], WorkOrder.prototype, "transactionStatus", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ enum: TransactionMedium }),
+    __metadata("design:type", String)
+], WorkOrder.prototype, "transactionMedium", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
@@ -110,6 +120,14 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Number)
 ], WorkOrder.prototype, "amount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "walletAmount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "cashAmount", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Number)

@@ -24,6 +24,7 @@ const admin_Transaction_routes_1 = require("./adminModule/adminTransactionModule
 const admin_Banner_routes_1 = require("./adminModule/adminBannerModule/admin.Banner.routes");
 const banner_routes_1 = require("./appModule/bannerModule/banner.routes");
 const adminWithdrawal_routes_1 = require("./adminModule/adminWithdrawalModule/adminWithdrawal.routes");
+const adminDashboard_routes_1 = require("./adminModule/adminDashboardModule/adminDashboard.routes");
 app.use("/adminAuth", adminAuth_route_1.AdminAuthRoutes);
 app.use("/adminService", workOrder_routes_1.AdminWorkOrderRoutes);
 app.use("/adminEmployee", admin_Employee_routes_1.AdminEmployeeRoutes);
@@ -32,7 +33,8 @@ app.use("/adminUsers", admin_users_routes_1.AdminUsersRoutes);
 app.use("/adminConfig", admin_Config_routes_1.AdminConfigRoutes);
 app.use("/adminTransaction", admin_Transaction_routes_1.AdminTransactionRoutes);
 app.use("/adminBanner", admin_Banner_routes_1.AdminBannerRoutes);
-app.use("/adminWithdrawal", adminWithdrawal_routes_1.AdminWithdrawalRoutes);
+app.use("/adminWithdrawal", adminWithdrawal_routes_1.AdminWithdrawalRoutes),
+    app.use("/adminDashboard", adminDashboard_routes_1.AdminDashboardRoutes);
 app.use("/auth", auth_routes_1.AuthRoutes);
 app.use("/user", user_routes_1.UserRoutes);
 app.use("/appConfig", appConfig_routes_1.AppConfigRoutes);

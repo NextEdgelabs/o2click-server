@@ -170,7 +170,7 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         if (order) {
             const customer = order.customer;
             yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
-                $inc: { balance: order.employeeCut, totalEarnedMoney: order.employeeCut }
+                $inc: { walletBalance: order.employeeCut, totalEarnedMoney: order.employeeCut }
             }, { new: true });
             const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
             let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {

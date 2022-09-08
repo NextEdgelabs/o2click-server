@@ -100,6 +100,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Array)
 ], User.prototype, "couponUsed", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], User.prototype, "walletBalance", void 0);
 exports.User = User;
 exports.UserModel = (0, typegoose_1.getModelForClass)(User, {
     schemaOptions: { timestamps: true },

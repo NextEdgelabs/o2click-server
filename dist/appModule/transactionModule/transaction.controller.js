@@ -18,22 +18,26 @@ const transaction_model_1 = require("./transaction.model");
 const work_order_model_1 = require("../serviceModule/work.order.model");
 const withdrawRequest_model_1 = require("./withdrawRequest.model");
 const message_model_1 = require("../chatModule/message.model");
-function initializeTransaction(user, userRole, to, service, razorPayId, transactionType, transactionMedium, amount) {
+function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
             let trans = yield transaction_model_1.TransactionModel.create({
-                customer: userRole == message_model_1.UserRole.CUSTOMER ? user : undefined,
-                employee: userRole == message_model_1.UserRole.EMPLOYEE ? user : undefined,
-                admin: userRole == message_model_1.UserRole.ADMIN ? user : undefined,
-                manager: userRole == message_model_1.UserRole.MANAGER ? user : undefined,
-                service: service,
-                from: user,
-                to: to,
-                rzpOrderId: razorPayId,
+                customer: transactionData.userRole == message_model_1.UserRole.CUSTOMER ? transactionData.user : undefined,
+                employee: transactionData.userRole == message_model_1.UserRole.EMPLOYEE ? transactionData.user : undefined,
+                admin: transactionData.userRole == message_model_1.UserRole.ADMIN ? transactionData.user : undefined,
+                manager: transactionData.userRole == message_model_1.UserRole.MANAGER ? transactionData.user : undefined,
+                service: transactionData.service,
+                workOrder: transactionData.workOrder,
+                from: transactionData.user,
+                to: transactionData.to,
+                rzpOrderId: transactionData.razorPayId,
                 transactionStatus: transaction_model_1.TransactionStatus.PENDING,
-                transactionType: transactionType,
-                amount: amount,
-                transactionMedium: transactionMedium,
+                transactionType: transactionData.transactionType,
+                transactionFor: transactionData.transactionFor,
+                transactionMedium: transactionData.transactionMedium,
+                totalAmount: transactionData.totalAmount,
+                cashAmount: transactionData.cashAmount,
+                walletAmount: transactionData.walletAmount,
             });
             if (!trans) {
                 rej(null);
@@ -100,7 +104,8 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
         let dailyAmount = 0;
         let monthlyAmount = 0;
         if (userRole == message_model_1.UserRole.CUSTOMER) {
-            transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+            transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
+                .populate('service');
         }
         else if (userRole == message_model_1.UserRole.EMPLOYEE) {
             transactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
@@ -115,7 +120,7 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
             if (todaysTransactions) {
                 todaysTransactions.forEach((transaction) => {
                     if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
-                        dailyAmount += transaction.amount;
+                        dailyAmount += transaction.totalAmount;
                     }
                 });
             }
@@ -126,7 +131,7 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
             if (monthlyTransactions) {
                 monthlyTransactions.forEach((transaction) => {
                     if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
-                        monthlyAmount += transaction.amount;
+                        monthlyAmount += transaction.totalAmount;
                     }
                 });
             }

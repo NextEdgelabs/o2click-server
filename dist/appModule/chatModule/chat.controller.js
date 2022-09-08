@@ -267,7 +267,7 @@ const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, fun
         if (message) {
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(message.chatRoom);
             if (chatRoom) {
-                const customer = yield customer_model_1.CustomerModel.findById(chatRoom._id);
+                const customer = yield customer_model_1.CustomerModel.findById(chatRoom.customer);
                 if (customer) {
                     const titleAndBody = { title: 'O2 Click', body: 'You have a new message' };
                     let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {

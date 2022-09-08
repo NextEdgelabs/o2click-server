@@ -23,7 +23,7 @@ export enum TransactionStatus {
 export enum TransactionMedium {
     WALLET = "Wallet",
     CASH = "Cash",
-    // HYRBID = "Hybrid"
+    HYBRID = "Hybrid"
 }
 
 export enum TransactionFor {
@@ -58,7 +58,13 @@ export class Transaction {
     to: ObjectId
 
     @prop()
-    amount: number;
+    totalAmount: number;
+
+    @prop()
+    cashAmount: number;
+
+    @prop()
+    walletAmount: number;
 
     @prop({ enum: TransactionType })
     transactionType: TransactionType;

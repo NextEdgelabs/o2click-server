@@ -12,7 +12,7 @@ import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
-        const { dueDate, user, service } = req.body;
+        const { dueDate, user, service, totalAmount, walletAmount, cashAmount } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
@@ -25,14 +25,14 @@ export const createWorkOrder = async (req: any, res: Response) => {
         const config = await AppConfigModel.findOne({ type: "EmployeeCut" });
         if (config) {
             if (config.value.isPercentage) {
-                req.body.employeeCut = (config.value.cut * req.body.amount) / 100;
+                req.body.employeeCut = (config.value.cut * totalAmount) / 100;
 
             } else {
                 req.body.employeeCut = config.value.cut;
             }
 
         } else {
-            req.body.employeeCut = (defaultCutPercent * req.body.amount) / 100;
+            req.body.employeeCut = (defaultCutPercent * totalAmount) / 100;
         }
 
         if (req.files != null) {
@@ -67,7 +67,12 @@ export const createWorkOrder = async (req: any, res: Response) => {
         }
 
         // Assign manager START
-        const managers = await EmployeeModel.find({ employeeType: EmployeeType.MANAGER, service: service });
+        const managers = await EmployeeModel.find({
+            employeeType: EmployeeType.MANAGER,
+            service: service,
+            isActive: true,
+            isDeleted: false,
+        });
         if (managers) {
             if (managers.length == 1) {
                 req.body.manager = managers[0]._id;
@@ -93,9 +98,9 @@ export const createWorkOrder = async (req: any, res: Response) => {
         // Assign manager END
 
         // razor pay
-        if (req.body.cashAmount > 0) {
+        if (cashAmount > 0) {
             var options = {
-                amount: Math.round(req.body.cashAmount * 100),
+                amount: Math.round(cashAmount * 100),
                 currency: "INR",
                 receipt: `O2 Click order`,
             };
@@ -127,9 +132,14 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 workOrder: newWorkOrder._id,
                 razorPayId: req.body.rzpOrderId,
                 transactionType: TransactionType.DEBIT,
-                transactionMedium: TransactionMedium.CASH,
+                transactionMedium:
+                    (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
+                        : cashAmount > 0 ? TransactionMedium.CASH
+                            : TransactionMedium.WALLET,
                 transactionFor: TransactionFor.WORKORDER,
-                amount: Number(req.body.cashAmount)
+                cashAmount: Number(cashAmount),
+                walletAmount: Number(walletAmount),
+                totalAmount: Number(totalAmount),
             });
 
             if (workOrder) {

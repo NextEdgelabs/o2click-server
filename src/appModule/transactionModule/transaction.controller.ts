@@ -24,7 +24,9 @@ export async function initializeTransaction(transactionData: any) {
             transactionType: transactionData.transactionType,
             transactionFor: transactionData.transactionFor,
             transactionMedium: transactionData.transactionMedium,
-            amount: transactionData.amount,
+            totalAmount: transactionData.totalAmount,
+            cashAmount: transactionData.cashAmount,
+            walletAmount: transactionData.walletAmount,
         });
 
         if (!trans) {
@@ -141,7 +143,7 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
             if (todaysTransactions) {
                 todaysTransactions.forEach((transaction) => {
                     if (transaction.transactionType == TransactionType.CREDIT) {
-                        dailyAmount += transaction.amount;
+                        dailyAmount += transaction.totalAmount;
                     }
                 });
             }
@@ -153,7 +155,7 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
             if (monthlyTransactions) {
                 monthlyTransactions.forEach((transaction) => {
                     if (transaction.transactionType == TransactionType.CREDIT) {
-                        monthlyAmount += transaction.amount;
+                        monthlyAmount += transaction.totalAmount;
                     }
                 });
             }

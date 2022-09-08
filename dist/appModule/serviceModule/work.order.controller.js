@@ -22,7 +22,7 @@ const message_model_1 = require("../chatModule/message.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { dueDate, user, service } = req.body;
+        const { dueDate, user, service, totalAmount, walletAmount, cashAmount } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
@@ -33,14 +33,14 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         const config = yield appConfig_model_1.AppConfigModel.findOne({ type: "EmployeeCut" });
         if (config) {
             if (config.value.isPercentage) {
-                req.body.employeeCut = (config.value.cut * req.body.amount) / 100;
+                req.body.employeeCut = (config.value.cut * totalAmount) / 100;
             }
             else {
                 req.body.employeeCut = config.value.cut;
             }
         }
         else {
-            req.body.employeeCut = (defaultCutPercent * req.body.amount) / 100;
+            req.body.employeeCut = (defaultCutPercent * totalAmount) / 100;
         }
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -67,14 +67,12 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 }
             }
         }
-        var options = {
-            amount: Math.round(req.body.amount * 100),
-            currency: "INR",
-            receipt: `O2 Click order`,
-        };
-        let result = yield config_1.rzp_instance.orders.create(options);
-        req.body.rzpOrderId = result.id;
-        const managers = yield employee_model_1.EmployeeModel.find({ employeeType: employee_model_1.EmployeeType.MANAGER, service: service });
+        const managers = yield employee_model_1.EmployeeModel.find({
+            employeeType: employee_model_1.EmployeeType.MANAGER,
+            service: service,
+            isActive: true,
+            isDeleted: false,
+        });
         if (managers) {
             if (managers.length == 1) {
                 req.body.manager = managers[0]._id;
@@ -82,14 +80,25 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
             else if (managers.length > 1) {
                 let ordersAssignedCount = [];
                 for (let i = 0; i < managers.length; i++) {
-                    let orders = [];
-                    orders = yield work_order_model_1.WorkOrderModel.find({ manager: managers[i]._id });
-                    ordersAssignedCount.push(orders.length);
+                    const ordersCount = yield work_order_model_1.WorkOrderModel.find({
+                        manager: managers[i]._id,
+                        transactionStatus: work_order_model_1.TransactionStatus.SUCCESS
+                    }).countDocuments();
+                    ordersAssignedCount.push(ordersCount);
                 }
                 const minCount = Math.min(...ordersAssignedCount);
                 const index = ordersAssignedCount.indexOf(minCount);
                 req.body.manager = managers[index]._id;
             }
+        }
+        if (cashAmount > 0) {
+            var options = {
+                amount: Math.round(cashAmount * 100),
+                currency: "INR",
+                receipt: `O2 Click order`,
+            };
+            let result = yield config_1.rzp_instance.orders.create(options);
+            req.body.rzpOrderId = result.id;
         }
         const newWorkOrder = yield work_order_model_1.WorkOrderModel.create(Object.assign({}, req.body));
         if (newWorkOrder) {
@@ -100,7 +109,22 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                     .populate("service");
             }
             const admin = yield User_1.UserModel.findOne({ role: message_model_1.UserRole.ADMIN });
-            const transaction = (0, transaction_controller_1.initializeTransaction)(user, message_model_1.UserRole.CUSTOMER, admin === null || admin === void 0 ? void 0 : admin._id, newWorkOrder.service, req.body.rzpOrderId, transaction_model_1.TransactionType.DEBIT, transaction_model_1.TransactionMedium.WALLET, Number(req.body.amount));
+            const transaction = (0, transaction_controller_1.initializeTransaction)({
+                user: user,
+                userRole: message_model_1.UserRole.CUSTOMER,
+                to: admin === null || admin === void 0 ? void 0 : admin._id,
+                service: newWorkOrder.service,
+                workOrder: newWorkOrder._id,
+                razorPayId: req.body.rzpOrderId,
+                transactionType: transaction_model_1.TransactionType.DEBIT,
+                transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
+                    : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                        : transaction_model_1.TransactionMedium.WALLET,
+                transactionFor: transaction_model_1.TransactionFor.WORKORDER,
+                cashAmount: Number(cashAmount),
+                walletAmount: Number(walletAmount),
+                totalAmount: Number(totalAmount),
+            });
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",

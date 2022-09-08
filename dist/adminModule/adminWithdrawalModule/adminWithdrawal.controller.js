@@ -13,7 +13,7 @@ exports.fetchWithdrawalRequest = void 0;
 const withdrawRequest_model_1 = require("../../appModule/transactionModule/withdrawRequest.model");
 const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.find({});
+        const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.find({}).populate('employee');
         if (withdrawRequest) {
             return res.status(200).send({
                 message: " withdrawRequests fetched successfully",

@@ -36,10 +36,6 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
-], Employee.prototype, "balance", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ default: 0 }),
-    __metadata("design:type", Number)
 ], Employee.prototype, "totalEarnedMoney", void 0);
 __decorate([
     (0, typegoose_1.prop)({}),

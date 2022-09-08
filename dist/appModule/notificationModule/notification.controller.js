@@ -63,7 +63,6 @@ const createNotification = (notificationDetails) => __awaiter(void 0, void 0, vo
                 featureId: notificationDetails.featureId,
                 title: notificationDetails.title,
                 body: notificationDetails.body,
-                remarks: notificationDetails.remarks,
                 thumbnail: notificationDetails.thumbnail,
                 type: notificationDetails.notificationtype,
             });

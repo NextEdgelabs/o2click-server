@@ -28,3 +28,32 @@ export const fetchWithdrawalRequest = async (req: Request, res: Response) => {
         })
     }
 }
+export const fetchWithdrawalWithId = async (req: Request , res: Response) =>{
+    try {
+        const { id } = req.body;
+        const withdrawalDetails = await WithdrawRequestModel.findOne({ _id: id }).populate('employee');
+
+        if (withdrawalDetails) {
+            return res.status(200).send({
+                message: "employee withdrawalDetails fetched with id successfully",
+                success: true,
+                result: withdrawalDetails,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch new withdrawalDetails"
+            });
+
+        }
+
+
+    } catch (err) {
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed to fetch service requests",
+            error: err,
+        })
+    }
+}

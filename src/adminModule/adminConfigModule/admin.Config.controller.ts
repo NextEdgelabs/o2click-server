@@ -67,3 +67,29 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
     
       }
 }
+
+export const fetchCashbackInfo = async (req: Request, res: Response) => {
+
+  try {
+      const config = await AppConfigModel.find({ commonType:'Cashback' });
+  
+      if (config) {
+        return res.status(200).json({
+          result: config,
+          success: true,
+        });
+  
+      } else {
+        return res.status(200).json({
+          success: false,
+        });
+      }
+  
+    } catch (e) {
+      return res.status(200).json({
+        success: false,
+        error: e,
+      });
+  
+    }
+}

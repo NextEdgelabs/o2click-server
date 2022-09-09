@@ -62,6 +62,7 @@ export const AddServices = async (req: any, res: Response) => {
       }
     }
     const price = { normal: parseInt(normal), express: parseInt(express) };
+    console.log(req.body.documents)
     const imageUrl = req.body.documents[0].fileUrl;
     const newService = await ServiceModel.create({
       ...req.body,

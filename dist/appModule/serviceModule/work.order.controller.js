@@ -16,10 +16,10 @@ const config_1 = require("../../config");
 const transaction_controller_1 = require("../transactionModule/transaction.controller");
 const transaction_model_1 = require("../transactionModule/transaction.model");
 const chatroom_model_1 = require("../chatModule/chatroom.model");
-const User_1 = require("../user/User");
 const employee_model_1 = require("../employeeModule/employee.model");
 const message_model_1 = require("../chatModule/message.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
+const customer_model_1 = require("../customerModule/customer.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { dueDate, user, service, totalAmount, walletAmount, cashAmount } = req.body;
@@ -29,6 +29,16 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
+        let updatedWalletCustomer;
+        if (walletAmount > 0) {
+            const customer = yield customer_model_1.CustomerModel.findById(user);
+            if (!customer || customer.walletBalance < walletAmount) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Insufficient wallet balance"
+                });
+            }
+        }
         const defaultCutPercent = 10;
         const config = yield appConfig_model_1.AppConfigModel.findOne({ type: "EmployeeCut" });
         if (config) {
@@ -100,31 +110,44 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
             let result = yield config_1.rzp_instance.orders.create(options);
             req.body.rzpOrderId = result.id;
         }
+        else if (walletAmount > 0 && cashAmount <= 0) {
+            updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, {
+                $inc: { walletBalance: -walletAmount }
+            }, { new: true });
+            if (updatedWalletCustomer) {
+                req.body.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
+            }
+        }
         const newWorkOrder = yield work_order_model_1.WorkOrderModel.create(Object.assign({}, req.body));
         if (newWorkOrder) {
             let workOrder = yield work_order_model_1.WorkOrderModel.findById(newWorkOrder._id).populate("service");
             const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: user, manager: req.body.manager, workOrder: newWorkOrder._id });
             if (newChatRoom) {
-                workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
+                workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, {
+                    chatRoomId: newChatRoom._id
+                }, { new: true })
                     .populate("service");
             }
-            const admin = yield User_1.UserModel.findOne({ role: message_model_1.UserRole.ADMIN });
-            const transaction = yield (0, transaction_controller_1.initializeTransaction)({
-                user: user,
-                userRole: message_model_1.UserRole.CUSTOMER,
-                to: admin === null || admin === void 0 ? void 0 : admin._id,
-                service: newWorkOrder.service,
-                workOrder: newWorkOrder._id,
-                razorPayId: req.body.rzpOrderId,
-                transactionType: transaction_model_1.TransactionType.DEBIT,
-                transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
-                    : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
-                        : transaction_model_1.TransactionMedium.WALLET,
-                transactionFor: transaction_model_1.TransactionFor.WORKORDER,
-                cashAmount: Number(cashAmount),
-                walletAmount: Number(walletAmount),
-                totalAmount: Number(totalAmount),
-            });
+            if (updatedWalletCustomer || cashAmount > 0) {
+                const transaction = yield (0, transaction_controller_1.initializeTransaction)({
+                    customer: user,
+                    workOrder: newWorkOrder._id,
+                    razorPayId: req.body.rzpOrderId,
+                    service: newWorkOrder.service,
+                    transactionStatus: cashAmount > 0 ? work_order_model_1.TransactionStatus.PENDING : work_order_model_1.TransactionStatus.SUCCESS,
+                    transactionType: transaction_model_1.TransactionType.DEBIT,
+                    transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
+                        : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                            : transaction_model_1.TransactionMedium.WALLET,
+                    transactionFor: transaction_model_1.TransactionFor.WORKORDER,
+                    cashAmount: Number(cashAmount),
+                    walletAmount: Number(walletAmount),
+                    totalAmount: Number(totalAmount),
+                });
+                if (transaction && cashAmount <= 0 && walletAmount > 0) {
+                    const cashbackResponse = yield (0, transaction_controller_1.checkAndGiveCashback)(newWorkOrder, true);
+                }
+            }
             if (workOrder) {
                 return res.status(200).send({
                     message: "Service request sent successfully",

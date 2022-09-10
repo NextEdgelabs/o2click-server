@@ -30,7 +30,7 @@ var TransactionStatus;
     TransactionStatus["SUCCESS"] = "Success";
     TransactionStatus["PENDING"] = "Pending";
     TransactionStatus["FAILED"] = "Failed";
-    TransactionStatus["REFUND"] = "Refund";
+    TransactionStatus["REFUNDED"] = "Refunded";
 })(TransactionStatus = exports.TransactionStatus || (exports.TransactionStatus = {}));
 var TransactionMedium;
 (function (TransactionMedium) {
@@ -152,6 +152,14 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Object)
 ], WorkOrder.prototype, "feedback", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], WorkOrder.prototype, "cashbackGiven", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "cashbackAmount", void 0);
 exports.WorkOrder = WorkOrder;
 exports.WorkOrderModel = (0, typegoose_1.getModelForClass)(WorkOrder, {
     schemaOptions: { timestamps: true },

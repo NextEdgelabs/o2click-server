@@ -19,7 +19,7 @@ export enum TransactionStatus {
     SUCCESS = "Success",
     PENDING = "Pending",
     FAILED = "Failed",
-    REFUND = "Refund",
+    REFUNDED = "Refunded",
 }
 
 export enum TransactionMedium {
@@ -126,6 +126,12 @@ export class WorkOrder {
         "rating": number,
         "feedback": String
     };
+
+    @prop({ default: false })
+    cashbackGiven: Boolean;
+
+    @prop({ default: 0 })
+    cashbackAmount: number;
 
 }
 

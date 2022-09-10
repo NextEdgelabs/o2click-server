@@ -17,7 +17,7 @@ export enum TransactionStatus {
     SUCCESS = "Success",
     PENDING = "Pending",
     FAILED = "Failed",
-    REFUND = "Refund",
+    REFUNDED = "Refunded",
 }
 
 export enum TransactionMedium {
@@ -45,17 +45,17 @@ export class Transaction {
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;
 
-    @prop({ ref: () => AdminAuthUser })
-    admin: Ref<AdminAuthUser>;
+    // @prop({ ref: () => AdminAuthUser })
+    // admin: Ref<AdminAuthUser>;
 
-    @prop({ ref: () => AdminAuthUser })
-    mainAdmin: Ref<AdminAuthUser>;
+    // @prop({ ref: () => AdminAuthUser })
+    // mainAdmin: Ref<AdminAuthUser>;
 
-    @prop()
-    from: ObjectId
+    // @prop()
+    // from: ObjectId
 
-    @prop()
-    to: ObjectId
+    // @prop()
+    // to: ObjectId
 
     @prop()
     totalAmount: number;
@@ -87,8 +87,8 @@ export class Transaction {
     @prop()
     paidSuccesOn: Date;
 
-    @prop()
-    currentBalance: number;
+    // @prop()
+    // currentBalance: number;
 
     @prop({ ref: () => Service })
     service: Ref<Service>;

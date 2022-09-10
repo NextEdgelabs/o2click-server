@@ -12,27 +12,25 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
+exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.checkAndGiveCashback = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
-const work_order_model_1 = require("../serviceModule/work.order.model");
+const work_order_model_1 = require("./../serviceModule/work.order.model");
+const work_order_model_2 = require("../serviceModule/work.order.model");
 const withdrawRequest_model_1 = require("./withdrawRequest.model");
 const message_model_1 = require("../chatModule/message.model");
 const customer_model_1 = require("../customerModule/customer.model");
+const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
             let trans = yield transaction_model_1.TransactionModel.create({
-                customer: transactionData.userRole == message_model_1.UserRole.CUSTOMER ? transactionData.user : undefined,
-                employee: transactionData.userRole == message_model_1.UserRole.EMPLOYEE ? transactionData.user : undefined,
-                admin: transactionData.userRole == message_model_1.UserRole.ADMIN ? transactionData.user : undefined,
-                manager: transactionData.userRole == message_model_1.UserRole.MANAGER ? transactionData.user : undefined,
+                customer: transactionData.customer,
+                employee: transactionData.employee,
                 service: transactionData.service,
                 workOrder: transactionData.workOrder,
-                from: transactionData.user,
-                to: transactionData.to,
                 rzpOrderId: transactionData.razorPayId,
-                transactionStatus: transaction_model_1.TransactionStatus.PENDING,
+                transactionStatus: transactionData.transactionStatus,
                 transactionType: transactionData.transactionType,
                 transactionFor: transactionData.transactionFor,
                 transactionMedium: transactionData.transactionMedium,
@@ -94,7 +92,10 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         transaction.paidSuccesOn = new Date();
         transaction.save();
         console.log("transaction: " + transaction);
-        const order = yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
+        const order = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
+        if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
+            const cashbackResponse = yield checkAndGiveCashback(order, false);
+        }
         console.log("updateTransactionStatus END");
         return res.status(200).json("payment saved");
     }
@@ -103,6 +104,59 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
     }
 });
 exports.updateTransactionStatus = updateTransactionStatus;
+function checkAndGiveCashback(workOrder, fromCreateWorkOrder) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const today = new Date();
+        const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+        const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+        const previousOrders = yield work_order_model_2.WorkOrderModel.find({
+            customer: workOrder.customer,
+            createdAt: { $gt: startDate, $lt: endDate },
+            cashbackGiven: false,
+            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED
+        }).sort({ createdAt: -1 });
+        const cashbackConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: "Cashback" });
+        if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"] - 1)) {
+            previousOrders.push(workOrder);
+            let totalCashBackToGive = 0;
+            let updateOrdersData = [];
+            const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
+            previousOrders.forEach((o) => {
+                const cashbackForOrder = isPercent ?
+                    ((cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) / 100)
+                    : cashbackConfig.value["amountPerOrder"]["value"];
+                updateOrdersData.push({
+                    _id: o._id,
+                    cashbackForOrder: cashbackForOrder
+                });
+                totalCashBackToGive += cashbackForOrder;
+            });
+            const cashbackUpdatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(workOrder.customer, {
+                $inc: { walletBalance: totalCashBackToGive }
+            }, { new: true });
+            if (cashbackUpdatedWalletCustomer) {
+                for (let i = 0; i < updateOrdersData.length; i++) {
+                    yield work_order_model_2.WorkOrderModel.findByIdAndUpdate(updateOrdersData[i]._id, {
+                        cashbackGiven: true,
+                        cashbackAmount: updateOrdersData[i].cashbackForOrder,
+                    });
+                }
+                const cashbackTransaction = yield initializeTransaction({
+                    customer: workOrder.customer,
+                    transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+                    transactionType: transaction_model_1.TransactionType.CREDIT,
+                    transactionMedium: transaction_model_1.TransactionMedium.WALLET,
+                    transactionFor: transaction_model_1.TransactionFor.CASHBACK,
+                    cashAmount: 0,
+                    walletAmount: totalCashBackToGive,
+                    totalAmount: totalCashBackToGive,
+                });
+            }
+        }
+        return true;
+    });
+}
+exports.checkAndGiveCashback = checkAndGiveCashback;
 const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { userRole, startDate, endDate } = req.body;

@@ -2,7 +2,7 @@ import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
-import { initializeTransaction } from "../transactionModule/transaction.controller";
+import { checkAndGiveCashback, initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionFor, TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
@@ -21,7 +21,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
-        let updateWalletCustomer;
+        let updatedWalletCustomer;
 
 
 
@@ -124,10 +124,10 @@ export const createWorkOrder = async (req: any, res: Response) => {
             // razor pay
 
         } else if (walletAmount > 0 && cashAmount <= 0) {
-            updateWalletCustomer = await CustomerModel.findByIdAndUpdate(user, {
+            updatedWalletCustomer = await CustomerModel.findByIdAndUpdate(user, {
                 $inc: { walletBalance: -walletAmount }
             }, { new: true });
-            if (updateWalletCustomer) {
+            if (updatedWalletCustomer) {
                 req.body.transactionStatus = TransactionStatus.SUCCESS;
             }
         }
@@ -139,20 +139,19 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
             const newChatRoom = await ChatRoomModel.create({ customer: user, manager: req.body.manager, workOrder: newWorkOrder._id });
             if (newChatRoom) {
-                workOrder = await WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, { chatRoomId: newChatRoom._id }, { new: true })
+                workOrder = await WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, {
+                    chatRoomId: newChatRoom._id
+                }, { new: true })
                     .populate("service");
             }
 
-            const admin = await UserModel.findOne({ role: UserRole.ADMIN });
-
-            if (updateWalletCustomer || cashAmount > 0) {
+            if (updatedWalletCustomer || cashAmount > 0) {
                 const transaction = await initializeTransaction({
-                    user: user,
-                    userRole: UserRole.CUSTOMER,
-                    to: admin?._id,
-                    service: newWorkOrder.service,
+                    customer: user,
                     workOrder: newWorkOrder._id,
                     razorPayId: req.body.rzpOrderId,
+                    service: newWorkOrder.service,
+                    transactionStatus: cashAmount > 0 ? TransactionStatus.PENDING : TransactionStatus.SUCCESS,
                     transactionType: TransactionType.DEBIT,
                     transactionMedium:
                         (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
@@ -163,9 +162,11 @@ export const createWorkOrder = async (req: any, res: Response) => {
                     walletAmount: Number(walletAmount),
                     totalAmount: Number(totalAmount),
                 });
+
+                if (transaction && cashAmount <= 0 && walletAmount > 0) {
+                    const cashbackResponse = await checkAndGiveCashback(newWorkOrder, true);
+                }
             }
-
-
 
 
             if (workOrder) {
@@ -182,12 +183,14 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 });
             }
         }
+
         else {
             return res.status(200).send({
                 success: false,
                 message: "Failed to place service request order"
             });
         }
+
     } catch (error) {
         console.log(error);
         return res.status(200).send({

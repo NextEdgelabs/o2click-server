@@ -11,8 +11,6 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TransactionModel = exports.Transaction = exports.TransactionFor = exports.TransactionMedium = exports.TransactionStatus = exports.TransactionType = void 0;
 const typegoose_1 = require("@typegoose/typegoose");
-const mongodb_1 = require("mongodb");
-const adminAuth_1 = require("../../adminModule/adminAuth/adminAuth");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 const service_model_1 = require("../serviceModule/service.model");
@@ -27,7 +25,7 @@ var TransactionStatus;
     TransactionStatus["SUCCESS"] = "Success";
     TransactionStatus["PENDING"] = "Pending";
     TransactionStatus["FAILED"] = "Failed";
-    TransactionStatus["REFUND"] = "Refund";
+    TransactionStatus["REFUNDED"] = "Refunded";
 })(TransactionStatus = exports.TransactionStatus || (exports.TransactionStatus = {}));
 var TransactionMedium;
 (function (TransactionMedium) {
@@ -51,22 +49,6 @@ __decorate([
     (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
 ], Transaction.prototype, "employee", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ ref: () => adminAuth_1.AdminAuthUser }),
-    __metadata("design:type", Object)
-], Transaction.prototype, "admin", void 0);
-__decorate([
-    (0, typegoose_1.prop)({ ref: () => adminAuth_1.AdminAuthUser }),
-    __metadata("design:type", Object)
-], Transaction.prototype, "mainAdmin", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", mongodb_1.ObjectId)
-], Transaction.prototype, "from", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", mongodb_1.ObjectId)
-], Transaction.prototype, "to", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Number)
@@ -107,10 +89,6 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], Transaction.prototype, "paidSuccesOn", void 0);
-__decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Number)
-], Transaction.prototype, "currentBalance", void 0);
 __decorate([
     (0, typegoose_1.prop)({ ref: () => service_model_1.Service }),
     __metadata("design:type", Object)

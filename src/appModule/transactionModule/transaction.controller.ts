@@ -2,26 +2,31 @@ import { Request, Response, NextFunction } from "express";
 import { UserModel } from "../user/User";
 import Razorpay from "razorpay";
 import { TransactionModel, TransactionMedium, TransactionStatus, TransactionType, TransactionFor } from "./transaction.model";
+import { ServiceStatus, TransactionStatus as WTS, WorkOrder } from "./../serviceModule/work.order.model";
 import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { WithdrawRequestModel } from "./withdrawRequest.model";
 import { UserRole } from "../chatModule/message.model";
 import { CustomerModel } from "../customerModule/customer.model";
+import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 
 export async function initializeTransaction(transactionData: any) {
     return new Promise(async (res, rej) => {
         // const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
         let trans = await TransactionModel.create({
-            customer: transactionData.userRole == UserRole.CUSTOMER ? transactionData.user : undefined,
-            employee: transactionData.userRole == UserRole.EMPLOYEE ? transactionData.user : undefined,
-            admin: transactionData.userRole == UserRole.ADMIN ? transactionData.user : undefined,
-            manager: transactionData.userRole == UserRole.MANAGER ? transactionData.user : undefined,
+            customer: transactionData.customer,
+            employee: transactionData.employee,
+            // customer: transactionData.userRole == UserRole.CUSTOMER ? transactionData.user : undefined,
+            // employee: transactionData.userRole == UserRole.EMPLOYEE ? transactionData.user : undefined,
+            // admin: transactionData.userRole == UserRole.ADMIN ? transactionData.user : undefined,
+            // manager: transactionData.userRole == UserRole.MANAGER ? transactionData.user : undefined,
             service: transactionData.service,
             workOrder: transactionData.workOrder,
-            from: transactionData.user,
-            to: transactionData.to,
+            // from: transactionData.user,
+            // to: transactionData.to,
             rzpOrderId: transactionData.razorPayId,
-            transactionStatus: transactionData.cashAmount <= 0 ? TransactionStatus.SUCCESS : TransactionStatus.PENDING,
+            transactionStatus: transactionData.transactionStatus,
+            // transactionStatus: transactionData.cashAmount <= 0 ? TransactionStatus.SUCCESS : TransactionStatus.PENDING,
             transactionType: transactionData.transactionType,
             transactionFor: transactionData.transactionFor,
             transactionMedium: transactionData.transactionMedium,
@@ -103,18 +108,19 @@ export const updateTransactionStatus = async (
         transaction.paidSuccesOn = new Date();
         transaction.save();
 
-        console.log("transaction: " + transaction);
 
-        //   const existingOrder = await OrderModel.findOne({ rzpOrderId: transaction.rzpOrderId });
-        //   if (existingOrder && existingOrder.appliedFreeCredits > 0) {
-        //     const updatedUser = await UserModel.findByIdAndUpdate(existingOrder.user, { $inc: { printCredits: -existingOrder.appliedFreeCredits } });
-        //   }
+        console.log("transaction: " + transaction);
 
         const order = await WorkOrderModel.findOneAndUpdate(
             { rzpOrderId: transaction.rzpOrderId },
-            { transactionStatus: TransactionStatus.SUCCESS, transactionId: transaction._id },
+            { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
             { new: true, runValidators: true }
         );
+
+        if (transaction.transactionFor == TransactionFor.WORKORDER) {
+            const cashbackResponse = await checkAndGiveCashback(order, false);
+        }
+
 
         console.log("updateTransactionStatus END");
 
@@ -123,6 +129,87 @@ export const updateTransactionStatus = async (
         return res.status(200).json("payment saved");
     }
 };
+
+
+export async function checkAndGiveCashback(workOrder: any, fromCreateWorkOrder: boolean) {
+    //CASHBACK
+    const today = new Date();
+    const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+    const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+
+    const previousOrders = await WorkOrderModel.find({
+        customer: workOrder.customer,
+        createdAt: { $gt: startDate, $lt: endDate },
+        cashbackGiven: false,
+        customerServiceStatus: ServiceStatus.COMPLETED
+    }).sort({ createdAt: -1 });
+
+    const cashbackConfig = await AppConfigModel.findOne({ type: "Cashback" });
+
+    if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"] - 1)) {
+
+        previousOrders.push(workOrder);
+
+        let totalCashBackToGive: number = 0;
+        let updateOrdersData: any = [];
+
+        // Calculate Cashback to give
+        const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
+        previousOrders.forEach((o) => {
+            const cashbackForOrder = isPercent ?
+                ((cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) / 100)
+                : cashbackConfig.value["amountPerOrder"]["value"];
+
+            updateOrdersData.push({
+                _id: o._id,
+                cashbackForOrder: cashbackForOrder
+            });
+
+            totalCashBackToGive += cashbackForOrder;
+        });
+        // Calculate Cashback to give
+
+
+        // Update Customer wallet
+        const cashbackUpdatedWalletCustomer = await CustomerModel.findByIdAndUpdate(workOrder.customer, {
+            $inc: { walletBalance: totalCashBackToGive }
+        }, { new: true });
+        // Update Customer wallet
+
+        // Create cashback transaction
+        if (cashbackUpdatedWalletCustomer) {
+
+            // Update Previous WorkOrders
+            // const updatedOrders = await WorkOrderModel.updateMany(
+            //     { _id: { $in: updateOrdersData } },
+            //     { cashbackGiven: true }
+            // );
+            for (let i = 0; i < updateOrdersData.length; i++) {
+                await WorkOrderModel.findByIdAndUpdate(updateOrdersData[i]._id, {
+                    cashbackGiven: true,
+                    cashbackAmount: updateOrdersData[i].cashbackForOrder,
+                });
+            }
+            // Update Previous WorkOrders
+
+            const cashbackTransaction = await initializeTransaction({
+                customer: workOrder.customer,
+                transactionStatus: TransactionStatus.SUCCESS,
+                transactionType: TransactionType.CREDIT,
+                transactionMedium: TransactionMedium.WALLET,
+                transactionFor: TransactionFor.CASHBACK,
+                cashAmount: 0,
+                walletAmount: totalCashBackToGive,
+                totalAmount: totalCashBackToGive,
+            });
+            // Create cashback transaction
+        }
+    }
+
+    return true;
+    //CASHBACK
+}
+
 
 export const fetchTransactionsByUserId = async (req: Request, res: Response) => {
     try {

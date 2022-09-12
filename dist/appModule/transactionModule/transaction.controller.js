@@ -21,6 +21,8 @@ const withdrawRequest_model_1 = require("./withdrawRequest.model");
 const message_model_1 = require("../chatModule/message.model");
 const customer_model_1 = require("../customerModule/customer.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
+const notification_1 = require("../notificationModule/notification");
+const notification_controller_1 = require("../notificationModule/notification.controller");
 function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
@@ -93,9 +95,6 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         transaction.save();
         console.log("transaction: " + transaction);
         const order = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
-        if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
-            const cashbackResponse = yield checkAndGiveCashback(order, false);
-        }
         console.log("updateTransactionStatus END");
         return res.status(200).json("payment saved");
     }
@@ -104,11 +103,18 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
     }
 });
 exports.updateTransactionStatus = updateTransactionStatus;
-function checkAndGiveCashback(workOrder, fromCreateWorkOrder) {
+function checkAndGiveCashback(workOrder) {
     return __awaiter(this, void 0, void 0, function* () {
+        let cashbackTransaction;
         const today = new Date();
-        const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
-        const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+        let startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+        let endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+        const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 2, 0, 0, 0, 0);
+        if (lastMonth.getMonth() == workOrder.createdAt.getMonth()
+            && lastMonth.getFullYear() == workOrder.createdAt.getFullYear()) {
+            startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
+            endDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0, 23, 59, 59, 0);
+        }
         const previousOrders = yield work_order_model_2.WorkOrderModel.find({
             customer: workOrder.customer,
             createdAt: { $gt: startDate, $lt: endDate },
@@ -116,8 +122,7 @@ function checkAndGiveCashback(workOrder, fromCreateWorkOrder) {
             customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED
         }).sort({ createdAt: -1 });
         const cashbackConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: "Cashback" });
-        if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"] - 1)) {
-            previousOrders.push(workOrder);
+        if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
             let totalCashBackToGive = 0;
             let updateOrdersData = [];
             const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
@@ -141,7 +146,7 @@ function checkAndGiveCashback(workOrder, fromCreateWorkOrder) {
                         cashbackAmount: updateOrdersData[i].cashbackForOrder,
                     });
                 }
-                const cashbackTransaction = yield initializeTransaction({
+                cashbackTransaction = yield initializeTransaction({
                     customer: workOrder.customer,
                     transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.CREDIT,
@@ -152,6 +157,16 @@ function checkAndGiveCashback(workOrder, fromCreateWorkOrder) {
                     totalAmount: totalCashBackToGive,
                 });
             }
+        }
+        const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
+        if (customer && cashbackTransaction) {
+            const titleAndBody = { title: 'O2 Cick', body: `You received a cashback of Rs. ${cashbackTransaction.totalAmount}` };
+            let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
+                    featureId: cashbackTransaction._id,
+                    type: notification_1.NotificationType.TRANSACTION,
+                }, featureId: cashbackTransaction._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+            (0, notification_controller_1.sendPushNotification)(notificationDetails);
+            (0, notification_controller_1.createNotification)(notificationDetails);
         }
         return true;
     });

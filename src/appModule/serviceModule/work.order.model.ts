@@ -128,6 +128,9 @@ export class WorkOrder {
     };
 
     @prop({ default: false })
+    wasInstantCashback: Boolean;
+
+    @prop({ default: false })
     cashbackGiven: Boolean;
 
     @prop({ default: 0 })

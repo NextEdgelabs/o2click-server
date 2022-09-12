@@ -8,6 +8,8 @@ import { WithdrawRequestModel } from "./withdrawRequest.model";
 import { UserRole } from "../chatModule/message.model";
 import { CustomerModel } from "../customerModule/customer.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
+import { NotificationType } from "../notificationModule/notification";
+import { createNotification, sendPushNotification } from "../notificationModule/notification.controller";
 
 export async function initializeTransaction(transactionData: any) {
     return new Promise(async (res, rej) => {
@@ -117,11 +119,6 @@ export const updateTransactionStatus = async (
             { new: true, runValidators: true }
         );
 
-        if (transaction.transactionFor == TransactionFor.WORKORDER) {
-            const cashbackResponse = await checkAndGiveCashback(order, false);
-        }
-
-
         console.log("updateTransactionStatus END");
 
         return res.status(200).json("payment saved");
@@ -131,11 +128,21 @@ export const updateTransactionStatus = async (
 };
 
 
-export async function checkAndGiveCashback(workOrder: any, fromCreateWorkOrder: boolean) {
+export async function checkAndGiveCashback(workOrder: any) {
     //CASHBACK
+
+    let cashbackTransaction: any;
+
     const today = new Date();
-    const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
-    const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+    let startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+    let endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+    const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 2, 0, 0, 0, 0);
+
+    if (lastMonth.getMonth() == workOrder.createdAt.getMonth()
+        && lastMonth.getFullYear() == workOrder.createdAt.getFullYear()) {
+        startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
+        endDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0, 23, 59, 59, 0);
+    }
 
     const previousOrders = await WorkOrderModel.find({
         customer: workOrder.customer,
@@ -146,9 +153,9 @@ export async function checkAndGiveCashback(workOrder: any, fromCreateWorkOrder: 
 
     const cashbackConfig = await AppConfigModel.findOne({ type: "Cashback" });
 
-    if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"] - 1)) {
+    if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
 
-        previousOrders.push(workOrder);
+        // previousOrders.push(workOrder);
 
         let totalCashBackToGive: number = 0;
         let updateOrdersData: any = [];
@@ -192,7 +199,7 @@ export async function checkAndGiveCashback(workOrder: any, fromCreateWorkOrder: 
             }
             // Update Previous WorkOrders
 
-            const cashbackTransaction = await initializeTransaction({
+            cashbackTransaction = await initializeTransaction({
                 customer: workOrder.customer,
                 transactionStatus: TransactionStatus.SUCCESS,
                 transactionType: TransactionType.CREDIT,
@@ -206,6 +213,35 @@ export async function checkAndGiveCashback(workOrder: any, fromCreateWorkOrder: 
         }
     }
 
+    const customer = await CustomerModel.findById(workOrder.customer);
+
+    if (customer && cashbackTransaction) {
+
+        const titleAndBody = { title: 'O2 Cick', body: `You received a cashback of Rs. ${cashbackTransaction.totalAmount}` };
+
+        let notificationDetails = {
+            notification: titleAndBody,
+            fcmTokens: customer.fcmTokens,
+            data: {
+                featureId: cashbackTransaction._id,
+                type: NotificationType.TRANSACTION,
+            },
+            featureId: cashbackTransaction._id,
+            notificationData: {
+                // "customerName": customer.fullName,
+            },
+            ...titleAndBody,
+            remarks: "",
+            customer: customer._id,
+            thumbnail: "",
+            avatar: '',
+            senderName: 'O2 Click',
+            notificationtype: NotificationType.ORDER
+        };
+
+        sendPushNotification(notificationDetails);
+        createNotification(notificationDetails);
+    }
     return true;
     //CASHBACK
 }

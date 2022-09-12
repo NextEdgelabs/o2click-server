@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -29,6 +29,9 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         req.body.customerDueDate = dueDate;
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
+        req.body.cashbackAmount = Number(req.body.cashbackAmount);
+        req.body.cashbackGiven = JSON.parse(req.body.cashbackGiven);
+        req.body.wasInstantCashback = JSON.parse(req.body.wasInstantCashback);
         let updatedWalletCustomer;
         if (walletAmount > 0) {
             const customer = yield customer_model_1.CustomerModel.findById(user);
@@ -144,9 +147,6 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                     walletAmount: Number(walletAmount),
                     totalAmount: Number(totalAmount),
                 });
-                if (transaction && cashAmount <= 0 && walletAmount > 0) {
-                    const cashbackResponse = yield (0, transaction_controller_1.checkAndGiveCashback)(newWorkOrder, true);
-                }
             }
             if (workOrder) {
                 return res.status(200).send({
@@ -478,3 +478,49 @@ const submitFeedback = (req, res) => __awaiter(void 0, void 0, void 0, function*
     }
 });
 exports.submitFeedback = submitFeedback;
+const checkEligibiltyForInstantCashbackDiscount = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { user, totalAmount } = req.body;
+        const today = new Date();
+        let startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+        let endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+        const previousOrders = yield work_order_model_1.WorkOrderModel.find({
+            customer: user,
+            createdAt: { $gt: startDate, $lt: endDate },
+            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED
+        }).sort({ createdAt: -1 });
+        if (previousOrders) {
+            let discountedAmount = 0;
+            const cashbackConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: "Cashback" });
+            if (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
+                const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
+                discountedAmount = isPercent ?
+                    ((cashbackConfig.value["amountPerOrder"]["value"] * totalAmount) / 100)
+                    : cashbackConfig.value["amountPerOrder"]["value"];
+            }
+            return res.status(200).send({
+                message: "Checked successfully",
+                success: true,
+                isEligible: (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])),
+                discountedAmount: discountedAmount
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                isEligible: false,
+                message: "Failed to check eligibility"
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to check eligibility",
+            error: error,
+        });
+    }
+});
+exports.checkEligibiltyForInstantCashbackDiscount = checkEligibiltyForInstantCashbackDiscount;

@@ -155,6 +155,10 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ default: false }),
     __metadata("design:type", Boolean)
+], WorkOrder.prototype, "wasInstantCashback", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
 ], WorkOrder.prototype, "cashbackGiven", void 0);
 __decorate([
     (0, typegoose_1.prop)({ default: 0 }),

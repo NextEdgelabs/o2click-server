@@ -2,7 +2,7 @@ import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
-import { checkAndGiveCashback, initializeTransaction } from "../transactionModule/transaction.controller";
+import { initializeTransaction } from "../transactionModule/transaction.controller";
 import { TransactionFor, TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
@@ -21,9 +21,11 @@ export const createWorkOrder = async (req: any, res: Response) => {
         req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
+        req.body.cashbackAmount = Number(req.body.cashbackAmount);
+        req.body.cashbackGiven = JSON.parse(req.body.cashbackGiven);
+        req.body.wasInstantCashback = JSON.parse(req.body.wasInstantCashback);
+
         let updatedWalletCustomer;
-
-
 
         if (walletAmount > 0) {
             const customer = await CustomerModel.findById(user);
@@ -162,10 +164,6 @@ export const createWorkOrder = async (req: any, res: Response) => {
                     walletAmount: Number(walletAmount),
                     totalAmount: Number(totalAmount),
                 });
-
-                if (transaction && cashAmount <= 0 && walletAmount > 0) {
-                    const cashbackResponse = await checkAndGiveCashback(newWorkOrder, true);
-                }
             }
 
 
@@ -519,6 +517,62 @@ export const submitFeedback = async (req: Request, res: Response) => {
         return res.status(200).send({
             success: false,
             message: "Failed to submit feedback",
+            error: error,
+        });
+    }
+}
+
+
+export const checkEligibiltyForInstantCashbackDiscount = async (req: Request, res: Response) => {
+    try {
+
+        const { user, totalAmount } = req.body;
+
+        const today = new Date();
+        let startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+        let endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+
+        const previousOrders = await WorkOrderModel.find({
+            customer: user,
+            createdAt: { $gt: startDate, $lt: endDate },
+            // cashbackGiven: true,
+            customerServiceStatus: ServiceStatus.COMPLETED
+        }).sort({ createdAt: -1 });
+
+
+        if (previousOrders) {
+
+            let discountedAmount = 0;
+
+            const cashbackConfig = await AppConfigModel.findOne({ type: "Cashback" });
+            if (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
+                const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
+                discountedAmount = isPercent ?
+                    ((cashbackConfig.value["amountPerOrder"]["value"] * totalAmount) / 100)
+                    : cashbackConfig.value["amountPerOrder"]["value"];
+            }
+
+            return res.status(200).send({
+                message: "Checked successfully",
+                success: true,
+                isEligible: (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])),
+                discountedAmount: discountedAmount
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                isEligible: false,
+                message: "Failed to check eligibility"
+            });
+        }
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to check eligibility",
             error: error,
         });
     }

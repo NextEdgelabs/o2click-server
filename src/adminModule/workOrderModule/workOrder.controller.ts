@@ -5,6 +5,7 @@ import { ServiceStatus, TransactionStatus, WorkOrderModel } from "../../appModul
 import { NotificationType } from "./../../appModule/notificationModule/notification";
 import { createNotification, sendPushNotification } from "./../../appModule/notificationModule/notification.controller";
 import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
+import { checkAndGiveCashback } from "./../../appModule/transactionModule/transaction.controller";
 
 
 
@@ -222,6 +223,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
             sendPushNotification(notificationDetails);
             createNotification(notificationDetails);
 
+            const cashbackResponse = await checkAndGiveCashback(order);
 
 
             return res.status(200).send({

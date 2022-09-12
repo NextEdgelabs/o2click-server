@@ -9,15 +9,12 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.updateCashbackInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const config = yield appConfig_model_1.AppConfigModel.find({
-            $or: [
-                { type: "Razorpay" },
-                { type: "Tax" }
-            ]
+            $or: [{ type: "Razorpay" }, { type: "Tax" }],
         });
         if (config) {
             return res.status(200).json({
@@ -51,14 +48,14 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 success: true,
                 result: {
                     updatedRezorpay,
-                    updatedTax
+                    updatedTax,
                 },
             });
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update service"
+                message: "Failed to update service",
             });
         }
     }
@@ -72,7 +69,7 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.updateConfigInfo = updateConfigInfo;
 const fetchCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const config = yield appConfig_model_1.AppConfigModel.find({ commonType: 'Cashback' });
+        const config = yield appConfig_model_1.AppConfigModel.find({ commonType: "Cashback" });
         if (config) {
             return res.status(200).json({
                 result: config,
@@ -93,3 +90,37 @@ const fetchCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, functi
     }
 });
 exports.fetchCashbackInfo = fetchCashbackInfo;
+const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id, isPercent, cashBack, orderCount } = req.body;
+        console.log(req.body);
+        let value = {
+            orderCount: parseInt(orderCount),
+            amountPerOrder: {
+                isPercent: isPercent,
+                value: parseInt(cashBack),
+            },
+        };
+        const updateCashbackInfo = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(id, { value: value }, { new: true });
+        if (updateCashbackInfo) {
+            return res.status(200).send({
+                message: "Config Updated successfully",
+                success: true,
+                result: updateCashbackInfo,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to update config",
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.updateCashbackInfo = updateCashbackInfo;

@@ -69,10 +69,8 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                 }
             }
         }
-        const price = {
-            normal: normal,
-            express: express,
-        };
+        const price = { normal: parseInt(normal), express: parseInt(express) };
+        console.log(req.body.documents);
         const imageUrl = req.body.documents[0].fileUrl;
         const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
         if (newService) {

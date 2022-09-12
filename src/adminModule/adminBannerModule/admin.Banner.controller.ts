@@ -11,8 +11,8 @@ export const fetchBanners = async (req: Request, res: Response) => {
     } else {
         var banners = await BannerModel.find({
             $or: [
-                { link : {$regex: searchString} },
-                { path : {$regex: searchString} },
+                { link : {$regex: searchString, $options: "i"} },
+                { path : {$regex: searchString, $options: "i"} },
             ],
         });
     }

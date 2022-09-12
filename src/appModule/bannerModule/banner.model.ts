@@ -7,13 +7,13 @@ export class Banner {
     readonly createdAt: Date;
 
     @prop()
-    imageUrl: String;
+    imageUrl: string;
 
     @prop()
-    link: String;
+    link: string;
 
     @prop()
-    path: String;
+    path: string;
 
     @prop({ default: false })
     isDeleted: boolean;

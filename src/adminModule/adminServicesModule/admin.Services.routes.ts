@@ -5,7 +5,7 @@ import { fetchAllServices ,AddServices,updateServices, setServiceStatus} from ".
 export const AdminOurServiceRoutes: Router = express.Router();
 
 // /api/adminOurService/fetchAllServices
-AdminOurServiceRoutes.get("/fetchAllServices",fetchAllServices);
+AdminOurServiceRoutes.post("/fetchAllServices",fetchAllServices);
 
 // /api/adminOurService/AddServices
 AdminOurServiceRoutes.post("/AddServices",AddServices);

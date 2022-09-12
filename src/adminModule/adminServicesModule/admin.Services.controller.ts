@@ -4,8 +4,14 @@ import { ServiceModel } from "../../appModule/serviceModule/service.model";
 
 export const fetchAllServices = async (req: Request, res: Response) => {
   try {
-    const services = await ServiceModel.find().sort({ createdAt: 1 });
-
+    const { searchString } = req.body;
+    if (searchString == "") {
+      var services = await ServiceModel.find().sort({ createdAt: 1 });
+    } else {
+      var services = await ServiceModel.find({
+        name: { $regex: searchString, $options: "i" },
+      });
+    }
     if (services) {
       return res.status(200).send({
         message: "Services fetched successfully",
@@ -62,7 +68,7 @@ export const AddServices = async (req: any, res: Response) => {
       }
     }
     const price = { normal: parseInt(normal), express: parseInt(express) };
-    console.log(req.body.documents)
+    console.log(req.body.documents);
     const imageUrl = req.body.documents[0].fileUrl;
     const newService = await ServiceModel.create({
       ...req.body,

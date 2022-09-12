@@ -4,7 +4,7 @@ import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
 export const AdminBannerRoutes: Router = express.Router();
 
 //  /api/adminBanner/fetchBanners
-AdminBannerRoutes.get("/fetchBanners", fetchBanners);
+AdminBannerRoutes.post("/fetchBanners", fetchBanners);
 
 //  /api/adminBanner/createBanner
 AdminBannerRoutes.post("/createBanner", createBanner);

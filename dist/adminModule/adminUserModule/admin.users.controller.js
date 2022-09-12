@@ -14,10 +14,25 @@ const customer_model_1 = require("../../appModule/customerModule/customer.model"
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllUsers = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const users = yield customer_model_1.CustomerModel.find().sort({ createdAt: 1 });
+        const { searchString } = req.body;
+        if (searchString == "") {
+            var users = yield customer_model_1.CustomerModel.find().sort({ createdAt: 1 });
+        }
+        else {
+            var users = yield customer_model_1.CustomerModel.find({
+                $or: [
+                    { fullName: { $regex: searchString, $options: "i" } },
+                    { "addresses.landmark": { $regex: searchString, $options: "i" } },
+                    { "addresses.residence": { $regex: searchString, $options: "i" } },
+                    { "addresses.city": { $regex: searchString, $options: "i" } },
+                    { "addresses.state": { $regex: searchString, $options: "i" } },
+                    { "addresses.pincode": { $regex: searchString, $options: "i" } },
+                ],
+            });
+        }
         if (users) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "User fetched successfully",
                 success: true,
                 result: users,
             });
@@ -25,7 +40,7 @@ const fetchAllUsers = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch users"
+                message: "Failed to fetch users",
             });
         }
     }
@@ -42,7 +57,10 @@ exports.fetchAllUsers = fetchAllUsers;
 const fetchUserEnrollService = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        const enrolledService = yield work_order_model_1.WorkOrderModel.find({ customer: id }).sort({ createdAt: 1 }).populate('service').populate('employee');
+        const enrolledService = yield work_order_model_1.WorkOrderModel.find({ customer: id })
+            .sort({ createdAt: 1 })
+            .populate("service")
+            .populate("employee");
         if (enrolledService) {
             return res.status(200).send({
                 message: "Fetched services successfully",

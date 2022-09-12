@@ -15,7 +15,19 @@ const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfi
 const banner_model_1 = require("./../../appModule/bannerModule/banner.model");
 const fetchBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const banners = yield banner_model_1.BannerModel.find({});
+        const { searchString } = req.body;
+        if (searchString == "") {
+            var banners = yield banner_model_1.BannerModel.find({});
+        }
+        else {
+            var banners = yield banner_model_1.BannerModel.find({
+                $or: [
+                    { link: { $regex: searchString, $options: "i" } },
+                    { path: { $regex: searchString, $options: "i" } },
+                ],
+            });
+        }
+        console.log(banners);
         if (banners) {
             return res.status(200).json({
                 result: banners,
@@ -29,6 +41,7 @@ const fetchBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         }
     }
     catch (e) {
+        console.log(e);
         return res.status(200).json({
             success: false,
             error: e,
@@ -74,16 +87,16 @@ const createBanner = (req, res) => __awaiter(void 0, void 0, void 0, function* (
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                     else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                 }
@@ -100,14 +113,14 @@ const createBanner = (req, res) => __awaiter(void 0, void 0, void 0, function* (
             else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to create the banner"
+                    message: "Failed to create the banner",
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Banner is not Uploaded correctly!"
+                message: "Banner is not Uploaded correctly!",
             });
         }
     }
@@ -136,16 +149,16 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                     else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                 }
@@ -162,14 +175,14 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
             else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to update the banner"
+                    message: "Failed to update the banner",
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Banner is not Uploaded correctly!"
+                message: "Banner is not Uploaded correctly!",
             });
         }
     }
@@ -197,7 +210,7 @@ const fetchBannerWithId = (req, res) => __awaiter(void 0, void 0, void 0, functi
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch banner details"
+                message: "Failed to fetch banner details",
             });
         }
     }
@@ -224,7 +237,7 @@ const setBannerStatus = (req, res) => __awaiter(void 0, void 0, void 0, function
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update status"
+                message: "Failed to update status",
             });
         }
     }

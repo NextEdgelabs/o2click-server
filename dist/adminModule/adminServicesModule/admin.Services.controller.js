@@ -14,7 +14,15 @@ const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const services = yield service_model_1.ServiceModel.find().sort({ createdAt: 1 });
+        const { searchString } = req.body;
+        if (searchString == "") {
+            var services = yield service_model_1.ServiceModel.find().sort({ createdAt: 1 });
+        }
+        else {
+            var services = yield service_model_1.ServiceModel.find({
+                name: { $regex: searchString, $options: "i" },
+            });
+        }
         if (services) {
             return res.status(200).send({
                 message: "Services fetched successfully",

@@ -50,7 +50,7 @@ const eFileUpload = require("express-fileupload");
     });
     app.use("/api", mainRoutes);
     app.use(error_middleware_1.errorHandler);
-    const port = process.env.PORT || 4444;
+    const port = process.env.PORT || 7200;
     try {
         app.listen(port, () => console.log(`API server started at http://localhost:${port}`));
     }

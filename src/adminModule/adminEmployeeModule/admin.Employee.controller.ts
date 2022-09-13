@@ -1,5 +1,6 @@
 import { Response, Request } from "express";
 import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
+import { ServiceModel } from "../../appModule/serviceModule/service.model";
 
 import {
   EmployeeModel,
@@ -291,10 +292,9 @@ export const fetchEmployeeDetailsWithId = async (
 };
 
 export const updateEmployeeDetails = async (req: any, res: Response) => {
-
   try {
     const { id } = req.body;
-    console.log(req.body)
+    console.log(req.body);
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -327,7 +327,11 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
     }
 
     const imageUrl = req.body.documents[0].fileUrl;
-    const updatedEmployee = await EmployeeModel.findByIdAndUpdate(id, { ...req.body, imageUrl:imageUrl }, { new: true });
+    const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
+      id,
+      { ...req.body, imageUrl: imageUrl },
+      { new: true }
+    );
     if (updatedEmployee) {
       return res.status(200).send({
         message: "Employee details updated successfully",
@@ -375,6 +379,31 @@ export const fetchOrderWithEmployeeId = async (req: Request, res: Response) => {
       success: false,
       message: "Failed to update service",
       error: err,
+    });
+  }
+};
+
+export const fetchAllServices = async (req: Request, res: Response) => {
+  try {
+    var services = await ServiceModel.find().sort({ createdAt: 1 });
+    if (services) {
+      return res.status(200).send({
+        message: "Services fetched successfully",
+        success: true,
+        result: services,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to fetch services",
+      });
+    }
+  } catch (error) {
+    console.log(error);
+    return res.status(200).send({
+      success: false,
+      message: "Failed to fetch services",
+      error: error,
     });
   }
 };

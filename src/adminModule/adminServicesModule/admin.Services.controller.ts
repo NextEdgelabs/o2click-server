@@ -12,6 +12,7 @@ export const fetchAllServices = async (req: Request, res: Response) => {
         name: { $regex: searchString, $options: "i" },
       });
     }
+
     if (services) {
       return res.status(200).send({
         message: "Services fetched successfully",

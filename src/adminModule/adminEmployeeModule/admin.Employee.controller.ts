@@ -14,6 +14,7 @@ import {
   createNotification,
 } from "./../../appModule/notificationModule/notification.controller";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
+import { String } from "aws-sdk/clients/cloudhsm";
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
   try {
@@ -148,34 +149,9 @@ export const fetchAssignedEmployee = async (req: Request, res: Response) => {
   }
 };
 export const addEmployee = async (req: any, res: Response) => {
-  // try {
-
-  //     const employee = await EmployeeModel.findOne({ accountNumber: req.body.accountNumber, phone: req.body.phone, email: req.body.email });
-  //     if (employee) {
-  //         return res.status(200).send({
-  //             message: "Employee already exist",
-  //             success: false,
-  //             result: employee,
-  //         });
-  //     }
-  //     else {
-  //         req.body.accessControlList = JSON.parse(req.body.accessControlList);
-  //         await EmployeeModel.create(req.body);
-  //         return res.status(200).send({
-  //             message: "Employee added successfully",
-  //             success: true,
-  //             result: employee,
-  //         });
-  //     }
-  // } catch (err) {
-  //     return res.status(400).send({
-  //         success: false,
-  //         message: "Failed to add employee",
-  //         error: err,
-  //     })
-  // }
   try {
     req.body.documents = [];
+    let imageUrl: String;
     req.body.audioNotes = [];
 
     if (req.files != null) {
@@ -204,8 +180,11 @@ export const addEmployee = async (req: any, res: Response) => {
           }
         }
       }
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = "";
     }
-    var imageUrl = req.body.documents[0].fileUrl;
+
     const employee = await EmployeeModel.findOne({
       accountNumber: req.body.accountNumber,
       phone: req.body.phone,
@@ -294,7 +273,7 @@ export const fetchEmployeeDetailsWithId = async (
 export const updateEmployeeDetails = async (req: any, res: Response) => {
   try {
     const { id } = req.body;
-    console.log(req.body);
+    let imageUrl: String;
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -324,9 +303,12 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
           }
         }
       }
+     imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = "";
     }
 
-    const imageUrl = req.body.documents[0].fileUrl;
+    
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
       id,
       { ...req.body, imageUrl: imageUrl },

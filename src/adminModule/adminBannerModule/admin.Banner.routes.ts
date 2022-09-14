@@ -4,20 +4,20 @@ import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
 export const AdminBannerRoutes: Router = express.Router();
 
 //  /api/adminBanner/fetchBanners
-AdminBannerRoutes.post("/fetchBanners", fetchBanners);
+AdminBannerRoutes.post("/fetchBanners",verifyJwtToken, fetchBanners);
 
 //  /api/adminBanner/createBanner
-AdminBannerRoutes.post("/createBanner", createBanner);
+AdminBannerRoutes.post("/createBanner",verifyJwtToken, createBanner);
 
 // /api/adminBanner/fetchBannersPath
-AdminBannerRoutes.get("/fetchBannersPath", fetchBannersPath);
+AdminBannerRoutes.get("/fetchBannersPath",verifyJwtToken, fetchBannersPath);
 
 // /api/adminBanner/updateBanners
-AdminBannerRoutes.post("/updateBanners", updateBanners);
+AdminBannerRoutes.post("/updateBanners",verifyJwtToken, updateBanners);
 
 // /api/adminBanner/fetchBannerWithId
-AdminBannerRoutes.post("/fetchBannerWithId", fetchBannerWithId);
+AdminBannerRoutes.post("/fetchBannerWithId",verifyJwtToken, fetchBannerWithId);
 
 // /api/adminBanner/setBannerStatus
-AdminBannerRoutes.post("/setBannerStatus", setBannerStatus);
+AdminBannerRoutes.post("/setBannerStatus",verifyJwtToken, setBannerStatus);
 

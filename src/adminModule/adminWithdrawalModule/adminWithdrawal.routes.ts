@@ -6,8 +6,8 @@ import { fetchWithdrawalRequest, fetchWithdrawalWithId } from "./adminWithdrawal
 export const AdminWithdrawalRoutes: Router = express.Router();
 
 // api/adminWithdrawal/fetchWithdrawalRequest
-AdminWithdrawalRoutes.get("/fetchWithdrawalRequest", fetchWithdrawalRequest);
+AdminWithdrawalRoutes.get("/fetchWithdrawalRequest",verifyJwtToken, fetchWithdrawalRequest);
 
 // /api/adminWithdrawal/fetchWithdrawalWithId
-AdminWithdrawalRoutes.post("/fetchWithdrawalWithId", fetchWithdrawalWithId);
+AdminWithdrawalRoutes.post("/fetchWithdrawalWithId",verifyJwtToken, fetchWithdrawalWithId);
 

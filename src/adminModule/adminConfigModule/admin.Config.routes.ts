@@ -4,13 +4,13 @@ import { fetchConfigInfo,updateConfigInfo, fetchCashbackInfo, updateCashbackInfo
 export const AdminConfigRoutes: Router = express.Router();
 
 // api/adminConfig/fetchConfigInfo
-AdminConfigRoutes.get("/fetchConfigInfo", fetchConfigInfo);
+AdminConfigRoutes.get("/fetchConfigInfo",verifyJwtToken, fetchConfigInfo);
 
 // /api/adminConfig/updateConfigInfo
-AdminConfigRoutes.post("/updateConfigInfo", updateConfigInfo);
+AdminConfigRoutes.post("/updateConfigInfo",verifyJwtToken, updateConfigInfo);
 
 // /api/adminConfig/fetchCashbackInfo
-AdminConfigRoutes.get("/fetchCashbackInfo", fetchCashbackInfo);
+AdminConfigRoutes.get("/fetchCashbackInfo",verifyJwtToken, fetchCashbackInfo);
 
 // /api/adminConfig/updateCashbackInfo
-AdminConfigRoutes.post("/updateCashbackInfo", updateCashbackInfo);
+AdminConfigRoutes.post("/updateCashbackInfo",verifyJwtToken, updateCashbackInfo);

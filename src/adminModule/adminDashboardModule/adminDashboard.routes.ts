@@ -4,4 +4,4 @@ import { fetchDashboardData } from "./adminDashboard.controller";
 export const AdminDashboardRoutes: Router = express.Router();
 
 // /api/adminDashboard/fetchDashboardData
-AdminDashboardRoutes.get("/fetchDashboardData", fetchDashboardData)
+AdminDashboardRoutes.get("/fetchDashboardData",verifyJwtToken, fetchDashboardData)

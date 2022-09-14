@@ -5,13 +5,13 @@ import { fetchAllServices ,AddServices,updateServices, setServiceStatus} from ".
 export const AdminOurServiceRoutes: Router = express.Router();
 
 // /api/adminOurService/fetchAllServices
-AdminOurServiceRoutes.post("/fetchAllServices",fetchAllServices);
+AdminOurServiceRoutes.post("/fetchAllServices",verifyJwtToken, fetchAllServices);
 
 // /api/adminOurService/AddServices
-AdminOurServiceRoutes.post("/AddServices",AddServices);
+AdminOurServiceRoutes.post("/AddServices",verifyJwtToken, AddServices);
 
 // /api/adminOurService/updateServices
-AdminOurServiceRoutes.post("/updateServices",updateServices);
+AdminOurServiceRoutes.post("/updateServices",verifyJwtToken, updateServices);
 
 // /api/adminOurService/setServiceStatus
-AdminOurServiceRoutes.post("/setServiceStatus",setServiceStatus);
+AdminOurServiceRoutes.post("/setServiceStatus",verifyJwtToken, setServiceStatus);

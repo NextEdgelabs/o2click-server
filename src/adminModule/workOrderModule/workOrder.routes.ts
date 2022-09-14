@@ -11,7 +11,7 @@ import {
 export const AdminWorkOrderRoutes: Router = express.Router();
 
 // /api/adminService/fetchworkOrderWithId
-AdminWorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId", fetchworkOrderWithId);
+AdminWorkOrderRoutes.get("/fetchworkOrderWithId/:workOrderId",verifyJwtToken, fetchworkOrderWithId);
 
 // // /api/adminService/fetchNewRequest
 // AdminWorkOrderRoutes.post("/fetchNewRequest",verifyJwtToken, fetchNewRequest);
@@ -35,10 +35,10 @@ AdminWorkOrderRoutes.post("/fetchWorkOrders",verifyJwtToken, fetchWorkOrders);
 AdminWorkOrderRoutes.post("/updateEmployeeDueDate",verifyJwtToken, updateEmployeeDueDate);
 
 // /api/adminService/setFinalServiceStatus
-AdminWorkOrderRoutes.post("/setFinalServiceStatus", setFinalServiceStatus);
+AdminWorkOrderRoutes.post("/setFinalServiceStatus",verifyJwtToken, setFinalServiceStatus);
 
 // /api/adminService/setCompletedResponse
-AdminWorkOrderRoutes.post("/setCompletedResponse", setCompletedResponse);
+AdminWorkOrderRoutes.post("/setCompletedResponse",verifyJwtToken, setCompletedResponse);
 
 
 

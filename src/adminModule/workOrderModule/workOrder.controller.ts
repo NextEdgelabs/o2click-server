@@ -44,6 +44,7 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
     try {
         let { status, user, accessUserRole } = req.body;
         console.log(req.body)
+        console.log(req.body)
         let workOrder;
 
         if (status == 'Overdue') {

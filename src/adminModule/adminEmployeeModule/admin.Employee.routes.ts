@@ -4,30 +4,30 @@ import { fetchAllEmployee, assignTask, fetchAssignedEmployee,fetchAllServices, a
 export const AdminEmployeeRoutes: Router = express.Router();
 
 // api/adminEmployee/fetchAllEmployee
-AdminEmployeeRoutes.post("/fetchAllEmployee", fetchAllEmployee);
+AdminEmployeeRoutes.post("/fetchAllEmployee",verifyJwtToken, fetchAllEmployee);
 
 // api/adminEmployee/assignTask
-AdminEmployeeRoutes.post("/assignTask", assignTask);
+AdminEmployeeRoutes.post("/assignTask",verifyJwtToken, assignTask);
 
 // /api/adminEmployee/fetchAllServices
-AdminEmployeeRoutes.get("/fetchAllServices",fetchAllServices);
+AdminEmployeeRoutes.get("/fetchAllServices",verifyJwtToken,fetchAllServices);
 
 //api/adminEmployee/fetchAssignedEmployee
-AdminEmployeeRoutes.post("/fetchAssignedEmployee", fetchAssignedEmployee);
+AdminEmployeeRoutes.post("/fetchAssignedEmployee",verifyJwtToken, fetchAssignedEmployee);
 
 // /api/adminEmployee/addEmployee
-AdminEmployeeRoutes.post("/addEmployee", addEmployee);
+AdminEmployeeRoutes.post("/addEmployee",verifyJwtToken, addEmployee);
 
 // /api/adminEmployee/fetchEmployeeDetailsWithId
-AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId", fetchEmployeeDetailsWithId);
+AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId",verifyJwtToken, fetchEmployeeDetailsWithId);
 
 // /api/adminEmployee/updateEmployeeDetails
-AdminEmployeeRoutes.post("/updateEmployeeDetails", updateEmployeeDetails);
+AdminEmployeeRoutes.post("/updateEmployeeDetails",verifyJwtToken, updateEmployeeDetails);
 
 // /api/adminEmployee/fetchOrderWithEmployeeId
-AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId", fetchOrderWithEmployeeId);
+AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId",verifyJwtToken, fetchOrderWithEmployeeId);
 
 // /api/adminEmployee/fetchEmployee
-AdminEmployeeRoutes.post("/fetchEmployee", fetchEmployee);
+AdminEmployeeRoutes.post("/fetchEmployee",verifyJwtToken, fetchEmployee);
 
 

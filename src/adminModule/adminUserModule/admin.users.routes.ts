@@ -5,7 +5,7 @@ import { fetchAllUsers,fetchUserEnrollService} from "./admin.users.controller";
 export const AdminUsersRoutes: Router = express.Router();
 
 // /api/adminUsers/fetchAllUsers
-AdminUsersRoutes.post("/fetchAllUsers",fetchAllUsers)
+AdminUsersRoutes.post("/fetchAllUsers",verifyJwtToken,fetchAllUsers)
 
 // /api/adminUsers/fetchUserEnrollService
-AdminUsersRoutes.post("/fetchUserEnrollService",fetchUserEnrollService);
+AdminUsersRoutes.post("/fetchUserEnrollService",verifyJwtToken,fetchUserEnrollService);

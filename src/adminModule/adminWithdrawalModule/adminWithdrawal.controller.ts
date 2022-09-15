@@ -23,7 +23,7 @@ export const fetchWithdrawalRequest = async (req: Request, res: Response) => {
     }catch(err){
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch withdrawRequests requests",
             error: err,
         })
     }
@@ -43,7 +43,7 @@ export const fetchWithdrawalWithId = async (req: Request , res: Response) =>{
         } else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new withdrawalDetails"
+                message: "Failed to fetch  withdrawalDetails"
             });
 
         }
@@ -52,7 +52,7 @@ export const fetchWithdrawalWithId = async (req: Request , res: Response) =>{
     } catch (err) {
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch withdrawalDetails requests",
             error: err,
         })
     }

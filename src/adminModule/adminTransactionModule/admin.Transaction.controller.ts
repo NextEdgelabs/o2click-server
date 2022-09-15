@@ -24,7 +24,7 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to fetch services",
+            message: "Failed to fetch transaction",
             error: error,
         });
     }

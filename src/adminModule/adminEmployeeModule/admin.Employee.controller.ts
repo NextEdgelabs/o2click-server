@@ -32,20 +32,20 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
     const employees = await EmployeeModel.find(conditions);
     if (employees) {
       return res.status(200).send({
-        message: "Services fetched successfully",
+        message: "Employee fetched successfully",
         success: true,
         result: employees,
       });
     } else {
       return res.status(200).send({
         success: false,
-        message: "Failed to fetch services",
+        message: "Failed to fetch employee",
       });
     }
   } catch (err) {
     return res.status(400).send({
       dsuccess: false,
-      message: "Failed to fetch service requests",
+      message: "Failed to fetch Employee requests",
       error: err,
     });
   }
@@ -303,12 +303,11 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
           }
         }
       }
-     imageUrl = req.body.documents[0].fileUrl;
+      imageUrl = req.body.documents[0].fileUrl;
     } else {
       imageUrl = "";
     }
 
-    
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
       id,
       { ...req.body, imageUrl: imageUrl },
@@ -359,7 +358,7 @@ export const fetchOrderWithEmployeeId = async (req: Request, res: Response) => {
   } catch (err) {
     return res.status(400).send({
       success: false,
-      message: "Failed to update service",
+      message: "Failed to fetchworkOrder details",
       error: err,
     });
   }

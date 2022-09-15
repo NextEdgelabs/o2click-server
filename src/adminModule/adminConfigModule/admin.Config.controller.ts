@@ -46,7 +46,7 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
     );
     if (updatedRezorpay && updatedTax) {
       return res.status(200).send({
-        message: "Service Updated successfully",
+        message: "Config Updated successfully",
         success: true,
         result: {
           updatedRezorpay,
@@ -56,7 +56,7 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
     } else {
       return res.status(200).send({
         success: false,
-        message: "Failed to update service",
+        message: "Failed to update Config",
       });
     }
   } catch (e) {

@@ -117,7 +117,7 @@ export const createBanner = async (req: any, res: Response) => {
     console.log(error);
     return res.status(200).send({
       success: false,
-      message: "Failed to create the service",
+      message: "Failed to create the banner",
       error: error,
     });
   }
@@ -182,7 +182,7 @@ export const updateBanners = async (req: any, res: Response) => {
     console.log(error);
     return res.status(200).send({
       success: false,
-      message: "Failed to update the service",
+      message: "Failed to update the banner",
       error: error,
     });
   }

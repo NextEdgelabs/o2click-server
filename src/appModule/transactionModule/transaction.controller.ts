@@ -252,8 +252,8 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         const { userRole, startDate, endDate } = req.body;
 
         let transactions;
-        let dailyAmount = 0;
-        let monthlyAmount = 0;
+        // let dailyAmount = 0;
+        // let monthlyAmount = 0;
 
         if (userRole == UserRole.CUSTOMER) {
             transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
@@ -265,31 +265,31 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         }
 
         // Calculate daily and monthly earnings
-        if (userRole == UserRole.EMPLOYEE) {
+        // if (userRole == UserRole.EMPLOYEE) {
 
-            let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
-            let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
-            const todaysTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (todaysTransactions) {
-                todaysTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == TransactionType.CREDIT) {
-                        dailyAmount += transaction.totalAmount;
-                    }
-                });
-            }
+        //     let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
+        //     let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
+        //     const todaysTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+        //     if (todaysTransactions) {
+        //         todaysTransactions.forEach((transaction) => {
+        //             if (transaction.transactionType == TransactionType.CREDIT) {
+        //                 dailyAmount += transaction.totalAmount;
+        //             }
+        //         });
+        //     }
 
-            const date = new Date();
-            earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
-            earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
-            const monthlyTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (monthlyTransactions) {
-                monthlyTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == TransactionType.CREDIT) {
-                        monthlyAmount += transaction.totalAmount;
-                    }
-                });
-            }
-        }
+        //     const date = new Date();
+        //     earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
+        //     earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
+        //     const monthlyTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+        //     if (monthlyTransactions) {
+        //         monthlyTransactions.forEach((transaction) => {
+        //             if (transaction.transactionType == TransactionType.CREDIT) {
+        //                 monthlyAmount += transaction.totalAmount;
+        //             }
+        //         });
+        //     }
+        // }
 
 
         if (transactions) {
@@ -297,8 +297,8 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
                 message: "Transactions fetched successfully",
                 success: true,
                 result: transactions,
-                dailyAmount: dailyAmount,
-                monthlyAmount: monthlyAmount
+                // dailyAmount: dailyAmount,
+                // monthlyAmount: monthlyAmount
             });
 
         } else {

@@ -19,7 +19,10 @@ const transaction_controller_1 = require("./../../appModule/transactionModule/tr
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId } = req.params;
-        const workOrder = yield work_order_model_1.WorkOrderModel.findOne({ _id: workOrderId }).populate('service').populate('customer').populate('employee');
+        const workOrder = yield work_order_model_1.WorkOrderModel.findOne({ _id: workOrderId })
+            .populate("service")
+            .populate("customer")
+            .populate("employee");
         if (workOrder) {
             return res.status(200).send({
                 message: "workorder fetched with id successfully",
@@ -30,14 +33,14 @@ const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, fun
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new workorder"
+                message: "Failed to fetch workorder",
             });
         }
     }
     catch (err) {
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch workorder requests",
             error: err,
         });
     }
@@ -47,23 +50,22 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
     try {
         let { status, user, accessUserRole } = req.body;
         console.log(req.body);
+        console.log(req.body);
         let workOrder;
-        if (status == 'Overdue') {
+        if (status == "Overdue") {
             let currentDate = new Date(new Date().setHours(0, 0, 0));
-            if (accessUserRole == 'Admin') {
+            if (accessUserRole == "Admin") {
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
-                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }
-                })
-                    .populate('customer');
+                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                }).populate("customer");
             }
             else {
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
                     manager: user,
-                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }
-                })
-                    .populate('customer');
+                    customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                }).populate("customer");
             }
         }
         else {
@@ -71,10 +73,10 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
             if (status == work_order_model_1.ServiceStatus.PENDING) {
                 condition.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
             }
-            if (accessUserRole != 'Admin') {
+            if (accessUserRole != "Admin") {
                 condition.manager = user;
             }
-            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate('customer');
+            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate("customer");
         }
         if (workOrder) {
             return res.status(200).send({
@@ -86,14 +88,14 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch  workorders"
+                message: "Failed to fetch  workorders",
             });
         }
     }
     catch (err) {
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch workorder requests",
             error: err,
         });
     }
@@ -102,10 +104,10 @@ exports.fetchWorkOrders = fetchWorkOrders;
 const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { status, service_Id } = req.body;
-        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, customerServiceStatus: status }, { new: true }).populate('customer');
+        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, customerServiceStatus: status }, { new: true }).populate("customer");
         if (workOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Status updated successfully",
                 success: true,
                 result: workOrder,
             });
@@ -113,7 +115,7 @@ const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services"
+                message: "Failed to update status",
             });
         }
     }
@@ -142,16 +144,16 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                     else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response.Location,
                         });
                     }
                 }
@@ -160,24 +162,30 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         let finalResponse = {
             text: text,
             documents: req.body.documents,
-            audioNotes: req.body.audioNotes
+            audioNotes: req.body.audioNotes,
         };
         const order = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
             finalResponse: finalResponse,
             customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
             employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
             completedOn: new Date(),
-        }, { new: true }).populate('customer');
+        }, { new: true }).populate("customer");
         if (order) {
             const customer = order.customer;
             yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
-                $inc: { walletBalance: order.employeeCut, totalEarnedMoney: order.employeeCut }
+                $inc: {
+                    walletBalance: order.employeeCut,
+                    totalEarnedMoney: order.employeeCut,
+                },
             }, { new: true });
-            const titleAndBody = { title: 'Your service is complete', body: 'Tap to view details' };
+            const titleAndBody = {
+                title: "Your service is complete",
+                body: "Tap to view details",
+            };
             let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
                     featureId: order._id,
                     type: notification_1.NotificationType.ORDER,
-                }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
             (0, notification_controller_1.sendPushNotification)(notificationDetails);
             (0, notification_controller_1.createNotification)(notificationDetails);
             const cashbackResponse = yield (0, transaction_controller_1.checkAndGiveCashback)(order);
@@ -188,15 +196,15 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             });
         }
         else {
-            console.log('else');
+            console.log("else");
             return res.status(200).send({
                 success: false,
-                message: "Failed to submit final response"
+                message: "Failed to submit final response",
             });
         }
     }
     catch (err) {
-        console.log('error');
+        console.log("error");
         console.log(err);
         return res.status(200).send({
             dsuccess: false,
@@ -209,7 +217,7 @@ exports.setCompletedResponse = setCompletedResponse;
 const updateEmployeeDueDate = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id, dueDate } = req.body;
-        const updatedDueDate = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate, }, { new: true });
+        const updatedDueDate = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(id, { employeeDueDate: dueDate }, { new: true });
         if (updatedDueDate) {
             return res.status(200).send({
                 message: "Due Date Updated successfully",
@@ -220,7 +228,7 @@ const updateEmployeeDueDate = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update due date"
+                message: "Failed to update due date",
             });
         }
     }

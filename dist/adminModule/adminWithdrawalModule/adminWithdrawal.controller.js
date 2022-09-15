@@ -31,7 +31,7 @@ const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, f
     catch (err) {
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch withdrawRequests requests",
             error: err,
         });
     }
@@ -51,14 +51,14 @@ const fetchWithdrawalWithId = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new withdrawalDetails"
+                message: "Failed to fetch  withdrawalDetails"
             });
         }
     }
     catch (err) {
         return res.status(200).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch withdrawalDetails requests",
             error: err,
         });
     }

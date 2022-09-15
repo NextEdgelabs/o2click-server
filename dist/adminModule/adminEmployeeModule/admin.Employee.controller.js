@@ -9,8 +9,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+exports.fetchAllServices = exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
+const service_model_1 = require("../../appModule/serviceModule/service.model");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const customer_model_1 = require("./../../appModule/customerModule/customer.model");
@@ -30,7 +31,7 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         const employees = yield employee_model_1.EmployeeModel.find(conditions);
         if (employees) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Employee fetched successfully",
                 success: true,
                 result: employees,
             });
@@ -38,14 +39,14 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services",
+                message: "Failed to fetch employee",
             });
         }
     }
     catch (err) {
         return res.status(400).send({
             dsuccess: false,
-            message: "Failed to fetch service requests",
+            message: "Failed to fetch Employee requests",
             error: err,
         });
     }
@@ -129,6 +130,7 @@ exports.fetchAssignedEmployee = fetchAssignedEmployee;
 const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         req.body.documents = [];
+        let imageUrl;
         req.body.audioNotes = [];
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -154,8 +156,11 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                     }
                 }
             }
+            imageUrl = req.body.documents[0].fileUrl;
         }
-        var imageUrl = req.body.documents[0].fileUrl;
+        else {
+            imageUrl = "";
+        }
         const employee = yield employee_model_1.EmployeeModel.findOne({
             accountNumber: req.body.accountNumber,
             phone: req.body.phone,
@@ -246,7 +251,7 @@ exports.fetchEmployeeDetailsWithId = fetchEmployeeDetailsWithId;
 const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        console.log(req.body);
+        let imageUrl;
         req.body.documents = [];
         req.body.audioNotes = [];
         if (req.files != null) {
@@ -273,8 +278,11 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
                     }
                 }
             }
+            imageUrl = req.body.documents[0].fileUrl;
         }
-        const imageUrl = req.body.documents[0].fileUrl;
+        else {
+            imageUrl = "";
+        }
         const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }), { new: true });
         if (updatedEmployee) {
             return res.status(200).send({
@@ -323,9 +331,36 @@ const fetchOrderWithEmployeeId = (req, res) => __awaiter(void 0, void 0, void 0,
     catch (err) {
         return res.status(400).send({
             success: false,
-            message: "Failed to update service",
+            message: "Failed to fetchworkOrder details",
             error: err,
         });
     }
 });
 exports.fetchOrderWithEmployeeId = fetchOrderWithEmployeeId;
+const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        var services = yield service_model_1.ServiceModel.find().sort({ createdAt: 1 });
+        if (services) {
+            return res.status(200).send({
+                message: "Services fetched successfully",
+                success: true,
+                result: services,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch services",
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to fetch services",
+            error: error,
+        });
+    }
+});
+exports.fetchAllServices = fetchAllServices;

@@ -23,15 +23,6 @@ export const createEmployeePayout = async (req: Request, res: Response) => {
 
             const url = "https://api.razorpay.com/v1/payouts";
 
-            // const headers = {
-            //     "Content-Type": "application/json",
-            //     "withCredentials": true,
-            //     "auth": {
-            //         username: "rzp_test_HAioLmhDfrbNxi",
-            //         password: "BVGmIvKKQ0esBBWcB8jMWBzG"
-            //     }
-            // };
-
             const employee: any = withdrawalRequest.employee;
 
             var credentials = btoa("rzp_test_HAioLmhDfrbNxi" + ':' + "BVGmIvKKQ0esBBWcB8jMWBzG");
@@ -75,6 +66,14 @@ export const createEmployeePayout = async (req: Request, res: Response) => {
 
             await axios.post(url, body, { headers: headers })
                 .then(function (response: any) {
+
+                    if (response.data != null) {
+                        const data = response.data;
+
+
+
+                    }
+
                     res.status(200).send({
                         success: true,
                         message: 'Payout created successfully',

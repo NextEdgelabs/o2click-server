@@ -176,8 +176,6 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
     try {
         const { userRole, startDate, endDate } = req.body;
         let transactions;
-        let dailyAmount = 0;
-        let monthlyAmount = 0;
         if (userRole == message_model_1.UserRole.CUSTOMER) {
             transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
                 .populate('service');
@@ -188,36 +186,11 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
         else {
             transactions = yield transaction_model_1.TransactionModel.find({ admin: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }
-        if (userRole == message_model_1.UserRole.EMPLOYEE) {
-            let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
-            let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
-            const todaysTransactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (todaysTransactions) {
-                todaysTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
-                        dailyAmount += transaction.totalAmount;
-                    }
-                });
-            }
-            const date = new Date();
-            earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
-            earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
-            const monthlyTransactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (monthlyTransactions) {
-                monthlyTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == transaction_model_1.TransactionType.CREDIT) {
-                        monthlyAmount += transaction.totalAmount;
-                    }
-                });
-            }
-        }
         if (transactions) {
             return res.status(200).send({
                 message: "Transactions fetched successfully",
                 success: true,
                 result: transactions,
-                dailyAmount: dailyAmount,
-                monthlyAmount: monthlyAmount
             });
         }
         else {

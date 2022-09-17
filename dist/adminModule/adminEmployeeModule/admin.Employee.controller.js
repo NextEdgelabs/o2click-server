@@ -293,6 +293,7 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             imageUrl = "";
         }
+        req.body.accessControlList = JSON.parse(req.body.accessControlList);
         const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }), { new: true });
         if (updatedEmployee) {
             return res.status(200).send({

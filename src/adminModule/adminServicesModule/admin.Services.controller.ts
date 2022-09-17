@@ -39,6 +39,7 @@ export const AddServices = async (req: any, res: Response) => {
   try {
     const { express, normal, description, name } = req.body;
     req.body.documents = [];
+    let imageUrl: String;
     req.body.audioNotes = [];
 
     if (req.files != null) {
@@ -67,10 +68,12 @@ export const AddServices = async (req: any, res: Response) => {
           }
         }
       }
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = "";
     }
     const price = { normal: parseInt(normal), express: parseInt(express) };
     console.log(req.body.documents);
-    const imageUrl = req.body.documents[0].fileUrl;
     const newService = await ServiceModel.create({
       ...req.body,
       price: price,
@@ -102,6 +105,7 @@ export const updateServices = async (req: any, res: Response) => {
   try {
     const { name, description, express, normal, id } = req.body;
     req.body.documents = [];
+    let imageUrl: String;
     req.body.audioNotes = [];
 
     if (req.files != null) {
@@ -130,12 +134,15 @@ export const updateServices = async (req: any, res: Response) => {
           }
         }
       }
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = "";
     }
+    
     const price = {
       normal: parseInt(normal),
       express: parseInt(express),
     };
-    const imageUrl = req.body.documents[0].fileUrl;
     const updatedService = await ServiceModel.findByIdAndUpdate(
       id,
       { ...req.body, price: price, imageUrl: imageUrl },

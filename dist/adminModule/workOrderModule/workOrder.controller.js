@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
+exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
@@ -241,3 +241,55 @@ const updateEmployeeDueDate = (req, res) => __awaiter(void 0, void 0, void 0, fu
     }
 });
 exports.updateEmployeeDueDate = updateEmployeeDueDate;
+const fetchSiteStats = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        var start = new Date();
+        start.setHours(0, 0, 0, 0);
+        var end = new Date();
+        end.setHours(23, 59, 59, 999);
+        let assigned = yield work_order_model_1.WorkOrderModel.find({
+            employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED,
+            updatedAt: { $gte: start, $lt: end },
+        })
+            .populate("customer")
+            .countDocuments();
+        let completed = yield work_order_model_1.WorkOrderModel.find({
+            completedOn: { $gte: start, $lt: end },
+        })
+            .populate("customer")
+            .countDocuments();
+        let inprogress = yield work_order_model_1.WorkOrderModel.find({
+            employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS,
+            updatedAt: { $gte: start, $lt: end },
+        }).countDocuments();
+        let overdue = yield work_order_model_1.WorkOrderModel.find({
+            customerDueDate: { $gt: new Date() },
+        }).countDocuments();
+        if (assigned || completed || inprogress || overdue) {
+            return res.status(200).send({
+                message: " workorders fetched successfully",
+                success: true,
+                result: {
+                    assigned: assigned,
+                    completed: completed,
+                    inprogress: inprogress,
+                    overdue: overdue
+                },
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch  workorders",
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to fetch site stats",
+            error: err,
+        });
+    }
+});
+exports.fetchSiteStats = fetchSiteStats;

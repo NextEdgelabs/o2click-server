@@ -13,7 +13,10 @@ exports.fetchTransactionDetailsWithId = exports.fetchAllTransaction = void 0;
 const transaction_model_1 = require("../../appModule/transactionModule/transaction.model");
 const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const services = yield transaction_model_1.TransactionModel.find().populate('customer').populate('service').populate('employee');
+        const services = yield transaction_model_1.TransactionModel.find()
+            .populate("customer")
+            .populate("service")
+            .populate("employee");
         if (services) {
             return res.status(200).send({
                 message: "Transaction fetched successfully",
@@ -24,7 +27,7 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch transaction"
+                message: "Failed to fetch transaction",
             });
         }
     }
@@ -41,7 +44,10 @@ exports.fetchAllTransaction = fetchAllTransaction;
 const fetchTransactionDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { transactionID } = req.params;
-        const transaction = yield transaction_model_1.TransactionModel.findOne({ _id: transactionID }).populate('service').populate('customer').populate('employee');
+        const transaction = yield transaction_model_1.TransactionModel.findOne({ _id: transactionID })
+            .populate("service")
+            .populate("customer")
+            .populate("employee");
         if (transaction) {
             return res.status(200).send({
                 message: "Transcation details fetched with id successfully",
@@ -52,7 +58,7 @@ const fetchTransactionDetailsWithId = (req, res) => __awaiter(void 0, void 0, vo
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new transaction"
+                message: "Failed to fetch new transaction",
             });
         }
     }

@@ -20,11 +20,21 @@ const notification_controller_1 = require("./../../appModule/notificationModule/
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { managers, admins } = req.body;
+        const { managers, admins, value } = req.body;
         let conditions = { $or: [{ employeeType: employee_model_1.EmployeeType.EMPLOYEE }] };
         if (managers) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.MANAGER });
         }
+        if (value == "zero") {
+            conditions['assignedCount'] = 0;
+        }
+        if (value == "lessThen3") {
+            conditions['assignedCount'] = { $lt: 3 };
+        }
+        if (value == "greaterThenThree") {
+            conditions['assignedCount'] = { $gte: 3 };
+        }
+        console.log(conditions);
         if (admins) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
         }

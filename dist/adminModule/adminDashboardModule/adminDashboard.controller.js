@@ -52,7 +52,7 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
             order ||
             todaysOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Dashboard details fetched successfully",
                 success: true,
                 result: {
                     workorders: workOrders,
@@ -68,7 +68,7 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services",
+                message: "Failed to fetch dashboard details",
             });
         }
     }

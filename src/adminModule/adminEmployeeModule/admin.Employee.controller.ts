@@ -18,13 +18,24 @@ import { String } from "aws-sdk/clients/cloudhsm";
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
   try {
-    const { managers, admins } = req.body;
+    const { managers, admins, value } = req.body;
 
     let conditions: any = { $or: [{ employeeType: EmployeeType.EMPLOYEE }] };
 
     if (managers) {
       conditions.$or.push({ employeeType: EmployeeType.MANAGER });
     }
+    if (value == "zero") {
+      conditions['assignedCount'] = 0;
+    }
+    if (value == "lessThen3") {
+      conditions['assignedCount'] = {$lt : 3};
+    }
+    if (value == "greaterThenThree") {
+      conditions['assignedCount'] = {$gte : 3};
+    }
+    console.log(conditions)
+
     if (admins) {
       conditions.$or.push({ employeeType: EmployeeType.ADMIN });
     }

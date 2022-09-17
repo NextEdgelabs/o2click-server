@@ -274,3 +274,57 @@ export const updateEmployeeDueDate = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const fetchSiteStats = async (req: Request, res: Response) => {
+  try {
+    var start = new Date();
+    start.setHours(0, 0, 0, 0);
+
+    var end = new Date();
+    end.setHours(23, 59, 59, 999);
+
+    let assigned = await WorkOrderModel.find({
+      employeeServiceStatus: ServiceStatus.ASSIGNED,
+      updatedAt: { $gte: start, $lt: end },
+    })
+      .populate("customer")
+      .countDocuments();
+    let completed = await WorkOrderModel.find({
+      completedOn: { $gte: start, $lt: end },
+    })
+      .populate("customer")
+      .countDocuments();
+
+    let inprogress = await WorkOrderModel.find({
+      employeeServiceStatus: ServiceStatus.INPROGRESS,
+      updatedAt: { $gte: start, $lt: end },
+    }).countDocuments();
+    let overdue = await WorkOrderModel.find({
+        customerDueDate : {$gt : new Date()},
+      }).countDocuments();
+
+    if (assigned || completed || inprogress || overdue ) {
+      return res.status(200).send({
+        message: " workorders fetched successfully",
+        success: true,
+        result: {
+          assigned: assigned,
+          completed: completed,
+          inprogress: inprogress,
+          overdue: overdue
+        },
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to fetch  workorders",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      message: "Failed to fetch site stats",
+      error: err,
+    });
+  }
+};

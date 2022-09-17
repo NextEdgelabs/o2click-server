@@ -74,7 +74,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       todaysOrder
     ) {
       return res.status(200).send({
-        message: "Services fetched successfully",
+        message: "Dashboard details fetched successfully",
         success: true,
         result: {
           workorders: workOrders,
@@ -89,7 +89,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
     } else {
       return res.status(200).send({
         success: false,
-        message: "Failed to fetch services",
+        message: "Failed to fetch dashboard details",
       });
     }
   } catch (e) {

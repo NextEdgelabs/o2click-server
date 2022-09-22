@@ -3,7 +3,64 @@ import { TransactionModel } from "../../appModule/transactionModule/transaction.
 
 export const fetchAllTransaction = async (req: Request, res: Response) => {
   try {
-    const services = await TransactionModel.find()
+    const {
+      service_id,
+      TransactionStatus,
+      amountStatus,
+      fromOrTo,
+      today,
+      date,
+      amountRange,
+    } = req.body;
+    var start = new Date();
+    start.setHours(0, 0, 0, 0);
+
+    var end = new Date();
+    end.setHours(23, 59, 59, 999);
+    let conditions: any = {};
+
+    if (service_id) {
+      conditions["service"] = service_id;
+    }
+    if (TransactionStatus) {
+      conditions["transactionStatus"] = TransactionStatus;
+    }
+    if (amountStatus) {
+      conditions["transactionType"] = amountStatus;
+    }
+    if (fromOrTo == "User") {
+      conditions["customer"] = { $exists: 1 };
+    }
+    if (fromOrTo == "Employee") {
+      conditions["employee"] = { $exists: 1 };
+    }
+    if (today) {
+      conditions["createdAt"] = { $gte: start, $lt: end };
+    }
+    if (date) {
+      var start = new Date(date);
+      start.setHours(0, 0, 0, 0);
+
+      var end = new Date(date);
+      end.setHours(23, 59, 59, 999);
+      console.log(date);
+      conditions["createdAt"] = { $gte: start, $lt: end };
+    }
+    if (amountRange == "moreThan1200") {
+      conditions["totalAmount"] = { $gt: 1200 };
+    }
+    if (amountRange == "1000-1200") {
+      conditions["totalAmount"] = { $gt: 1000, $lte: 1200 };
+    }
+    if (amountRange == "400-1000") {
+      conditions["totalAmount"] = { $gt: 400, $lte: 1000 };
+    }
+    if (amountRange == "lessThan400") {
+      conditions["totalAmount"] = { $lt: 400 };
+    }
+
+    console.log(conditions);
+    const services = await TransactionModel.find(conditions)
       .populate("customer")
       .populate("service")
       .populate("employee");
@@ -21,7 +78,7 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
+    console.log(error); 
     return res.status(200).send({
       success: false,
       message: "Failed to fetch transaction",

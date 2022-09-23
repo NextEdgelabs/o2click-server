@@ -6,7 +6,7 @@ import { createEmployeePayout } from "./razorpayx.controller";
 export const AdminTransactionRoutes: Router = express.Router();
 
 //  /api/adminTransaction/fetchAllTransaction
-AdminTransactionRoutes.get("/fetchAllTransaction", verifyJwtToken, fetchAllTransaction);
+AdminTransactionRoutes.post("/fetchAllTransaction", verifyJwtToken, fetchAllTransaction);
 
 // /api/adminTransaction/fetchTransactionDetailsWithId
 AdminTransactionRoutes.get("/fetchTransactionDetailsWithId/:transactionID", verifyJwtToken, fetchTransactionDetailsWithId);

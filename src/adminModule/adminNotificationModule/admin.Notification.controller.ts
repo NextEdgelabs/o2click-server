@@ -1,21 +1,25 @@
 import { NotificationModel } from "../../appModule/notificationModule/notification";
 import { Response, Request } from "express";
+import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import { TransactionModel } from "../../appModule/transactionModule/transaction.model";
+import { MessageModel } from "../../appModule/chatModule/message.model";
+import { ChatRoomModel } from "../../appModule/chatModule/chatroom.model";
 
 export const fetchNotification = async (
   req: Request,
   res: Response
 ) => {
   try {
-    const { employee, user } = req.body;
+    const { type } = req.body;
 
     let conditions: any = {};
 
-    if (employee) {
-        conditions["employee"] = { $exists: 1 };
+    if (type == 'employee') {
+        conditions["manager"] = { $exists: 1 };
     }
-    // if (user) {
-    //     conditions["customer"] = { $exists: 1 };
-    // }
+    if (type == 'user') {
+        conditions["customer"] = { $exists: 1 };
+    }
     console.log(conditions)
     const notification = await NotificationModel.find(conditions);
     if (notification) {
@@ -38,3 +42,37 @@ export const fetchNotification = async (
     });
   }
 };
+
+export const redirectToNotification = async (
+    req: Request,
+    res: Response
+  ) => {
+    try {
+      const { id } = req.body;
+  
+      const order = await WorkOrderModel.find({_id: id});
+      const transaction = await TransactionModel.find({_id: id});
+      const message = await ChatRoomModel.find({_id: id})
+      console.log(order, transaction)
+      if (order || transaction|| message) {
+        return res.status(200).send({
+          message: "redirected successfully",
+          success: true,
+          result: {
+            order,transaction,message
+          }
+        });
+      } else {
+        return res.status(200).send({
+          success: false,
+          message: "Failed to redirected",
+        });
+      }
+    } catch (err) {
+      return res.status(400).send({
+        dsuccess: false,
+        message: "Failed to fetch notification requests",
+        error: err,
+      });
+    }
+  };

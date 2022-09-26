@@ -10,15 +10,11 @@ export const fetchNotification = async (
   res: Response
 ) => {
   try {
-    const { type } = req.body;
-
-    let conditions: any = {};
-
-    if (type == 'employee') {
-        conditions["manager"] = { $exists: 1 };
-    }
-    if (type == 'user') {
-        conditions["customer"] = { $exists: 1 };
+    const { user, accessUserRole } = req.body;
+    console.log(req.body)
+    let conditions: any = {};  
+    if(accessUserRole == 'Manager') {
+      conditions['manager']= user;
     }
     console.log(conditions)
     const notification = await NotificationModel.find(conditions);

@@ -21,6 +21,7 @@ import { AdminBannerRoutes } from "./adminModule/adminBannerModule/admin.Banner.
 import { BannerRoutes } from "./appModule/bannerModule/banner.routes";
 import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/adminWithdrawal.routes";
 import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
+import { AdminNotificationRoutes } from "./adminModule/adminNotificationModule/admin.Notification.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -55,6 +56,8 @@ app.use("/adminWithdrawal", AdminWithdrawalRoutes);
 // /api/adminDashboard
 app.use("/adminDashboard", AdminDashboardRoutes);
 
+//api/adminNotification
+app.use("/adminNotification", AdminNotificationRoutes);
 
 // *********************************** App Module Routes ***********************************
 

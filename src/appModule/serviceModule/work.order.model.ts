@@ -43,7 +43,8 @@ export class WorkOrder {
     @prop()
     documents: [{
         name: String,
-        fileUrl: String
+        fileUrl: String,
+        date: Date,
     }];
 
     @prop()

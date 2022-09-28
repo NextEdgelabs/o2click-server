@@ -68,14 +68,16 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
                     if (extension == 'mp3') {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response!.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response!.Location,
+                            date: new Date(),
                         });
 
                     } else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response!.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response!.Location,
+                            date: new Date(),
                         });
                     }
                 }

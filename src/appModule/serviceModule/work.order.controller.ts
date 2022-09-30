@@ -10,6 +10,7 @@ import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { UserRole } from "../chatModule/message.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 import { CustomerModel } from "../customerModule/customer.model";
+import axios from "axios";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -318,32 +319,109 @@ export const updateWorkOrderTransactionStatus = async (req: Request, res: Respon
     }
 }
 
-export const updateWorkOrderStatus = async (req: Request, res: Response) => {
-    try {
 
+async function autoRefund(amount: any, paymentId: any) {
+    return new Promise(async (res, rej) => {
+        let URL = `https://${process.env.RAZOR_PAY_KEY_ID}:${process.env.RAZOR_PAY_KEY_SECRET}@api.razorpay.com/v1/payments/${paymentId}/refund`;
+
+        axios({
+            method: "post",
+            url: URL,
+            data: {
+                amount: amount * 100,
+                speed: "normal",
+            },
+        })
+            .then(function (response: any) {
+                res(true);
+            })
+            .catch(function (error: any) {
+                res(false);
+            });
+    });
+}
+
+
+export const updateWorkOrderStatus = async (req: Request, res: Response) => {
+
+    try {
         const { workOrderId, status, roleToUpdate } = req.body;
+
 
         let updatedServiceRequest;
 
         if (status == ServiceStatus.CANCELLED) {
-            const existingServiceRequest = await WorkOrderModel.findById(workOrderId).populate('service');
-            if (existingServiceRequest) {
-                let dateAfter24Hrs: Date = new Date(existingServiceRequest.createdAt.getTime() + (24 * 60 * 60 * 1000));
 
-                let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
+            const cancelledDate = new Date();
+            let toUpdateData: any = {
+                customerServiceStatus: status,
+                employeeServiceStatus: status,
+                cancelledOn: cancelledDate,
+            };
 
-                if (diff > 0) {
-                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
-                        .populate('service');
+            const existingServiceRequest = await WorkOrderModel.findById(workOrderId)
+                .populate('transactionId')
+                .populate('service');
 
-                } else {
-                    return res.status(200).send({
-                        success: false,
-                        message: "Cannot cancel service after 24 hours",
-                        result: existingServiceRequest
-                    });
+            if (!existingServiceRequest) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service status"
+                });
+            }
+
+            const chargesConfig = await AppConfigModel.findOne({ type: 'CancellationCharges' });
+
+            if (!chargesConfig) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service status"
+                });
+            }
+
+            // new cancellation code
+
+            let charges = existingServiceRequest.isUrgent ?
+                chargesConfig.value['expressCancellationCharges']
+                : chargesConfig.value['normalCancellationCharges'];
+
+            const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+            let applicableCharge;
+
+            for (let i = 0; i < charges.length; i++) {
+                const ch: any = charges.filter((c: any) => c['position'] === (i + 1))[0];
+                const isNextChargeNA: any = (charges.filter((c: any) => c['position'] === (i + 2))).length == 0;
+
+                if (timeDiffInHours <= ch['endHour'] || isNextChargeNA) {
+                    applicableCharge = charges[i];
                 }
             }
+
+            if (applicableCharge['refundPercent'] > 0) {
+                const refundData: any = {};
+                refundData['refundCash'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.cashAmount;
+                refundData['refundWallet'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.walletAmount;
+                refundData['refundPercent'] = applicableCharge['refundPercent'];
+
+                if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
+                    await UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                        $inc: { walletBalance: refundData['refundWallet'] }
+                    });
+                    toUpdateData.refundedOn = new Date();
+                    toUpdateData.transactionStatus = TransactionStatus.REFUNDED;
+
+                } else if (refundData['refundCash'] > 0) {
+                    const transaction: any = existingServiceRequest.transactionId;
+                    await autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                }
+
+                toUpdateData.refundData = refundData;
+            }
+            // new cancellation code
+
+            updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
+                .populate('service');
+
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)

@@ -123,6 +123,9 @@ export class WorkOrder {
     refundedOn: Date;
 
     @prop()
+    refundData: Object;
+
+    @prop()
     feedback: {
         "rating": number,
         "feedback": String

@@ -144,7 +144,7 @@ export const updateTransactionStatus = async (
                 if (workOrder) {
 
                     const refundTransaction = await initializeTransaction({
-                        customer: workOrder.user,
+                        customer: workOrder.customer,
                         workOrder: workOrder._id,
                         // razorPayId: rzp_order_id,
                         service: workOrder.service,
@@ -313,7 +313,13 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         // let monthlyAmount = 0;
 
         if (userRole == UserRole.CUSTOMER) {
-            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
+            transactions = await TransactionModel.find({
+                customer: req.body.user,
+                $or: [
+                    { transactionStatus: TransactionStatus.SUCCESS },
+                    { transactionStatus: TransactionStatus.REFUNDED },
+                ]
+            }).sort({ createdAt: -1 })
                 .populate('service');
         } else if (userRole == UserRole.EMPLOYEE) {
             transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });

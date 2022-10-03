@@ -114,7 +114,7 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                 });
                 if (workOrder) {
                     const refundTransaction = yield initializeTransaction({
-                        customer: workOrder.user,
+                        customer: workOrder.customer,
                         workOrder: workOrder._id,
                         service: workOrder.service,
                         transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
@@ -221,7 +221,13 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
         const { userRole, startDate, endDate } = req.body;
         let transactions;
         if (userRole == message_model_1.UserRole.CUSTOMER) {
-            transactions = yield transaction_model_1.TransactionModel.find({ customer: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
+            transactions = yield transaction_model_1.TransactionModel.find({
+                customer: req.body.user,
+                $or: [
+                    { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS },
+                    { transactionStatus: transaction_model_1.TransactionStatus.REFUNDED },
+                ]
+            }).sort({ createdAt: -1 })
                 .populate('service');
         }
         else if (userRole == message_model_1.UserRole.EMPLOYEE) {

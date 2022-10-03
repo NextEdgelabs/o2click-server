@@ -211,7 +211,12 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
         }
         else {
         }
-        workOrders = yield work_order_model_1.WorkOrderModel.find(Object.assign({ customer: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS }, serviceStatusFilter)).sort({ createdAt: -1 }).populate('service');
+        workOrders = yield work_order_model_1.WorkOrderModel.find(Object.assign(Object.assign({ customer: req.body.user }, serviceStatusFilter), { $or: [
+                { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS },
+                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDINITIATED },
+                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING },
+                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED },
+            ] })).sort({ createdAt: -1 }).populate('service');
         if (workOrders) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
@@ -357,19 +362,34 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 refundData['refundCash'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.cashAmount;
                 refundData['refundWallet'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.walletAmount;
                 refundData['refundPercent'] = applicableCharge['refundPercent'];
+                toUpdateData.refundData = refundData;
                 if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
-                    yield User_1.UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                    const updatedWalletUser = yield User_1.UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
                         $inc: { walletBalance: refundData['refundWallet'] }
                     });
-                    toUpdateData.refundedOn = new Date();
-                    toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDCOMPLETED;
+                    if (updatedWalletUser) {
+                        yield (0, transaction_controller_1.initializeTransaction)({
+                            customer: existingServiceRequest.customer,
+                            workOrder: existingServiceRequest._id,
+                            service: existingServiceRequest.service,
+                            transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                            transactionType: transaction_model_1.TransactionType.CREDIT,
+                            transactionMedium: transaction_model_1.TransactionMedium.WALLET,
+                            transactionFor: transaction_model_1.TransactionFor.REFUND,
+                            cashAmount: refundData['refundCash'],
+                            walletAmount: refundData['refundWallet'],
+                            totalAmount: refundData['refundCash'] + refundData['refundWallet'],
+                            paidSuccesOn: new Date(),
+                        });
+                        toUpdateData.refundedOn = new Date();
+                        toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDCOMPLETED;
+                    }
                 }
                 else if (refundData['refundCash'] > 0) {
                     const transaction = existingServiceRequest.transactionId;
                     autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
                     toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDINITIATED;
                 }
-                toUpdateData.refundData = refundData;
             }
             updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
                 .populate('service');

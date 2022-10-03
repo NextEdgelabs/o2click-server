@@ -86,6 +86,9 @@ export class Transaction {
     rzpPaymentId: string;
 
     @prop()
+    rzpRefundId: string;
+
+    @prop()
     paidSuccesOn: Date;
 
     // @prop()

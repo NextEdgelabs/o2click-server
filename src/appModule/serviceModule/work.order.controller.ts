@@ -3,7 +3,7 @@ import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
-import { TransactionFor, TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
+import { TransactionFor, TransactionMedium, TransactionModel, TransactionType, TransactionStatus as TTS } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
@@ -231,7 +231,16 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
 
         }
 
-        workOrders = await WorkOrderModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, ...serviceStatusFilter }).sort({ createdAt: -1 }).populate('service');
+        workOrders = await WorkOrderModel.find({
+            customer: req.body.user,
+            ...serviceStatusFilter,
+            $or: [
+                { transactionStatus: TransactionStatus.SUCCESS },
+                { transactionStatus: TransactionStatus.REFUNDINITIATED },
+                { transactionStatus: TransactionStatus.REFUNDPROCESSING },
+                { transactionStatus: TransactionStatus.REFUNDCOMPLETED },
+            ]
+        }).sort({ createdAt: -1 }).populate('service');
 
         if (workOrders) {
             return res.status(200).send({
@@ -403,22 +412,39 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                 refundData['refundWallet'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.walletAmount;
                 refundData['refundPercent'] = applicableCharge['refundPercent'];
 
+                toUpdateData.refundData = refundData;
+
                 if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
-                    await UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
+
+                    const updatedWalletUser = await UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
                         $inc: { walletBalance: refundData['refundWallet'] }
                     });
-                    toUpdateData.refundedOn = new Date();
-                    toUpdateData.transactionStatus = TransactionStatus.REFUNDCOMPLETED;
+
+                    if (updatedWalletUser) {
+                        await initializeTransaction({
+                            customer: existingServiceRequest.customer,
+                            workOrder: existingServiceRequest._id,
+                            service: existingServiceRequest.service,
+                            transactionStatus: TransactionStatus.SUCCESS,
+                            transactionType: TransactionType.CREDIT,
+                            transactionMedium: TransactionMedium.WALLET,
+                            transactionFor: TransactionFor.REFUND,
+                            cashAmount: refundData['refundCash'],
+                            walletAmount: refundData['refundWallet'],
+                            totalAmount: refundData['refundCash'] + refundData['refundWallet'],
+                            paidSuccesOn: new Date(),
+                        });
+
+                        toUpdateData.refundedOn = new Date();
+                        toUpdateData.transactionStatus = TransactionStatus.REFUNDCOMPLETED;
+                    }
+
 
                 } else if (refundData['refundCash'] > 0) {
                     const transaction: any = existingServiceRequest.transactionId;
                     autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
                     toUpdateData.transactionStatus = TransactionStatus.REFUNDINITIATED;
-
-                    // if(refundData['refundWallet']> 0) {}
                 }
-
-                toUpdateData.refundData = refundData;
             }
             // new cancellation code
 
@@ -445,7 +471,6 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             }
 
         }
-
 
 
         if (updatedServiceRequest) {

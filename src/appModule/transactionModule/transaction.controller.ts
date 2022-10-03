@@ -120,11 +120,13 @@ export const updateTransactionStatus = async (
             );
 
         } else if (req.body.event.includes("refund")) {
+            console.log('REFUND WEBHOOK');
 
             const rzp_refund_id = req.body.payload.refund.entity.id;
             const rzp_order_id = req.body.payload.payment.entity.order_id;
 
             if (req.body.event == "refund.created") {
+                console.log('REFUND CREATED');
 
                 const workOrder = await WorkOrderModel.findOneAndUpdate(
                     { rzpOrderId: rzp_order_id },
@@ -132,6 +134,7 @@ export const updateTransactionStatus = async (
                 );
 
             } else if (req.body.event == "refund.processed") {
+                console.log('REFUND PROCESSED');
 
                 const workOrder: any = await WorkOrderModel.findOneAndUpdate(
                     { rzpOrderId: rzp_order_id },

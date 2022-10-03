@@ -13,6 +13,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.checkAndGiveCashback = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
+const User_1 = require("../user/User");
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
 const work_order_model_1 = require("./../serviceModule/work.order.model");
@@ -25,21 +26,24 @@ const notification_1 = require("../notificationModule/notification");
 const notification_controller_1 = require("../notificationModule/notification.controller");
 function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
+        const data = {
+            customer: transactionData.customer,
+            employee: transactionData.employee,
+            service: transactionData.service,
+            workOrder: transactionData.workOrder,
+            rzpOrderId: transactionData.razorPayId,
+            transactionStatus: transactionData.transactionStatus,
+            transactionType: transactionData.transactionType,
+            transactionFor: transactionData.transactionFor,
+            transactionMedium: transactionData.transactionMedium,
+            totalAmount: transactionData.totalAmount,
+            cashAmount: transactionData.cashAmount,
+            walletAmount: transactionData.walletAmount,
+            rzpRefundId: transactionData.rzpRefundId,
+            paidSuccesOn: transactionData.paidSuccesOn,
+        };
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
-            let trans = yield transaction_model_1.TransactionModel.create({
-                customer: transactionData.customer,
-                employee: transactionData.employee,
-                service: transactionData.service,
-                workOrder: transactionData.workOrder,
-                rzpOrderId: transactionData.razorPayId,
-                transactionStatus: transactionData.transactionStatus,
-                transactionType: transactionData.transactionType,
-                transactionFor: transactionData.transactionFor,
-                transactionMedium: transactionData.transactionMedium,
-                totalAmount: transactionData.totalAmount,
-                cashAmount: transactionData.cashAmount,
-                walletAmount: transactionData.walletAmount,
-            });
+            let trans = yield transaction_model_1.TransactionModel.create(data);
             if (!trans) {
                 rej(null);
             }
@@ -62,39 +66,79 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         if (!razorpay_1.default.validateWebhookSignature(reqBody, signature, secret)) {
             return res.status(200).json("Not a valid razorpay request");
         }
-        const entity = req.body.payload.payment.entity;
-        if (entity == undefined || entity == null) {
-            return res.status(200).json("Invalid Response. NO Entity received");
+        if (req.body.event.includes("payment") || req.body.event.includes("order")) {
+            const entity = req.body.payload.payment.entity;
+            if (entity == undefined || entity == null) {
+                return res.status(200).json("Invalid Response. NO Entity received");
+            }
+            const transactionResponse = yield transaction_model_1.TransactionModel.findOne({
+                rzpPaymentId: entity.id,
+            });
+            if (transactionResponse) {
+                console.log("duplicate request");
+                return res.status(200).json("duplicate request");
+            }
+            if (entity.status != "authorized") {
+                console.log("error response");
+                return res.status(200).json("Bad request");
+            }
+            const transaction = yield transaction_model_1.TransactionModel.findOne({
+                rzpOrderId: entity.order_id,
+            });
+            if (!transaction) {
+                console.log("transaction not found");
+                return res.status(200).json("transaction not found");
+            }
+            if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
+                const customer = yield customer_model_1.CustomerModel.findByIdAndUpdate(transaction.customer, {
+                    $inc: { walletBalance: -transaction.walletAmount }
+                }, { new: true });
+            }
+            transaction.rzpPaymentId = entity.id;
+            transaction.transactionStatus = transaction_model_1.TransactionStatus.SUCCESS;
+            transaction.paidSuccesOn = new Date();
+            transaction.save();
+            console.log("transaction: " + transaction);
+            const order = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
         }
-        const transactionResponse = yield transaction_model_1.TransactionModel.findOne({
-            rzpPaymentId: entity.id,
-        });
-        if (transactionResponse) {
-            console.log("duplicate request");
-            return res.status(200).json("duplicate request");
+        else if (req.body.event.includes("refund")) {
+            const rzp_refund_id = req.body.payload.refund.entity.id;
+            const rzp_order_id = req.body.payload.payment.entity.order_id;
+            if (req.body.event == "refund.created") {
+                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: rzp_order_id }, { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING });
+            }
+            else if (req.body.event == "refund.processed") {
+                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: rzp_order_id }, {
+                    transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED,
+                    refundedOn: new Date(),
+                });
+                if (workOrder) {
+                    const refundTransaction = yield initializeTransaction({
+                        customer: workOrder.user,
+                        workOrder: workOrder._id,
+                        service: workOrder.service,
+                        transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+                        transactionType: transaction_model_1.TransactionType.CREDIT,
+                        transactionMedium: (workOrder.refundData['refundWallet'] > 0)
+                            ? transaction_model_1.TransactionMedium.HYBRID
+                            : transaction_model_1.TransactionMedium.CASH,
+                        transactionFor: transaction_model_1.TransactionFor.REFUND,
+                        cashAmount: workOrder.refundData['refundCash'],
+                        walletAmount: workOrder.refundData['refundWallet'],
+                        totalAmount: workOrder.refundData['refundCash'] + workOrder.refundData['refundWallet'],
+                        rzpRefundId: rzp_refund_id,
+                        paidSuccesOn: new Date(),
+                    });
+                    if (refundTransaction) {
+                        if (workOrder.refundData['refundWallet'] > 0) {
+                            yield User_1.UserModel.findByIdAndUpdate(workOrder.customer, {
+                                $inc: { walletBalance: workOrder.refundData['refundWallet'] }
+                            });
+                        }
+                    }
+                }
+            }
         }
-        if (entity.status != "authorized") {
-            console.log("error response");
-            return res.status(200).json("Bad request");
-        }
-        const transaction = yield transaction_model_1.TransactionModel.findOne({
-            rzpOrderId: entity.order_id,
-        });
-        if (!transaction) {
-            console.log("transaction not found");
-            return res.status(200).json("transaction not found");
-        }
-        if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
-            const customer = yield customer_model_1.CustomerModel.findByIdAndUpdate(transaction.customer, {
-                $inc: { walletBalance: -transaction.walletAmount }
-            }, { new: true });
-        }
-        transaction.rzpPaymentId = entity.id;
-        transaction.transactionStatus = transaction_model_1.TransactionStatus.SUCCESS;
-        transaction.paidSuccesOn = new Date();
-        transaction.save();
-        console.log("transaction: " + transaction);
-        const order = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
         console.log("updateTransactionStatus END");
         return res.status(200).json("payment saved");
     }

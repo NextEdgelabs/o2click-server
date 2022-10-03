@@ -30,6 +30,7 @@ export enum TransactionFor {
     CASHBACK = "Cashback",
     WORKORDER = "Work Order",
     REDEEM = "Redeem",
+    REFUND = "Refund",
 }
 
 export class Transaction {

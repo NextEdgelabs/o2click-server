@@ -19,7 +19,9 @@ export enum TransactionStatus {
     SUCCESS = "Success",
     PENDING = "Pending",
     FAILED = "Failed",
-    REFUNDED = "Refunded",
+    REFUNDINITIATED = "Refund Initiated",
+    REFUNDPROCESSING = "Refund Processing",
+    REFUNDCOMPLETED = "Refund Completed",
 }
 
 export enum TransactionMedium {

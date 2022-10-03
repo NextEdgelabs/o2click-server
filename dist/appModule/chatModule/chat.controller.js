@@ -15,11 +15,14 @@ const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 const notification_1 = require("../notificationModule/notification");
 const notification_controller_1 = require("../notificationModule/notification.controller");
+const work_order_model_1 = require("../serviceModule/work.order.model");
 const chatroom_model_1 = require("./chatroom.model");
 const message_model_1 = require("./message.model");
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { sentBy, } = req.body;
+        const documents = [];
+        const audios = [];
         req.body.content = JSON.parse(req.body.content);
         if (req.body.isApproved)
             req.body.isApproved = JSON.parse(req.body.isApproved);
@@ -42,12 +45,31 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                         S3Response = data;
                     }));
                     req.body.content[key] = S3Response.Location;
+                    if (!req.body.accessUserRole) {
+                        if (req.body.content.type == 'Audio') {
+                            audios.push({
+                                name: fileName,
+                                fileUrl: req.body.content[key],
+                                date: new Date(),
+                            });
+                        }
+                        else {
+                            documents.push({
+                                name: fileName,
+                                fileUrl: req.body.content[key],
+                                date: new Date(),
+                            });
+                        }
+                    }
                 }
             }
         }
         req.body.isDelivered = true;
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
+            if (documents.length > 0 || audios.length > 0) {
+                yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ chatRoomId: req.body.chatRoom }, { $push: { documents: documents, audioNotes: audios } });
+            }
             const msg = yield message_model_1.MessageModel.findById(newMessage._id);
             let sender;
             let receiverName = '';

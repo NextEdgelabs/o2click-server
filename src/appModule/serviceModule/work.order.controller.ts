@@ -360,7 +360,7 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             };
 
             const existingServiceRequest = await WorkOrderModel.findById(workOrderId)
-                .populate('transactionId')
+                .populate({ path: 'transactionId', model: TransactionModel })
                 .populate('service');
 
             if (!existingServiceRequest) {
@@ -390,9 +390,9 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
             for (let i = 0; i < charges.length; i++) {
                 const ch: any = charges.filter((c: any) => c['position'] === (i + 1))[0];
-                const isNextChargeNA: any = (charges.filter((c: any) => c['position'] === (i + 2))).length == 0;
+                const nextChargeNotAvailable: any = (charges.filter((c: any) => c['position'] === (i + 2))).length == 0;
 
-                if (timeDiffInHours <= ch['endHour'] || isNextChargeNA) {
+                if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
                     applicableCharge = charges[i];
                 }
             }
@@ -408,11 +408,14 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                         $inc: { walletBalance: refundData['refundWallet'] }
                     });
                     toUpdateData.refundedOn = new Date();
-                    toUpdateData.transactionStatus = TransactionStatus.REFUNDED;
+                    toUpdateData.transactionStatus = TransactionStatus.REFUNDCOMPLETED;
 
                 } else if (refundData['refundCash'] > 0) {
                     const transaction: any = existingServiceRequest.transactionId;
-                    await autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    toUpdateData.transactionStatus = TransactionStatus.REFUNDINITIATED;
+
+                    // if(refundData['refundWallet']> 0) {}
                 }
 
                 toUpdateData.refundData = refundData;
@@ -427,8 +430,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             if (roleToUpdate == UserRole.EMPLOYEE)
                 updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
-        }
-        else {
+
+        } else {
             if (roleToUpdate == UserRole.EMPLOYEE) {
                 if (status == ServiceStatus.STUCK) {
                     updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })

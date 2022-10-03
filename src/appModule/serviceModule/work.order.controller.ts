@@ -156,7 +156,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
                     workOrder: newWorkOrder._id,
                     razorPayId: req.body.rzpOrderId,
                     service: newWorkOrder.service,
-                    transactionStatus: cashAmount > 0 ? TransactionStatus.PENDING : TransactionStatus.SUCCESS,
+                    transactionStatus: cashAmount > 0 ? TTS.PENDING : TTS.SUCCESS,
                     transactionType: TransactionType.DEBIT,
                     transactionMedium:
                         (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
@@ -416,7 +416,7 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
                 if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
 
-                    const updatedWalletUser = await UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                    const updatedWalletUser = await CustomerModel.findByIdAndUpdate(existingServiceRequest.customer, {
                         $inc: { walletBalance: refundData['refundWallet'] }
                     });
 
@@ -425,7 +425,7 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                             customer: existingServiceRequest.customer,
                             workOrder: existingServiceRequest._id,
                             service: existingServiceRequest.service,
-                            transactionStatus: TransactionStatus.SUCCESS,
+                            transactionStatus: TTS.SUCCESS,
                             transactionType: TransactionType.CREDIT,
                             transactionMedium: TransactionMedium.WALLET,
                             transactionFor: TransactionFor.REFUND,

@@ -162,12 +162,10 @@ export const updateTransactionStatus = async (
                         paidSuccesOn: new Date(),
                     });
 
-                    if (refundTransaction) {
-                        if (workOrder.refundData['refundWallet'] > 0) {
-                            await UserModel.findByIdAndUpdate(workOrder.customer, {
-                                $inc: { walletBalance: workOrder.refundData['refundWallet'] }
-                            });
-                        }
+                    if (refundTransaction && workOrder.refundData['refundWallet'] > 0) {
+                        await CustomerModel.findByIdAndUpdate(workOrder.customer, {
+                            $inc: { walletBalance: workOrder.refundData['refundWallet'] }
+                        });
                     }
 
                 }

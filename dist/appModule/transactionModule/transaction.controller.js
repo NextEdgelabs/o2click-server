@@ -13,7 +13,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createWithdrawRequest = exports.fetchTransactionsByUserId = exports.checkAndGiveCashback = exports.updateTransactionStatus = exports.initializeTransaction = void 0;
-const User_1 = require("../user/User");
 const razorpay_1 = __importDefault(require("razorpay"));
 const transaction_model_1 = require("./transaction.model");
 const work_order_model_1 = require("./../serviceModule/work.order.model");
@@ -129,12 +128,10 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                         rzpRefundId: rzp_refund_id,
                         paidSuccesOn: new Date(),
                     });
-                    if (refundTransaction) {
-                        if (workOrder.refundData['refundWallet'] > 0) {
-                            yield User_1.UserModel.findByIdAndUpdate(workOrder.customer, {
-                                $inc: { walletBalance: workOrder.refundData['refundWallet'] }
-                            });
-                        }
+                    if (refundTransaction && workOrder.refundData['refundWallet'] > 0) {
+                        yield customer_model_1.CustomerModel.findByIdAndUpdate(workOrder.customer, {
+                            $inc: { walletBalance: workOrder.refundData['refundWallet'] }
+                        });
                     }
                 }
             }

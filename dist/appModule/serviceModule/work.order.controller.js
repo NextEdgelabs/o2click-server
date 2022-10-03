@@ -19,7 +19,6 @@ const config_1 = require("../../config");
 const transaction_controller_1 = require("../transactionModule/transaction.controller");
 const transaction_model_1 = require("../transactionModule/transaction.model");
 const chatroom_model_1 = require("../chatModule/chatroom.model");
-const User_1 = require("../user/User");
 const employee_model_1 = require("../employeeModule/employee.model");
 const message_model_1 = require("../chatModule/message.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
@@ -144,7 +143,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                     workOrder: newWorkOrder._id,
                     razorPayId: req.body.rzpOrderId,
                     service: newWorkOrder.service,
-                    transactionStatus: cashAmount > 0 ? work_order_model_1.TransactionStatus.PENDING : work_order_model_1.TransactionStatus.SUCCESS,
+                    transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.DEBIT,
                     transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
                         : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
@@ -364,7 +363,7 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 refundData['refundPercent'] = applicableCharge['refundPercent'];
                 toUpdateData.refundData = refundData;
                 if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
-                    const updatedWalletUser = yield User_1.UserModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                    const updatedWalletUser = yield customer_model_1.CustomerModel.findByIdAndUpdate(existingServiceRequest.customer, {
                         $inc: { walletBalance: refundData['refundWallet'] }
                     });
                     if (updatedWalletUser) {
@@ -372,7 +371,7 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                             customer: existingServiceRequest.customer,
                             workOrder: existingServiceRequest._id,
                             service: existingServiceRequest.service,
-                            transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                            transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
                             transactionType: transaction_model_1.TransactionType.CREDIT,
                             transactionMedium: transaction_model_1.TransactionMedium.WALLET,
                             transactionFor: transaction_model_1.TransactionFor.REFUND,

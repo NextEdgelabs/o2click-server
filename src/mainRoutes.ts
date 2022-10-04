@@ -45,19 +45,19 @@ app.use("/adminUsers", AdminUsersRoutes);
 app.use("/adminConfig", AdminConfigRoutes);
 
 // /api/adminTransaction
-app.use("/adminTransaction", AdminTransactionRoutes)
+app.use("/adminTransaction", AdminTransactionRoutes);
 
 // /api/adminBanner
-app.use("/adminBanner", AdminBannerRoutes)
+app.use("/adminBanner", AdminBannerRoutes);
 
 //  /api/adminWithdrawal
-app.use("/adminWithdrawal", AdminWithdrawalRoutes),
+app.use("/adminWithdrawal", AdminWithdrawalRoutes);
 
 // /api/adminDashboard
-app.use("/adminDashboard",AdminDashboardRoutes),
+app.use("/adminDashboard", AdminDashboardRoutes);
 
 //api/adminNotification
-app.use("/adminNotification",AdminNotificationRoutes)
+app.use("/adminNotification", AdminNotificationRoutes);
 
 // *********************************** App Module Routes ***********************************
 

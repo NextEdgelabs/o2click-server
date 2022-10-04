@@ -12,30 +12,28 @@ import { NotificationType } from "../notificationModule/notification";
 import { createNotification, sendPushNotification } from "../notificationModule/notification.controller";
 
 export async function initializeTransaction(transactionData: any) {
-    return new Promise(async (res, rej) => {
-        // const admin = await UserModel.findOne({ role: UserRole.ADMIN });
 
-        let trans = await TransactionModel.create({
-            customer: transactionData.customer,
-            employee: transactionData.employee,
-            // customer: transactionData.userRole == UserRole.CUSTOMER ? transactionData.user : undefined,
-            // employee: transactionData.userRole == UserRole.EMPLOYEE ? transactionData.user : undefined,
-            // admin: transactionData.userRole == UserRole.ADMIN ? transactionData.user : undefined,
-            // manager: transactionData.userRole == UserRole.MANAGER ? transactionData.user : undefined,
-            service: transactionData.service,
-            workOrder: transactionData.workOrder,
-            // from: transactionData.user,
-            // to: transactionData.to,
-            rzpOrderId: transactionData.razorPayId,
-            transactionStatus: transactionData.transactionStatus,
-            // transactionStatus: transactionData.cashAmount <= 0 ? TransactionStatus.SUCCESS : TransactionStatus.PENDING,
-            transactionType: transactionData.transactionType,
-            transactionFor: transactionData.transactionFor,
-            transactionMedium: transactionData.transactionMedium,
-            totalAmount: transactionData.totalAmount,
-            cashAmount: transactionData.cashAmount,
-            walletAmount: transactionData.walletAmount,
-        });
+    const data = {
+        customer: transactionData.customer,
+        employee: transactionData.employee,
+        service: transactionData.service,
+        workOrder: transactionData.workOrder,
+        rzpOrderId: transactionData.razorPayId,
+        transactionStatus: transactionData.transactionStatus,
+        transactionType: transactionData.transactionType,
+        transactionFor: transactionData.transactionFor,
+        transactionMedium: transactionData.transactionMedium,
+        totalAmount: transactionData.totalAmount,
+        cashAmount: transactionData.cashAmount,
+        walletAmount: transactionData.walletAmount,
+
+        rzpRefundId: transactionData.rzpRefundId,
+        paidSuccesOn: transactionData.paidSuccesOn,
+    };
+
+    return new Promise(async (res, rej) => {
+
+        let trans = await TransactionModel.create(data);
 
         if (!trans) {
             rej(null);
@@ -66,58 +64,118 @@ export const updateTransactionStatus = async (
         if (!Razorpay.validateWebhookSignature(reqBody, signature, secret)) {
             return res.status(200).json("Not a valid razorpay request");
         }
-        const entity = req.body.payload.payment.entity;
 
-        if (entity == undefined || entity == null) {
-            return res.status(200).json("Invalid Response. NO Entity received");
+        if (req.body.event.includes("payment") || req.body.event.includes("order")) {
+            const entity = req.body.payload.payment.entity;
+
+            if (entity == undefined || entity == null) {
+                return res.status(200).json("Invalid Response. NO Entity received");
+
+            }
+
+            //CHECK DUPLICATE REQUEST
+            const transactionResponse: any = await TransactionModel.findOne({
+                rzpPaymentId: entity.id,
+            });
+
+            if (transactionResponse) {
+                console.log("duplicate request");
+                return res.status(200).json("duplicate request");
+            }
+
+            // CHECK PAYMENT AUTHORIZED
+            if (entity.status != "authorized") {
+                console.log("error response");
+                return res.status(200).json("Bad request");
+            }
+
+            // SAVE Transaction DATA
+            const transaction = await TransactionModel.findOne({
+                rzpOrderId: entity.order_id,
+            });
+
+            if (!transaction) {
+                console.log("transaction not found");
+                return res.status(200).json("transaction not found");
+            }
+
+            if (transaction.transactionFor == TransactionFor.WORKORDER) {
+                const customer = await CustomerModel.findByIdAndUpdate(transaction.customer, {
+                    $inc: { walletBalance: -transaction.walletAmount }
+                }, { new: true });
+            }
+
+            transaction.rzpPaymentId = entity.id;
+            transaction.transactionStatus = TransactionStatus.SUCCESS;
+            transaction.paidSuccesOn = new Date();
+            transaction.save();
+
+
+            console.log("transaction: " + transaction);
+
+            const order = await WorkOrderModel.findOneAndUpdate(
+                { rzpOrderId: transaction.rzpOrderId },
+                { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
+                { new: true, runValidators: true }
+            );
+
+        } else if (req.body.event.includes("refund")) {
+            console.log('REFUND WEBHOOK');
+
+            const rzp_refund_id = req.body.payload.refund.entity.id;
+            const rzp_order_id = req.body.payload.payment.entity.order_id;
+
+            if (req.body.event == "refund.created") {
+                console.log('REFUND CREATED');
+
+                const workOrder = await WorkOrderModel.findOneAndUpdate(
+                    { rzpOrderId: rzp_order_id },
+                    { transactionStatus: WTS.REFUNDPROCESSING }
+                );
+
+            } else if (req.body.event == "refund.processed") {
+                console.log('REFUND PROCESSED');
+
+                const workOrder: any = await WorkOrderModel.findOneAndUpdate(
+                    { rzpOrderId: rzp_order_id },
+                    {
+                        transactionStatus: WTS.REFUNDCOMPLETED,
+                        refundedOn: new Date(),
+                    }
+                );
+
+                if (workOrder) {
+
+                    const refundTransaction = await initializeTransaction({
+                        customer: workOrder.customer,
+                        workOrder: workOrder._id,
+                        // razorPayId: rzp_order_id,
+                        service: workOrder.service,
+                        transactionStatus: TransactionStatus.SUCCESS,
+                        transactionType: TransactionType.CREDIT,
+                        transactionMedium: (workOrder.refundData['refundWallet'] > 0)
+                            ? TransactionMedium.HYBRID
+                            : TransactionMedium.CASH,
+                        transactionFor: TransactionFor.REFUND,
+                        cashAmount: workOrder.refundData['refundCash'],
+                        walletAmount: workOrder.refundData['refundWallet'],
+                        totalAmount: workOrder.refundData['refundCash'] + workOrder.refundData['refundWallet'],
+
+                        rzpRefundId: rzp_refund_id,
+                        paidSuccesOn: new Date(),
+                    });
+
+                    if (refundTransaction && workOrder.refundData['refundWallet'] > 0) {
+                        await CustomerModel.findByIdAndUpdate(workOrder.customer, {
+                            $inc: { walletBalance: workOrder.refundData['refundWallet'] }
+                        });
+                    }
+
+                }
+            }
+
 
         }
-
-        //CHECK DUPLICATE REQUEST
-        const transactionResponse: any = await TransactionModel.findOne({
-            rzpPaymentId: entity.id,
-        });
-
-        if (transactionResponse) {
-            console.log("duplicate request");
-            return res.status(200).json("duplicate request");
-        }
-
-        // CHECK PAYMENT AUTHORIZED
-        if (entity.status != "authorized") {
-            console.log("error response");
-            return res.status(200).json("Bad request");
-        }
-
-        // SAVE Transaction DATA
-        const transaction = await TransactionModel.findOne({
-            rzpOrderId: entity.order_id,
-        });
-
-        if (!transaction) {
-            console.log("transaction not found");
-            return res.status(200).json("transaction not found");
-        }
-
-        if (transaction.transactionFor == TransactionFor.WORKORDER) {
-            const customer = await CustomerModel.findByIdAndUpdate(transaction.customer, {
-                $inc: { walletBalance: -transaction.walletAmount }
-            }, { new: true });
-        }
-
-        transaction.rzpPaymentId = entity.id;
-        transaction.transactionStatus = TransactionStatus.SUCCESS;
-        transaction.paidSuccesOn = new Date();
-        transaction.save();
-
-
-        console.log("transaction: " + transaction);
-
-        const order = await WorkOrderModel.findOneAndUpdate(
-            { rzpOrderId: transaction.rzpOrderId },
-            { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
-            { new: true, runValidators: true }
-        );
 
         console.log("updateTransactionStatus END");
 
@@ -252,11 +310,17 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         const { userRole, startDate, endDate } = req.body;
 
         let transactions;
-        let dailyAmount = 0;
-        let monthlyAmount = 0;
+        // let dailyAmount = 0;
+        // let monthlyAmount = 0;
 
         if (userRole == UserRole.CUSTOMER) {
-            transactions = await TransactionModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 })
+            transactions = await TransactionModel.find({
+                customer: req.body.user,
+                $or: [
+                    { transactionStatus: TransactionStatus.SUCCESS },
+                    { transactionStatus: TransactionStatus.REFUNDED },
+                ]
+            }).sort({ createdAt: -1 })
                 .populate('service');
         } else if (userRole == UserRole.EMPLOYEE) {
             transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
@@ -265,31 +329,31 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
         }
 
         // Calculate daily and monthly earnings
-        if (userRole == UserRole.EMPLOYEE) {
+        // if (userRole == UserRole.EMPLOYEE) {
 
-            let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
-            let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
-            const todaysTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (todaysTransactions) {
-                todaysTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == TransactionType.CREDIT) {
-                        dailyAmount += transaction.totalAmount;
-                    }
-                });
-            }
+        //     let earningsStartDate = new Date(new Date().setHours(0, 0, 0, 0));
+        //     let earningsEndTime = new Date(new Date().setHours(23, 59, 59, 59));
+        //     const todaysTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+        //     if (todaysTransactions) {
+        //         todaysTransactions.forEach((transaction) => {
+        //             if (transaction.transactionType == TransactionType.CREDIT) {
+        //                 dailyAmount += transaction.totalAmount;
+        //             }
+        //         });
+        //     }
 
-            const date = new Date();
-            earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
-            earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
-            const monthlyTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
-            if (monthlyTransactions) {
-                monthlyTransactions.forEach((transaction) => {
-                    if (transaction.transactionType == TransactionType.CREDIT) {
-                        monthlyAmount += transaction.totalAmount;
-                    }
-                });
-            }
-        }
+        //     const date = new Date();
+        //     earningsStartDate = new Date(date.getFullYear(), date.getMonth() - 1, date.getDay());
+        //     earningsEndTime = new Date(date.setHours(23, 59, 59, 59));
+        //     const monthlyTransactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: earningsStartDate, $lt: earningsEndTime } });
+        //     if (monthlyTransactions) {
+        //         monthlyTransactions.forEach((transaction) => {
+        //             if (transaction.transactionType == TransactionType.CREDIT) {
+        //                 monthlyAmount += transaction.totalAmount;
+        //             }
+        //         });
+        //     }
+        // }
 
 
         if (transactions) {
@@ -297,8 +361,8 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
                 message: "Transactions fetched successfully",
                 success: true,
                 result: transactions,
-                dailyAmount: dailyAmount,
-                monthlyAmount: monthlyAmount
+                // dailyAmount: dailyAmount,
+                // monthlyAmount: monthlyAmount
             });
 
         } else {

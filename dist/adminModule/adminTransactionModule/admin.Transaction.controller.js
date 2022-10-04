@@ -13,7 +13,55 @@ exports.fetchTransactionDetailsWithId = exports.fetchAllTransaction = void 0;
 const transaction_model_1 = require("../../appModule/transactionModule/transaction.model");
 const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const services = yield transaction_model_1.TransactionModel.find().populate('customer').populate('service').populate('employee');
+        const { service_id, TransactionStatus, amountStatus, fromOrTo, today, date, amountRange, } = req.body;
+        var start = new Date();
+        start.setHours(0, 0, 0, 0);
+        var end = new Date();
+        end.setHours(23, 59, 59, 999);
+        let conditions = {};
+        if (service_id) {
+            conditions["service"] = service_id;
+        }
+        if (TransactionStatus) {
+            conditions["transactionStatus"] = TransactionStatus;
+        }
+        if (amountStatus) {
+            conditions["transactionType"] = amountStatus;
+        }
+        if (fromOrTo == "User") {
+            conditions["customer"] = { $exists: 1 };
+        }
+        if (fromOrTo == "Employee") {
+            conditions["employee"] = { $exists: 1 };
+        }
+        if (today) {
+            conditions["createdAt"] = { $gte: start, $lt: end };
+        }
+        if (date) {
+            var start = new Date(date);
+            start.setHours(0, 0, 0, 0);
+            var end = new Date(date);
+            end.setHours(23, 59, 59, 999);
+            console.log(date);
+            conditions["createdAt"] = { $gte: start, $lt: end };
+        }
+        if (amountRange == "moreThan1200") {
+            conditions["totalAmount"] = { $gt: 1200 };
+        }
+        if (amountRange == "1000-1200") {
+            conditions["totalAmount"] = { $gt: 1000, $lte: 1200 };
+        }
+        if (amountRange == "400-1000") {
+            conditions["totalAmount"] = { $gt: 400, $lte: 1000 };
+        }
+        if (amountRange == "lessThan400") {
+            conditions["totalAmount"] = { $lt: 400 };
+        }
+        console.log(conditions);
+        const services = yield transaction_model_1.TransactionModel.find(conditions)
+            .populate("customer")
+            .populate("service")
+            .populate("employee");
         if (services) {
             return res.status(200).send({
                 message: "Transaction fetched successfully",
@@ -24,7 +72,7 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch transaction"
+                message: "Failed to fetch transaction",
             });
         }
     }
@@ -32,7 +80,7 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to fetch services",
+            message: "Failed to fetch transaction",
             error: error,
         });
     }
@@ -41,7 +89,10 @@ exports.fetchAllTransaction = fetchAllTransaction;
 const fetchTransactionDetailsWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { transactionID } = req.params;
-        const transaction = yield transaction_model_1.TransactionModel.findOne({ _id: transactionID }).populate('service').populate('customer').populate('employee');
+        const transaction = yield transaction_model_1.TransactionModel.findOne({ _id: transactionID })
+            .populate("service")
+            .populate("customer")
+            .populate("employee");
         if (transaction) {
             return res.status(200).send({
                 message: "Transcation details fetched with id successfully",
@@ -52,7 +103,7 @@ const fetchTransactionDetailsWithId = (req, res) => __awaiter(void 0, void 0, vo
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch new transaction"
+                message: "Failed to fetch new transaction",
             });
         }
     }

@@ -19,7 +19,9 @@ export enum TransactionStatus {
     SUCCESS = "Success",
     PENDING = "Pending",
     FAILED = "Failed",
-    REFUNDED = "Refunded",
+    REFUNDINITIATED = "Refund Initiated",
+    REFUNDPROCESSING = "Refund Processing",
+    REFUNDCOMPLETED = "Refund Completed",
 }
 
 export enum TransactionMedium {
@@ -43,7 +45,8 @@ export class WorkOrder {
     @prop()
     documents: [{
         name: String,
-        fileUrl: String
+        fileUrl: String,
+        date: Date,
     }];
 
     @prop()
@@ -120,6 +123,9 @@ export class WorkOrder {
 
     @prop()
     refundedOn: Date;
+
+    @prop()
+    refundData: Object;
 
     @prop()
     feedback: {

@@ -128,7 +128,7 @@ const createBanner = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to create the service",
+            message: "Failed to create the banner",
             error: error,
         });
     }
@@ -190,7 +190,7 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         console.log(error);
         return res.status(200).send({
             success: false,
-            message: "Failed to update the service",
+            message: "Failed to update the banner",
             error: error,
         });
     }

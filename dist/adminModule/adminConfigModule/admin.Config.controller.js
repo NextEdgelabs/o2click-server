@@ -44,7 +44,7 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
         const updatedTax = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(tax_id, { value: tax }, { new: true });
         if (updatedRezorpay && updatedTax) {
             return res.status(200).send({
-                message: "Service Updated successfully",
+                message: "Config Updated successfully",
                 success: true,
                 result: {
                     updatedRezorpay,
@@ -55,7 +55,7 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update service",
+                message: "Failed to update Config",
             });
         }
     }

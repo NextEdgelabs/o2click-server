@@ -15,31 +15,44 @@ const employee_model_1 = require("../../appModule/employeeModule/employee.model"
 const customer_model_1 = require("../../appModule/customerModule/customer.model");
 const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
+        let { user, accessUserRole } = req.body;
         const today = new Date();
         today.getFullYear();
         today.getMonth();
+        var start = new Date();
+        start.setHours(0, 0, 0, 0);
+        var end = new Date();
+        end.setHours(23, 59, 59, 999);
         const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
         const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
-        const workOrders = yield work_order_model_1.WorkOrderModel.find({}).countDocuments();
-        const employees = yield employee_model_1.EmployeeModel.find({
-            EmployeeType: { $ne: employee_model_1.EmployeeType.ADMIN },
-        }).countDocuments();
-        const users = yield customer_model_1.CustomerModel.find({ isDeleted: false }).countDocuments();
-        const pending = yield work_order_model_1.WorkOrderModel.find({
-            customerServiceStatus: work_order_model_1.ServiceStatus.PENDING,
-        }).countDocuments();
-        const completed = yield work_order_model_1.WorkOrderModel.find({
-            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
-        }).countDocuments();
-        const order = yield work_order_model_1.WorkOrderModel.find({
-            createdAt: { $gt: startDate, $lt: endDate },
-        }).countDocuments();
-        const todaysOrder = yield work_order_model_1.WorkOrderModel.find({
-            createdAt: today,
-        }).countDocuments();
-        if (workOrders || employees || users || pending || completed || order || todaysOrder) {
+        let workOrderCondition = {};
+        let employeeCondition = { employeeType: { $ne: employee_model_1.EmployeeType.ADMIN } };
+        let orderCondition = { createdAt: { $gt: startDate, $lt: endDate } };
+        let completeCondition = { customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
+        let pendingCondition = { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING };
+        if (accessUserRole != "Admin") {
+            workOrderCondition.manager = user;
+            employeeCondition.employeeType = employee_model_1.EmployeeType.EMPLOYEE;
+            orderCondition.manager = user;
+            pendingCondition.manager = user;
+            completeCondition.manager = user;
+        }
+        const workOrders = yield work_order_model_1.WorkOrderModel.find(workOrderCondition).countDocuments();
+        const employees = yield employee_model_1.EmployeeModel.find(employeeCondition).countDocuments();
+        const users = yield customer_model_1.CustomerModel.find({ isDeleted: false, }).countDocuments();
+        const pending = yield work_order_model_1.WorkOrderModel.find(pendingCondition).countDocuments();
+        const completed = yield work_order_model_1.WorkOrderModel.find(completeCondition).countDocuments();
+        const order = yield work_order_model_1.WorkOrderModel.find(orderCondition).countDocuments();
+        const todaysOrder = yield work_order_model_1.WorkOrderModel.find({ createdAt: { $gte: start, $lt: end } }).countDocuments();
+        if (workOrders ||
+            employees ||
+            users ||
+            pending ||
+            completed ||
+            order ||
+            todaysOrder) {
             return res.status(200).send({
-                message: "Services fetched successfully",
+                message: "Dashboard details fetched successfully",
                 success: true,
                 result: {
                     workorders: workOrders,
@@ -48,14 +61,14 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
                     order: order,
                     pending: pending,
                     completed: completed,
-                    todaysOrder: todaysOrder
+                    todaysOrder: todaysOrder,
                 },
             });
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch services",
+                message: "Failed to fetch dashboard details",
             });
         }
     }

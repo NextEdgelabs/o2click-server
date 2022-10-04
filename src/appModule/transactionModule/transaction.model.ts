@@ -30,6 +30,7 @@ export enum TransactionFor {
     CASHBACK = "Cashback",
     WORKORDER = "Work Order",
     REDEEM = "Redeem",
+    REFUND = "Refund",
 }
 
 export class Transaction {
@@ -83,6 +84,9 @@ export class Transaction {
 
     @prop()
     rzpPaymentId: string;
+
+    @prop()
+    rzpRefundId: string;
 
     @prop()
     paidSuccesOn: Date;

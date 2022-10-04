@@ -51,6 +51,7 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
     try {
         const { express, normal, description, name } = req.body;
         req.body.documents = [];
+        let imageUrl;
         req.body.audioNotes = [];
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -76,10 +77,13 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                     }
                 }
             }
+            imageUrl = req.body.documents[0].fileUrl;
+        }
+        else {
+            imageUrl = "";
         }
         const price = { normal: parseInt(normal), express: parseInt(express) };
         console.log(req.body.documents);
-        const imageUrl = req.body.documents[0].fileUrl;
         const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
         if (newService) {
             return res.status(200).send({
@@ -109,6 +113,7 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
     try {
         const { name, description, express, normal, id } = req.body;
         req.body.documents = [];
+        let imageUrl;
         req.body.audioNotes = [];
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -134,12 +139,15 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
                     }
                 }
             }
+            imageUrl = req.body.documents[0].fileUrl;
+        }
+        else {
+            imageUrl = "";
         }
         const price = {
             normal: parseInt(normal),
             express: parseInt(express),
         };
-        const imageUrl = req.body.documents[0].fileUrl;
         const updatedService = yield service_model_1.ServiceModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }), { new: true });
         if (updatedService) {
             return res.status(200).send({

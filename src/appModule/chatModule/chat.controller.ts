@@ -4,6 +4,7 @@ import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
 import { NotificationType } from "../notificationModule/notification";
 import { sendPushNotification, createNotification } from "../notificationModule/notification.controller";
+import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { ChatRoom, ChatRoomModel } from "./chatroom.model";
 import { MessageModel, UserRole } from "./message.model";
 
@@ -11,6 +12,8 @@ export const createNewMessage = async (req: any, res: Response) => {
     try {
 
         const { sentBy, } = req.body;
+        const documents: any = [];
+        const audios: any = [];
 
         req.body.content = JSON.parse(req.body.content);
         if (req.body.isApproved) req.body.isApproved = JSON.parse(req.body.isApproved);
@@ -41,7 +44,22 @@ export const createNewMessage = async (req: any, res: Response) => {
 
                     req.body.content[key] = S3Response!.Location;
 
+                    if (!req.body.accessUserRole) {
+                        if (req.body.content.type == 'Audio') {
+                            audios.push({
+                                name: fileName,
+                                fileUrl: req.body.content[key],
+                                date: new Date(),
+                            });
 
+                        } else {
+                            documents.push({
+                                name: fileName,
+                                fileUrl: req.body.content[key],
+                                date: new Date(),
+                            });
+                        }
+                    }
                 }
             }
         }
@@ -51,6 +69,15 @@ export const createNewMessage = async (req: any, res: Response) => {
         const newMessage = await MessageModel.create({ ...req.body });
 
         if (newMessage) {
+
+            if (documents.length > 0 || audios.length > 0) {
+
+                await WorkOrderModel.findOneAndUpdate(
+                    { chatRoomId: req.body.chatRoom },
+                    { $push: { documents: documents, audioNotes: audios } },
+                );
+            }
+
             const msg = await MessageModel.findById(newMessage._id);
             let sender;
             let receiverName = '';
@@ -119,8 +146,6 @@ export const createNewMessage = async (req: any, res: Response) => {
 
                 }
             }
-
-
 
             if (msg) {
                 return res.status(200).send({

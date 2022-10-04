@@ -30,7 +30,9 @@ var TransactionStatus;
     TransactionStatus["SUCCESS"] = "Success";
     TransactionStatus["PENDING"] = "Pending";
     TransactionStatus["FAILED"] = "Failed";
-    TransactionStatus["REFUNDED"] = "Refunded";
+    TransactionStatus["REFUNDINITIATED"] = "Refund Initiated";
+    TransactionStatus["REFUNDPROCESSING"] = "Refund Processing";
+    TransactionStatus["REFUNDCOMPLETED"] = "Refund Completed";
 })(TransactionStatus = exports.TransactionStatus || (exports.TransactionStatus = {}));
 var TransactionMedium;
 (function (TransactionMedium) {
@@ -148,6 +150,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], WorkOrder.prototype, "refundedOn", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Object)
+], WorkOrder.prototype, "refundData", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Object)

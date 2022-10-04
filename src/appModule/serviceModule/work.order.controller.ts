@@ -3,13 +3,14 @@ import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { WorkOrderModel, ServiceStatus, TransactionStatus } from "./work.order.model";
 import { rzp_instance } from "../../config";
 import { initializeTransaction } from "../transactionModule/transaction.controller";
-import { TransactionFor, TransactionMedium, TransactionModel, TransactionType } from "../transactionModule/transaction.model";
+import { TransactionFor, TransactionMedium, TransactionModel, TransactionType, TransactionStatus as TTS } from "../transactionModule/transaction.model";
 import { ChatRoomModel } from "../chatModule/chatroom.model";
 import { UserModel } from "../user/User";
 import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 import { UserRole } from "../chatModule/message.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 import { CustomerModel } from "../customerModule/customer.model";
+import axios from "axios";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -68,14 +69,16 @@ export const createWorkOrder = async (req: any, res: Response) => {
 
                     if (extension == 'mp3') {
                         req.body.audioNotes.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response!.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response!.Location,
+                            date: new Date(),
                         });
 
                     } else {
                         req.body.documents.push({
-                            "name": req.files[key].name,
-                            "fileUrl": S3Response!.Location
+                            name: req.files[key].name,
+                            fileUrl: S3Response!.Location,
+                            date: new Date(),
                         });
                     }
                 }
@@ -153,7 +156,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
                     workOrder: newWorkOrder._id,
                     razorPayId: req.body.rzpOrderId,
                     service: newWorkOrder.service,
-                    transactionStatus: cashAmount > 0 ? TransactionStatus.PENDING : TransactionStatus.SUCCESS,
+                    transactionStatus: cashAmount > 0 ? TTS.PENDING : TTS.SUCCESS,
                     transactionType: TransactionType.DEBIT,
                     transactionMedium:
                         (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
@@ -228,7 +231,16 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
 
         }
 
-        workOrders = await WorkOrderModel.find({ customer: req.body.user, transactionStatus: TransactionStatus.SUCCESS, ...serviceStatusFilter }).sort({ createdAt: -1 }).populate('service');
+        workOrders = await WorkOrderModel.find({
+            customer: req.body.user,
+            ...serviceStatusFilter,
+            $or: [
+                { transactionStatus: TransactionStatus.SUCCESS },
+                { transactionStatus: TransactionStatus.REFUNDINITIATED },
+                { transactionStatus: TransactionStatus.REFUNDPROCESSING },
+                { transactionStatus: TransactionStatus.REFUNDCOMPLETED },
+            ]
+        }).sort({ createdAt: -1 }).populate('service');
 
         if (workOrders) {
             return res.status(200).send({
@@ -316,39 +328,136 @@ export const updateWorkOrderTransactionStatus = async (req: Request, res: Respon
     }
 }
 
-export const updateWorkOrderStatus = async (req: Request, res: Response) => {
-    try {
 
+async function autoRefund(amount: any, paymentId: any) {
+    return new Promise(async (res, rej) => {
+        let URL = `https://${process.env.RAZOR_PAY_KEY_ID}:${process.env.RAZOR_PAY_KEY_SECRET}@api.razorpay.com/v1/payments/${paymentId}/refund`;
+
+        axios({
+            method: "post",
+            url: URL,
+            data: {
+                amount: amount * 100,
+                speed: "normal",
+            },
+        })
+            .then(function (response: any) {
+                res(true);
+            })
+            .catch(function (error: any) {
+                res(false);
+            });
+    });
+}
+
+
+export const updateWorkOrderStatus = async (req: Request, res: Response) => {
+
+    try {
         const { workOrderId, status, roleToUpdate } = req.body;
+
 
         let updatedServiceRequest;
 
         if (status == ServiceStatus.CANCELLED) {
-            const existingServiceRequest = await WorkOrderModel.findById(workOrderId).populate('service');
-            if (existingServiceRequest) {
-                let dateAfter24Hrs: Date = new Date(existingServiceRequest.createdAt.getTime() + (24 * 60 * 60 * 1000));
 
-                let diff = (dateAfter24Hrs.getTime() - new Date().getTime()) / 1000;
+            const cancelledDate = new Date();
+            let toUpdateData: any = {
+                customerServiceStatus: status,
+                employeeServiceStatus: status,
+                cancelledOn: cancelledDate,
+            };
 
-                if (diff > 0) {
-                    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { customerServiceStatus: status, employeeServiceStatus: status, cancelledOn: new Date() }, { new: true })
-                        .populate('service');
+            const existingServiceRequest = await WorkOrderModel.findById(workOrderId)
+                .populate({ path: 'transactionId', model: TransactionModel })
+                .populate('service');
 
-                } else {
-                    return res.status(200).send({
-                        success: false,
-                        message: "Cannot cancel service after 24 hours",
-                        result: existingServiceRequest
-                    });
+            if (!existingServiceRequest) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service status"
+                });
+            }
+
+            const chargesConfig = await AppConfigModel.findOne({ type: 'CancellationCharges' });
+
+            if (!chargesConfig) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to update service status"
+                });
+            }
+
+            // new cancellation code
+
+            let charges = existingServiceRequest.isUrgent ?
+                chargesConfig.value['expressCancellationCharges']
+                : chargesConfig.value['normalCancellationCharges'];
+
+            const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+            let applicableCharge;
+
+            for (let i = 0; i < charges.length; i++) {
+                const ch: any = charges.filter((c: any) => c['position'] === (i + 1))[0];
+                const nextChargeNotAvailable: any = (charges.filter((c: any) => c['position'] === (i + 2))).length == 0;
+
+                if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+                    applicableCharge = charges[i];
                 }
             }
+
+            if (applicableCharge['refundPercent'] > 0) {
+                const refundData: any = {};
+                refundData['refundCash'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.cashAmount;
+                refundData['refundWallet'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.walletAmount;
+                refundData['refundPercent'] = applicableCharge['refundPercent'];
+
+                toUpdateData.refundData = refundData;
+
+                if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
+
+                    const updatedWalletUser = await CustomerModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                        $inc: { walletBalance: refundData['refundWallet'] }
+                    });
+
+                    if (updatedWalletUser) {
+                        await initializeTransaction({
+                            customer: existingServiceRequest.customer,
+                            workOrder: existingServiceRequest._id,
+                            service: existingServiceRequest.service,
+                            transactionStatus: TTS.SUCCESS,
+                            transactionType: TransactionType.CREDIT,
+                            transactionMedium: TransactionMedium.WALLET,
+                            transactionFor: TransactionFor.REFUND,
+                            cashAmount: refundData['refundCash'],
+                            walletAmount: refundData['refundWallet'],
+                            totalAmount: refundData['refundCash'] + refundData['refundWallet'],
+                            paidSuccesOn: new Date(),
+                        });
+
+                        toUpdateData.refundedOn = new Date();
+                        toUpdateData.transactionStatus = TransactionStatus.REFUNDCOMPLETED;
+                    }
+
+
+                } else if (refundData['refundCash'] > 0) {
+                    const transaction: any = existingServiceRequest.transactionId;
+                    autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    toUpdateData.transactionStatus = TransactionStatus.REFUNDINITIATED;
+                }
+            }
+            // new cancellation code
+
+            updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
+                .populate('service');
+
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)
                 updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
                     .populate('service');
-        }
-        else {
+
+        } else {
             if (roleToUpdate == UserRole.EMPLOYEE) {
                 if (status == ServiceStatus.STUCK) {
                     updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })
@@ -362,7 +471,6 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             }
 
         }
-
 
 
         if (updatedServiceRequest) {

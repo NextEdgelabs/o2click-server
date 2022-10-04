@@ -38,6 +38,7 @@ var TransactionFor;
     TransactionFor["CASHBACK"] = "Cashback";
     TransactionFor["WORKORDER"] = "Work Order";
     TransactionFor["REDEEM"] = "Redeem";
+    TransactionFor["REFUND"] = "Refund";
 })(TransactionFor = exports.TransactionFor || (exports.TransactionFor = {}));
 class Transaction {
 }
@@ -85,6 +86,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
 ], Transaction.prototype, "rzpPaymentId", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", String)
+], Transaction.prototype, "rzpRefundId", void 0);
 __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)

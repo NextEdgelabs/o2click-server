@@ -49,6 +49,10 @@ export class Employee extends User {
     
     @prop()
     imageUrl: string;
+    
+    @prop({default: new Date()})
+    lastActiveTime : Date;
+
 }
 
 export const EmployeeModel = getModelForClass(Employee, {

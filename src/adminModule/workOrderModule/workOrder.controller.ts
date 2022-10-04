@@ -43,6 +43,32 @@ export const fetchworkOrderWithId = async (req: Request, res: Response) => {
   }
 };
 
+export const fetchExpressServiceCount = async (req: Request, res: Response) => {
+  try {
+    const expressServiceCount = await WorkOrderModel.findOne({ isUrgent: true }).countDocuments();
+
+    if (expressServiceCount) {
+      return res.status(200).send({
+        message: "expressServiceCount fetched successfully",
+        success: true,
+        result: expressServiceCount,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to fetch expressServiceCount",
+      });
+    }
+  } catch (err) {
+    return res.status(200).send({
+      dsuccess: false,
+      message: "Failed to fetch workorder requests",
+      error: err,
+    });
+  }
+};
+
+
 export const fetchWorkOrders = async (req: Request, res: Response) => {
   try {
     let { status, user, accessUserRole } = req.body;
@@ -56,13 +82,13 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
         workOrder = await WorkOrderModel.find({
           employeeDueDate: { $lt: currentDate },
           customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
-        }).populate("customer");
+        }).populate("customer").sort( { isUrgent: 1 } );
       } else {
         workOrder = await WorkOrderModel.find({
           employeeDueDate: { $lt: currentDate },
           manager: user,
           customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
-        }).populate("customer");
+        }).populate("customer").sort( { isUrgent: 1 } );
       }
     } else {
       let condition: any = { employeeServiceStatus: status };
@@ -75,7 +101,7 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
       // else {
       //     // workOrder = await WorkOrderModel.find(condition).populate('customer');
       // }
-      workOrder = await WorkOrderModel.find(condition).populate("customer");
+      workOrder = await WorkOrderModel.find(condition).populate("customer").sort( { isUrgent: 1 } );
     }
 
     if (workOrder) {

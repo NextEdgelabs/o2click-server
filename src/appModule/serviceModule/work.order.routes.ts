@@ -8,7 +8,8 @@ import {
     fetchWorkOrdersForEmployee,
     submitFeedback,
     fetchChatRoomById,
-    checkEligibiltyForInstantCashbackDiscount
+    checkEligibiltyForInstantCashbackDiscount,
+    fetchSingleWorkOrderById
 }
     from "./work.order.controller";
 export const WorkOrderRoutes: Router = express.Router();
@@ -36,3 +37,6 @@ WorkOrderRoutes.post("/submitFeedback", verifyJwtToken, submitFeedback);
 
 // api/workOrder/checkEligibiltyForInstantCashbackDiscount
 WorkOrderRoutes.post("/checkEligibiltyForInstantCashbackDiscount", verifyJwtToken, checkEligibiltyForInstantCashbackDiscount);
+
+// api/workOrder/fetchSingleWorkOrderById
+WorkOrderRoutes.post("/fetchSingleWorkOrderById", verifyJwtToken, fetchSingleWorkOrderById);

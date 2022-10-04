@@ -11,20 +11,34 @@ import { UserRole } from "../chatModule/message.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 import { CustomerModel } from "../customerModule/customer.model";
 import axios from "axios";
+import { HolidayModel } from "../holidayModule/holiday.model";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
-        const { dueDate, user, service, totalAmount, walletAmount, cashAmount } = req.body;
+        const { user, service, totalAmount, walletAmount, cashAmount } = req.body;
+        let { dueDate } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
-        req.body.customerDueDate = dueDate;
-        req.body.employeeDueDate = dueDate;
+        // req.body.customerDueDate = dueDate;
+        // req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
         req.body.cashbackAmount = Number(req.body.cashbackAmount);
         req.body.cashbackGiven = JSON.parse(req.body.cashbackGiven);
         req.body.wasInstantCashback = JSON.parse(req.body.wasInstantCashback);
+
+        dueDate = new Date(dueDate);
+
+        const holidays = await HolidayModel.find({
+            date: { $gte: new Date(), $lte: dueDate }
+        });
+
+        if (holidays) {
+            dueDate.setDate(dueDate.getDate() + holidays.length);
+            req.body.customerDueDate = dueDate;
+            req.body.employeeDueDate = dueDate;
+        }
 
         let updatedWalletCustomer;
 
@@ -350,6 +364,34 @@ async function autoRefund(amount: any, paymentId: any) {
     });
 }
 
+export const fetchSingleWorkOrderById = async (req: Request, res: Response) => {
+    try {
+        const { orderId } = req.body;
+
+        const workOrder = await WorkOrderModel.findById(orderId)
+            .populate("service");
+
+        if (workOrder) {
+            return res.status(200).send({
+                message: "Work order fetched successfully",
+                success: true,
+                result: workOrder,
+            });
+
+        } else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch work order",
+            });
+        }
+
+    } catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to fetch work order",
+        });
+    }
+};
 
 export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 

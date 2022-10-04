@@ -49,7 +49,7 @@ export const fetchExpressServiceCount = async (req: Request, res: Response) => {
 
     if (expressServiceCount) {
       return res.status(200).send({
-        message: "expressServiceCount fetched with id successfully",
+        message: "expressServiceCount fetched successfully",
         success: true,
         result: expressServiceCount,
       });

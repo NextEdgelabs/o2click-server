@@ -6,7 +6,7 @@ import {
     sendOTPtoUser,
     verifyOTPofUser,
     resendOTPtoUser,
-    isMobileNoExist
+    isMobileNoExist,checkAndUpdateLastActiveTime
 } from "./auth.controllers";
 
 // /api/auth/isMobileNoExist
@@ -20,3 +20,6 @@ AuthRoutes.post("/verifyOTPofUser", verifyOTPofUser);
 
 // /api/auth/resendOTPtoUser
 AuthRoutes.post("/resendOTPtoUser", resendOTPtoUser);
+
+// /api/auth/checkAndUpdateLastActiveTime
+AuthRoutes.post("/checkAndUpdateLastActiveTime",verifyJwtToken, checkAndUpdateLastActiveTime);

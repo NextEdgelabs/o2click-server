@@ -45,6 +45,42 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
 
 }
 
+export const checkAndUpdateLastActiveTime = async (req: Request, res: Response) => {
+
+  try {
+    console.log(req.body.mobileNo);
+    const employeeExist = await EmployeeModel.findOne({
+      phone: req.body.mobileNo,
+      employeeType: { $ne: EmployeeType.EMPLOYEE }
+    })
+    console.log(employeeExist);
+    if (employeeExist) {
+      await EmployeeModel.findByIdAndUpdate(employeeExist._id,{lastActiveTime:new Date()});
+      return res.status(200).send({
+        message: "Mobile Number found",
+        success: true,
+        result: employeeExist,
+      });
+
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Mobile Number  not found"
+      });
+
+    }
+
+  } catch (err) {
+    console.log(err)
+    return res.status(200).send({
+      dsuccess: false,
+      message: "Failed",
+      error: err,
+    })
+  }
+
+}
+
 export const sendOTPtoUser = async (
   req: Request,
   res: Response,

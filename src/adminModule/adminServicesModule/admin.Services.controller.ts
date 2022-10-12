@@ -42,6 +42,17 @@ export const AddServices = async (req: any, res: Response) => {
     let imageUrl: String;
     req.body.audioNotes = [];
 
+    const price = { normal: parseInt(normal), express: parseInt(express) };
+    const service = await ServiceModel.findOne({ name: name });
+    if (service) {
+      return res.status(200).send({
+        message: "Service already exist",
+        success: false,
+        result: service,
+      });
+    } else {
+
+      
     if (req.files != null) {
       if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
         for (const key in req.files) {
@@ -72,24 +83,24 @@ export const AddServices = async (req: any, res: Response) => {
     } else {
       imageUrl = "";
     }
-    const price = { normal: parseInt(normal), express: parseInt(express) };
-    console.log(req.body.documents);
-    const newService = await ServiceModel.create({
-      ...req.body,
-      price: price,
-      imageUrl: imageUrl,
-    });
-    if (newService) {
-      return res.status(200).send({
-        message: "Service created successfully",
-        success: true,
-        result: newService,
+
+      const newService = await ServiceModel.create({
+        ...req.body,
+        price: price,
+        imageUrl: imageUrl,
       });
-    } else {
-      return res.status(200).send({
-        success: false,
-        message: "Failed to create the service",
-      });
+      if (newService) {
+        return res.status(200).send({
+          message: "Service created successfully",
+          success: true,
+          result: newService,
+        });
+      } else {
+        return res.status(200).send({
+          success: false,
+          message: "Failed to create the service",
+        });
+      }
     }
   } catch (error) {
     console.log(error);
@@ -138,7 +149,7 @@ export const updateServices = async (req: any, res: Response) => {
     } else {
       imageUrl = "";
     }
-    
+
     const price = {
       normal: parseInt(normal),
       express: parseInt(express),

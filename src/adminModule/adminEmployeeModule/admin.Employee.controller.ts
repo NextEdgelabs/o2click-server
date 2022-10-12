@@ -165,6 +165,7 @@ export const addEmployee = async (req: any, res: Response) => {
     let imageUrl: String;
     req.body.audioNotes = [];
 
+    
     if (req.files != null) {
       if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
         for (const key in req.files) {
@@ -195,15 +196,17 @@ export const addEmployee = async (req: any, res: Response) => {
     } else {
       imageUrl = "";
     }
-
     const employee = await EmployeeModel.findOne({
-      accountNumber: req.body.accountNumber,
-      phone: req.body.phone,
-      email: req.body.email,
+      $or: [
+        { accountNumber: req.body.accountNumber},
+        {email: req.body.email,},
+        {phone: req.body.phone}
+      ],
     });
+    console.log(employee)
     if (employee) {
       return res.status(200).send({
-        message: "Employee already exist",
+        message: employee.accountNumber==req.body.accountNumber? "Account number already exist":  employee.email== req.body.email?"Email already exist ":employee.phone== req.body.phone?"phone number already exist":'',
         success: false,
         result: employee,
       });

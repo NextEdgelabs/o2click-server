@@ -32,7 +32,19 @@ export const fetchConfigInfo = async (req: Request, res: Response) => {
 };
 export const updateConfigInfo = async (req: Request, res: Response) => {
   try {
-    const { razorpay_id, tax_id, tax, id } = req.body;
+    const {
+      razorpay_id,
+      tax_id,
+      tax,
+      id,
+      isPercent,
+      employeeCut,
+      employeeCut_id,
+    } = req.body;
+    let value = {
+      cut: employeeCut,
+      isPercent: isPercent,
+    };
     console.log(req.body);
     const updatedRezorpay = await AppConfigModel.findByIdAndUpdate(
       razorpay_id,
@@ -44,13 +56,19 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
       { value: tax },
       { new: true }
     );
-    if (updatedRezorpay && updatedTax) {
+    const updatedEmployeeCut = await AppConfigModel.findByIdAndUpdate(
+      employeeCut_id,
+      { value: value },
+      { new: true }
+    );
+    if (updatedRezorpay && updatedTax ) {
       return res.status(200).send({
         message: "Config Updated successfully",
         success: true,
         result: {
           updatedRezorpay,
           updatedTax,
+          updatedEmployeeCut,
         },
       });
     } else {
@@ -70,6 +88,28 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
 export const fetchCashbackInfo = async (req: Request, res: Response) => {
   try {
     const config = await AppConfigModel.find({ commonType: "Cashback" });
+
+    if (config) {
+      return res.status(200).json({
+        result: config,
+        success: true,
+      });
+    } else {
+      return res.status(200).json({
+        success: false,
+      });
+    }
+  } catch (e) {
+    return res.status(200).json({
+      success: false,
+      error: e,
+    });
+  }
+};
+
+export const fetchEmployeeCutInfo = async (req: Request, res: Response) => {
+  try {
+    const config = await AppConfigModel.find({ commonType: "EmployeeCut" });
 
     if (config) {
       return res.status(200).json({

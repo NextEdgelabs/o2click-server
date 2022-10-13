@@ -5,18 +5,17 @@ import { TransactionModel } from "../../appModule/transactionModule/transaction.
 import { MessageModel } from "../../appModule/chatModule/message.model";
 import { ChatRoomModel } from "../../appModule/chatModule/chatroom.model";
 
-export const fetchNotification = async (
-  req: Request,
-  res: Response
-) => {
+export const fetchNotification = async (req: Request, res: Response) => {
   try {
     const { user, accessUserRole } = req.body;
-    console.log(req.body)
-    let conditions: any = {};  
-    if(accessUserRole == 'Manager') {
-      conditions['manager']= user;
+    console.log(req.body);
+    let conditions: any = { $or: [] };
+    if (accessUserRole == "Manager") {
+      conditions.$or.push({ manager: user });
+    } else if (accessUserRole == "Admin") {
+      conditions.$or.push({ manager: { $exists: 1 } });
     }
-    console.log(conditions)
+    console.log(conditions);
     const notification = await NotificationModel.find(conditions);
     if (notification) {
       return res.status(200).send({
@@ -39,36 +38,35 @@ export const fetchNotification = async (
   }
 };
 
-export const redirectToNotification = async (
-    req: Request,
-    res: Response
-  ) => {
-    try {
-      const { id } = req.body;
-  
-      const order = await WorkOrderModel.find({_id: id});
-      const transaction = await TransactionModel.find({_id: id});
-      const message = await ChatRoomModel.find({_id: id})
-      console.log(order, transaction)
-      if (order || transaction|| message) {
-        return res.status(200).send({
-          message: "redirected successfully",
-          success: true,
-          result: {
-            order,transaction,message
-          }
-        });
-      } else {
-        return res.status(200).send({
-          success: false,
-          message: "Failed to redirected",
-        });
-      }
-    } catch (err) {
-      return res.status(400).send({
-        dsuccess: false,
-        message: "Failed to fetch notification requests",
-        error: err,
+export const redirectToNotification = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.body;
+
+    const order = await WorkOrderModel.find({ _id: id });
+    const transaction = await TransactionModel.find({ _id: id });
+    const message = await ChatRoomModel.find({ _id: id });
+    console.log(order, transaction);
+    if (order || transaction || message) {
+      return res.status(200).send({
+        message: "redirected successfully",
+        success: true,
+        result: {
+          order,
+          transaction,
+          message,
+        },
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to redirected",
       });
     }
-  };
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch notification requests",
+      error: err,
+    });
+  }
+};

@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllEmployee, assignTask, fetchAssignedEmployee,fetchAllServices, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
+import { fetchAllEmployee, assignTask, fetchAssignedEmployee,fetchAllServices,removeProfileImage,fetchLoginUser,changeProfileImage, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails,updateProfileDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
 export const AdminEmployeeRoutes: Router = express.Router();
 
 // api/adminEmployee/fetchAllEmployee
@@ -30,4 +30,14 @@ AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId",verifyJwtToken, fetchOrderW
 // /api/adminEmployee/fetchEmployee
 AdminEmployeeRoutes.post("/fetchEmployee",verifyJwtToken, fetchEmployee);
 
+// /api/adminEmployee/fetchLoginUser
+AdminEmployeeRoutes.post("/fetchLoginUser",verifyJwtToken, fetchLoginUser);
 
+// '/api/adminEmployee/changeProfileImage'
+AdminEmployeeRoutes.post("/changeProfileImage",verifyJwtToken, changeProfileImage);
+
+// /api/adminEmployee/removeProfileImage
+AdminEmployeeRoutes.post("/removeProfileImage",verifyJwtToken, removeProfileImage);
+
+// /api/adminEmployee/updateProfileDetails
+AdminEmployeeRoutes.post("/updateProfileDetails",verifyJwtToken, updateProfileDetails);

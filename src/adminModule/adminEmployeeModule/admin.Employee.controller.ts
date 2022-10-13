@@ -26,15 +26,15 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
       conditions.$or.push({ employeeType: EmployeeType.MANAGER });
     }
     if (value == "zero") {
-      conditions['assignedCount'] = 0;
+      conditions["assignedCount"] = 0;
     }
     if (value == "lessThen3") {
-      conditions['assignedCount'] = {$lt : 3};
+      conditions["assignedCount"] = { $lt: 3 };
     }
     if (value == "greaterThenThree") {
-      conditions['assignedCount'] = {$gte : 3};
+      conditions["assignedCount"] = { $gte: 3 };
     }
-    console.log(conditions)
+    console.log(conditions);
 
     if (admins) {
       conditions.$or.push({ employeeType: EmployeeType.ADMIN });
@@ -165,7 +165,6 @@ export const addEmployee = async (req: any, res: Response) => {
     let imageUrl: String;
     req.body.audioNotes = [];
 
-    
     if (req.files != null) {
       if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
         for (const key in req.files) {
@@ -198,15 +197,22 @@ export const addEmployee = async (req: any, res: Response) => {
     }
     const employee = await EmployeeModel.findOne({
       $or: [
-        { accountNumber: req.body.accountNumber},
-        {email: req.body.email,},
-        {phone: req.body.phone}
+        { accountNumber: req.body.accountNumber },
+        { email: req.body.email },
+        { phone: req.body.phone },
       ],
     });
-    console.log(employee)
+    console.log(employee);
     if (employee) {
       return res.status(200).send({
-        message: employee.accountNumber==req.body.accountNumber? "Account number already exist":  employee.email== req.body.email?"Email already exist ":employee.phone== req.body.phone?"phone number already exist":'',
+        message:
+          employee.accountNumber == req.body.accountNumber
+            ? "Account number already exist"
+            : employee.email == req.body.email
+            ? "Email already exist "
+            : employee.phone == req.body.phone
+            ? "phone number already exist"
+            : "",
         success: false,
         result: employee,
       });
@@ -234,20 +240,20 @@ export const fetchEmployee = async (req: Request, res: Response) => {
     const employees = await EmployeeModel.findOne({ email: req.body.email });
     if (employees) {
       return res.status(200).send({
-        message: "Services fetched successfully",
+        message: "Employee fetched successfully",
         success: true,
         result: employees,
       });
     } else {
       return res.status(200).send({
         success: false,
-        message: "Failed to fetch services",
+        message: "Failed to fetch employee",
       });
     }
   } catch (err) {
     return res.status(400).send({
       dsuccess: false,
-      message: "Failed to fetch service requests",
+      message: "Failed to fetch requests",
       error: err,
     });
   }
@@ -402,3 +408,137 @@ export const fetchAllServices = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const fetchLoginUser = async (req: Request, res: Response) => {
+  try {
+    const employees = await EmployeeModel.findOne({ phone: req.body.phone });
+    if (employees) {
+      return res.status(200).send({
+        message: "Employee fetched successfully",
+        success: true,
+        result: employees,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to fetch employee",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch requests",
+      error: err,
+    });
+  }
+};
+
+export const changeProfileImage = async (req: any, res: Response) => {
+  try {
+    const {id} = req.body;
+    req.body.documents = [];
+    let imageUrl: String;
+
+    if (req.files != null) {
+      if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+        for (const key in req.files) {
+          let S3Response: any;
+          let fileName = `${req.files[key].name}`;
+          let fileData = req.files[key].data;
+
+          await uploadToS3Bucket(fileName, fileData).then(async (data) => {
+            S3Response = data;
+          });
+
+          let extension = fileName.split(".")[fileName.split(".").length - 1];
+
+          if (
+            extension == "png" ||
+            extension == "jpg" ||
+            extension == "jpeg" ||
+            extension == "jfif"
+          ) {
+            req.body.documents.push({
+              name: req.files[key].name,
+              fileUrl: S3Response!.Location,
+            });
+          }
+        }
+      }
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = "";
+    }
+    console.log(imageUrl);
+    const employees = await EmployeeModel.findByIdAndUpdate(id,{imageUrl : imageUrl});
+    if (employees) {
+      return res.status(200).send({
+        message: "Employee profile image changed successfully",
+        success: true,
+        result: employees,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to update employee profile image",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch requests",
+      error: err,
+    });
+  }
+};
+
+export const removeProfileImage = async (req: Request, res: Response) => {
+  try {
+    const {id} = req.body;
+    const employees = await EmployeeModel.findByIdAndUpdate(id,{ imageUrl: '' });
+    if (employees) {
+      return res.status(200).send({
+        message: "Employee profile image removed successfully",
+        success: true,
+        result: employees,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to removed employee profile image",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch requests",
+      error: err,
+    });
+  }
+};
+
+export const updateProfileDetails = async (req: any, res: Response) => {
+  try {
+    const {name, address, email, id} = req.body;
+    const employees = await EmployeeModel.findByIdAndUpdate(id,{fullName:name, email:email, empAddress:address});
+    if (employees) {
+      return res.status(200).send({
+        message: "Employee profile details updated successfully",
+        success: true,
+        result: employees,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to update employee profile details",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch requests",
+      error: err,
+    });
+  }
+};
+

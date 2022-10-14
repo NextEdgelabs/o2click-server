@@ -9,14 +9,14 @@ export const fetchBanners = async (req: Request, res: Response) => {
     if (searchString == "") {
       var banners = await BannerModel.find({});
     } else {
-        var banners = await BannerModel.find({
-            $or: [
-                { link : {$regex: searchString, $options: "i"} },
-                { path : {$regex: searchString, $options: "i"} },
-            ],
-        });
+      var banners = await BannerModel.find({
+        $or: [
+          { link: { $regex: searchString, $options: "i" } },
+          { path: { $regex: searchString, $options: "i" } },
+        ],
+      });
     }
-    console.log(banners)
+
     if (banners) {
       return res.status(200).json({
         result: banners,

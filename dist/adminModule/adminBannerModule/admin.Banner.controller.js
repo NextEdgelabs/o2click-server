@@ -27,7 +27,6 @@ const fetchBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* (
                 ],
             });
         }
-        console.log(banners);
         if (banners) {
             return res.status(200).json({
                 result: banners,

@@ -23,6 +23,7 @@ const admin_Config_routes_1 = require("./adminModule/adminConfigModule/admin.Con
 const admin_Transaction_routes_1 = require("./adminModule/adminTransactionModule/admin.Transaction.routes");
 const admin_Banner_routes_1 = require("./adminModule/adminBannerModule/admin.Banner.routes");
 const banner_routes_1 = require("./appModule/bannerModule/banner.routes");
+const holiday_routes_1 = require("./appModule/holidayModule/holiday.routes");
 const adminWithdrawal_routes_1 = require("./adminModule/adminWithdrawalModule/adminWithdrawal.routes");
 const adminDashboard_routes_1 = require("./adminModule/adminDashboardModule/adminDashboard.routes");
 const admin_Notification_routes_1 = require("./adminModule/adminNotificationModule/admin.Notification.routes");
@@ -47,4 +48,5 @@ app.use("/transaction", transaction_routes_1.TransactionRoutes);
 app.use("/chat", chat_routes_1.ChatRoutes);
 app.use("/notification", notification_routes_1.NotificationRoutes);
 app.use("/banner", banner_routes_1.BannerRoutes);
+app.use("/holiday", holiday_routes_1.HolidayRoutes);
 module.exports = app;

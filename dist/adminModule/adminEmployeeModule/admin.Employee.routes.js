@@ -17,3 +17,7 @@ exports.AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId", verif
 exports.AdminEmployeeRoutes.post("/updateEmployeeDetails", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.updateEmployeeDetails);
 exports.AdminEmployeeRoutes.post("/fetchOrderWithEmployeeId", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchOrderWithEmployeeId);
 exports.AdminEmployeeRoutes.post("/fetchEmployee", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchEmployee);
+exports.AdminEmployeeRoutes.post("/fetchLoginUser", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchLoginUser);
+exports.AdminEmployeeRoutes.post("/changeProfileImage", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.changeProfileImage);
+exports.AdminEmployeeRoutes.post("/removeProfileImage", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.removeProfileImage);
+exports.AdminEmployeeRoutes.post("/updateProfileDetails", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.updateProfileDetails);

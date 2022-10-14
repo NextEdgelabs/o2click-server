@@ -53,50 +53,59 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         req.body.documents = [];
         let imageUrl;
         req.body.audioNotes = [];
-        if (req.files != null) {
-            if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
-                for (const key in req.files) {
-                    let S3Response;
-                    let fileName = `${req.files[key].name}`;
-                    let fileData = req.files[key].data;
-                    yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
-                        S3Response = data;
-                    }));
-                    let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == "mp3") {
-                        req.body.audioNotes.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
-                    }
-                    else {
-                        req.body.documents.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
+        const price = { normal: parseInt(normal), express: parseInt(express) };
+        const service = yield service_model_1.ServiceModel.findOne({ name: name });
+        if (service) {
+            return res.status(200).send({
+                message: "Service already exist",
+                success: false,
+                result: service,
+            });
+        }
+        else {
+            if (req.files != null) {
+                if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+                    for (const key in req.files) {
+                        let S3Response;
+                        let fileName = `${req.files[key].name}`;
+                        let fileData = req.files[key].data;
+                        yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
+                            S3Response = data;
+                        }));
+                        let extension = fileName.split(".")[fileName.split(".").length - 1];
+                        if (extension == "mp3") {
+                            req.body.audioNotes.push({
+                                name: req.files[key].name,
+                                fileUrl: S3Response.Location,
+                            });
+                        }
+                        else {
+                            req.body.documents.push({
+                                name: req.files[key].name,
+                                fileUrl: S3Response.Location,
+                            });
+                        }
                     }
                 }
+                imageUrl = req.body.documents[0].fileUrl;
             }
-            imageUrl = req.body.documents[0].fileUrl;
-        }
-        else {
-            imageUrl = "";
-        }
-        const price = { normal: parseInt(normal), express: parseInt(express) };
-        console.log(req.body.documents);
-        const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
-        if (newService) {
-            return res.status(200).send({
-                message: "Service created successfully",
-                success: true,
-                result: newService,
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to create the service",
-            });
+            else {
+                imageUrl = "";
+            }
+            const newService = yield service_model_1.ServiceModel.create(Object.assign(Object.assign({}, req.body), { price: price, imageUrl: imageUrl }));
+            if (newService) {
+                return res.status(200).send({
+                    message: "Service created successfully",
+                    success: true,
+                    result: newService,
+                });
+            }
+            else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to create the service",
+                });
+            }
         }
     }
     catch (error) {

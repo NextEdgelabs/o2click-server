@@ -16,3 +16,4 @@ exports.WorkOrderRoutes.post("/updateWorkOrderStatus", verify_jwt_token_1.verify
 exports.WorkOrderRoutes.post("/fetchWorkOrdersForEmployee", verify_jwt_token_1.verifyJwtToken, work_order_controller_1.fetchWorkOrdersForEmployee);
 exports.WorkOrderRoutes.post("/submitFeedback", verify_jwt_token_1.verifyJwtToken, work_order_controller_1.submitFeedback);
 exports.WorkOrderRoutes.post("/checkEligibiltyForInstantCashbackDiscount", verify_jwt_token_1.verifyJwtToken, work_order_controller_1.checkEligibiltyForInstantCashbackDiscount);
+exports.WorkOrderRoutes.post("/fetchSingleWorkOrderById", verify_jwt_token_1.verifyJwtToken, work_order_controller_1.fetchSingleWorkOrderById);

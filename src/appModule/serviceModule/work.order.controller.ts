@@ -316,7 +316,7 @@ export const updateWorkOrderTransactionStatus = async (req: Request, res: Respon
 
         const { workOrderId, status } = req.body;
 
-        const updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { trasactionStatus: status });
+        const updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
 
         if (updatedWorkOrder) {
             return res.status(200).send({

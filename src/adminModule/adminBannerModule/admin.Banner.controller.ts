@@ -9,14 +9,14 @@ export const fetchBanners = async (req: Request, res: Response) => {
     if (searchString == "") {
       var banners = await BannerModel.find({});
     } else {
-        var banners = await BannerModel.find({
-            $or: [
-                { link : {$regex: searchString, $options: "i"} },
-                { path : {$regex: searchString, $options: "i"} },
-            ],
-        });
+      var banners = await BannerModel.find({
+        $or: [
+          { link: { $regex: searchString, $options: "i" } },
+          { path: { $regex: searchString, $options: "i" } },
+        ],
+      });
     }
-    console.log(banners)
+    console.log(banners);
     if (banners) {
       return res.status(200).json({
         result: banners,
@@ -125,8 +125,10 @@ export const createBanner = async (req: any, res: Response) => {
 
 export const updateBanners = async (req: any, res: Response) => {
   try {
-    const { link, path, id } = req.body;
-    req.body.documents = [];
+    let imageUrl: String;
+    const { link, path, id,fileContent } = req.body;
+    console.log(req.body)
+    req.body.documents = []; 
     req.body.audioNotes = [];
 
     if (req.files != null) {
@@ -155,27 +157,25 @@ export const updateBanners = async (req: any, res: Response) => {
           }
         }
       }
-      const imageUrl = req.body.documents[0].fileUrl;
-      const updatedBanner = await BannerModel.findByIdAndUpdate(id, {
-        ...req.body,
-        imageUrl: imageUrl,
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = fileContent;
+    }
+
+    const updatedBanner = await BannerModel.findByIdAndUpdate(id, {
+      ...req.body,
+      imageUrl: imageUrl,
+    });
+    if (updatedBanner) {
+      return res.status(200).send({
+        message: "banner updated successfully",
+        success: true,
+        result: updatedBanner,
       });
-      if (updatedBanner) {
-        return res.status(200).send({
-          message: "banner updated successfully",
-          success: true,
-          result: updatedBanner,
-        });
-      } else {
-        return res.status(200).send({
-          success: false,
-          message: "Failed to update the banner",
-        });
-      }
     } else {
       return res.status(200).send({
         success: false,
-        message: "Banner is not Uploaded correctly!",
+        message: "Failed to update the banner",
       });
     }
   } catch (error) {

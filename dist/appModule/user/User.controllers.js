@@ -159,7 +159,7 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
             });
         }
         return res.status(200).json({
-            message: "Profile updated successfully",
+            message: "profileUpdatedSuccessfully",
             success: true,
             result: user,
         });
@@ -168,6 +168,7 @@ const updateProfile = (req, res, next) => __awaiter(void 0, void 0, void 0, func
         return res.status(200).send({
             success: false,
             error: error,
+            message: "failedToUpdateProfile",
         });
     }
 });
@@ -299,7 +300,7 @@ const manageAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, func
             return res.status(200).send({
                 success: true,
                 result: updatedCustomer,
-                message: setDefault ? 'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
+                message: setDefault ? 'Address set to default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
             });
         }
         else if (deleteAddress) {

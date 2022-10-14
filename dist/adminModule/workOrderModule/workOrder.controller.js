@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchworkOrderWithId = void 0;
+exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchExpressServiceCount = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
@@ -46,6 +46,32 @@ const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.fetchworkOrderWithId = fetchworkOrderWithId;
+const fetchExpressServiceCount = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const expressServiceCount = yield work_order_model_1.WorkOrderModel.findOne({ isUrgent: true }).countDocuments();
+        if (expressServiceCount) {
+            return res.status(200).send({
+                message: "expressServiceCount fetched successfully",
+                success: true,
+                result: expressServiceCount,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch expressServiceCount",
+            });
+        }
+    }
+    catch (err) {
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed to fetch workorder requests",
+            error: err,
+        });
+    }
+});
+exports.fetchExpressServiceCount = fetchExpressServiceCount;
 const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { status, user, accessUserRole } = req.body;
@@ -58,14 +84,14 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
                     customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                }).populate("customer");
+                }).populate("customer").sort({ isUrgent: 1 });
             }
             else {
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
                     manager: user,
                     customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                }).populate("customer");
+                }).populate("customer").sort({ isUrgent: 1 });
             }
         }
         else {
@@ -76,7 +102,7 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
             if (accessUserRole != "Admin") {
                 condition.manager = user;
             }
-            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate("customer");
+            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate("customer").sort({ isUrgent: 1 });
         }
         if (workOrder) {
             return res.status(200).send({

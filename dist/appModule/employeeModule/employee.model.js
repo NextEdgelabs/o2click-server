@@ -73,6 +73,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
 ], Employee.prototype, "imageUrl", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: new Date() }),
+    __metadata("design:type", Date)
+], Employee.prototype, "lastActiveTime", void 0);
 exports.Employee = Employee;
 exports.EmployeeModel = (0, typegoose_1.getModelForClass)(Employee, {
     schemaOptions: { timestamps: true },

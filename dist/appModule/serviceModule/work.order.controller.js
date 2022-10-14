@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -24,18 +24,27 @@ const message_model_1 = require("../chatModule/message.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 const customer_model_1 = require("../customerModule/customer.model");
 const axios_1 = __importDefault(require("axios"));
+const holiday_model_1 = require("../holidayModule/holiday.model");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { dueDate, user, service, totalAmount, walletAmount, cashAmount } = req.body;
+        const { user, service, totalAmount, walletAmount, cashAmount } = req.body;
+        let { dueDate } = req.body;
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
-        req.body.customerDueDate = dueDate;
-        req.body.employeeDueDate = dueDate;
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
         req.body.cashbackAmount = Number(req.body.cashbackAmount);
         req.body.cashbackGiven = JSON.parse(req.body.cashbackGiven);
         req.body.wasInstantCashback = JSON.parse(req.body.wasInstantCashback);
+        dueDate = new Date(dueDate);
+        const holidays = yield holiday_model_1.HolidayModel.find({
+            date: { $gte: new Date(), $lte: dueDate }
+        });
+        if (holidays) {
+            dueDate.setDate(dueDate.getDate() + holidays.length);
+            req.body.customerDueDate = dueDate;
+            req.body.employeeDueDate = dueDate;
+        }
         let updatedWalletCustomer;
         if (walletAmount > 0) {
             const customer = yield customer_model_1.CustomerModel.findById(user);
@@ -271,7 +280,7 @@ exports.fetchChatRoomById = fetchChatRoomById;
 const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId, status } = req.body;
-        const updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { trasactionStatus: status });
+        const updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
         if (updatedWorkOrder) {
             return res.status(200).send({
                 message: "Transaction status updated successfully",
@@ -317,6 +326,33 @@ function autoRefund(amount, paymentId) {
         }));
     });
 }
+const fetchSingleWorkOrderById = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { orderId } = req.body;
+        const workOrder = yield work_order_model_1.WorkOrderModel.findById(orderId)
+            .populate("service");
+        if (workOrder) {
+            return res.status(200).send({
+                message: "Work order fetched successfully",
+                success: true,
+                result: workOrder,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch work order",
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            message: "Failed to fetch work order",
+        });
+    }
+});
+exports.fetchSingleWorkOrderById = fetchSingleWorkOrderById;
 const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId, status, roleToUpdate } = req.body;

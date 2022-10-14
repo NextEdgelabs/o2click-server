@@ -19,6 +19,7 @@ import { AdminConfigRoutes } from "./adminModule/adminConfigModule/admin.Config.
 import { AdminTransactionRoutes } from "./adminModule/adminTransactionModule/admin.Transaction.routes";
 import { AdminBannerRoutes } from "./adminModule/adminBannerModule/admin.Banner.routes";
 import { BannerRoutes } from "./appModule/bannerModule/banner.routes";
+import { HolidayRoutes } from "./appModule/holidayModule/holiday.routes";
 import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/adminWithdrawal.routes";
 import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
 import { AdminNotificationRoutes } from "./adminModule/adminNotificationModule/admin.Notification.routes";
@@ -90,6 +91,9 @@ app.use("/notification", NotificationRoutes);
 
 // api/banner
 app.use("/banner", BannerRoutes);
+
+// api/banner
+app.use("/holiday", HolidayRoutes);
 
 
 

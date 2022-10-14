@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.isMobileNoExist = void 0;
+exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.checkAndUpdateLastActiveTime = exports.isMobileNoExist = void 0;
 const employee_model_1 = require("../../../appModule/employeeModule/employee.model");
 const employee_model_2 = require("../../../appModule/employeeModule/employee.model");
 const jsonwebtoken_1 = require("jsonwebtoken");
@@ -50,6 +50,39 @@ const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function
     }
 });
 exports.isMobileNoExist = isMobileNoExist;
+const checkAndUpdateLastActiveTime = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        console.log(req.body.mobileNo);
+        const employeeExist = yield employee_model_2.EmployeeModel.findOne({
+            phone: req.body.mobileNo,
+            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE }
+        });
+        console.log(employeeExist);
+        if (employeeExist) {
+            yield employee_model_2.EmployeeModel.findByIdAndUpdate(employeeExist._id, { lastActiveTime: new Date() });
+            return res.status(200).send({
+                message: "Mobile Number found",
+                success: true,
+                result: employeeExist,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Mobile Number  not found"
+            });
+        }
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(200).send({
+            dsuccess: false,
+            message: "Failed",
+            error: err,
+        });
+    }
+});
+exports.checkAndUpdateLastActiveTime = checkAndUpdateLastActiveTime;
 const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { mobileNo, employee = false } = req.body;
     var user;

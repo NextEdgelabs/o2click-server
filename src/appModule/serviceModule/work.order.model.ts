@@ -142,6 +142,9 @@ export class WorkOrder {
     @prop({ default: 0 })
     cashbackAmount: number;
 
+    @prop()
+    stuckReason: string;
+
 }
 
 export const WorkOrderModel = getModelForClass(WorkOrder, {

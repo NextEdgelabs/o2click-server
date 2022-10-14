@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateCashbackInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -38,10 +38,15 @@ const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function
 exports.fetchConfigInfo = fetchConfigInfo;
 const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { razorpay_id, tax_id, tax, id } = req.body;
+        const { razorpay_id, tax_id, tax, id, isPercent, employeeCut, employeeCut_id, } = req.body;
+        let value = {
+            cut: employeeCut,
+            isPercent: isPercent,
+        };
         console.log(req.body);
         const updatedRezorpay = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(razorpay_id, { value: id }, { new: true });
         const updatedTax = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(tax_id, { value: tax }, { new: true });
+        const updatedEmployeeCut = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(employeeCut_id, { value: value }, { new: true });
         if (updatedRezorpay && updatedTax) {
             return res.status(200).send({
                 message: "Config Updated successfully",
@@ -49,6 +54,7 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 result: {
                     updatedRezorpay,
                     updatedTax,
+                    updatedEmployeeCut,
                 },
             });
         }
@@ -90,6 +96,29 @@ const fetchCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, functi
     }
 });
 exports.fetchCashbackInfo = fetchCashbackInfo;
+const fetchEmployeeCutInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.find({ commonType: "EmployeeCut" });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.fetchEmployeeCutInfo = fetchEmployeeCutInfo;
 const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id, isPercent, cashBack, orderCount } = req.body;

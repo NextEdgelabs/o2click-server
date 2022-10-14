@@ -11,4 +11,5 @@ exports.AdminConfigRoutes = express_1.default.Router();
 exports.AdminConfigRoutes.get("/fetchConfigInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.fetchConfigInfo);
 exports.AdminConfigRoutes.post("/updateConfigInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.updateConfigInfo);
 exports.AdminConfigRoutes.get("/fetchCashbackInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.fetchCashbackInfo);
+exports.AdminConfigRoutes.get("/fetchEmployeeCutInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.fetchEmployeeCutInfo);
 exports.AdminConfigRoutes.post("/updateCashbackInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.updateCashbackInfo);

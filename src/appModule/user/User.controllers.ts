@@ -227,14 +227,16 @@ export const updateProfile = async (
     }
 
     return res.status(200).json({
-      message: "Profile updated successfully",
+      message: "profileUpdatedSuccessfully",
       success: true,
       result: user,
     });
+
   } catch (error) {
     return res.status(200).send({
       success: false,
       error: error,
+      message: "failedToUpdateProfile",
     });
   }
 };
@@ -431,7 +433,7 @@ export const manageAddress = async (
       return res.status(200).send({
         success: true,
         result: updatedCustomer,
-        message: setDefault ? 'Address set on Default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
+        message: setDefault ? 'Address set to default' : `Address ${address['id'] != '' ? 'updated' : 'added'}  successfully`,
       });
 
     } else if (deleteAddress) {

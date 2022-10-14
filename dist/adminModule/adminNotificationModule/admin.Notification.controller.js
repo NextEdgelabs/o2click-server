@@ -18,9 +18,12 @@ const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, functi
     try {
         const { user, accessUserRole } = req.body;
         console.log(req.body);
-        let conditions = {};
-        if (accessUserRole == 'Manager') {
-            conditions['manager'] = user;
+        let conditions = { $or: [] };
+        if (accessUserRole == "Manager") {
+            conditions.$or.push({ manager: user });
+        }
+        else if (accessUserRole == "Admin") {
+            conditions.$or.push({ manager: { $exists: 1 } });
         }
         console.log(conditions);
         const notification = yield notification_1.NotificationModel.find(conditions);
@@ -59,8 +62,10 @@ const redirectToNotification = (req, res) => __awaiter(void 0, void 0, void 0, f
                 message: "redirected successfully",
                 success: true,
                 result: {
-                    order, transaction, message
-                }
+                    order,
+                    transaction,
+                    message,
+                },
             });
         }
         else {

@@ -4,6 +4,7 @@ import {
   TransactionStatus,
   WorkOrderModel,
 } from "../../appModule/serviceModule/work.order.model";
+import { TransactionModel } from "../../appModule/transactionModule/transaction.model";
 import {
   EmployeeModel,
   EmployeeType,
@@ -63,6 +64,15 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
     const completed = await WorkOrderModel.find(completeCondition).countDocuments();
     const order = await WorkOrderModel.find(orderCondition).countDocuments();
     const todaysOrder = await WorkOrderModel.find({createdAt: {$gte: start, $lt: end}}).countDocuments();
+    const revenue = await TransactionModel.aggregate([
+        {
+          $group:
+          {
+            _id:"$transactionType",
+            totalAmount:{ $sum: "$cashAmount"}
+          }
+        }
+    ]);console.log(revenue)
 
     if (
       workOrders ||
@@ -71,7 +81,8 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       pending ||
       completed ||
       order ||
-      todaysOrder
+      todaysOrder ||
+      revenue
     ) {
       return res.status(200).send({
         message: "Dashboard details fetched successfully",
@@ -84,6 +95,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
           pending: pending,
           completed: completed,
           todaysOrder: todaysOrder,
+          revenue:revenue
         },
       });
     } else {

@@ -54,7 +54,7 @@ export const AddServices = async (req: any, res: Response) => {
 
       
     if (req.files != null) {
-      if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+      if (req.files == null ? 0 : Object.keys(req.files).length > 0) {                                        
         for (const key in req.files) {
           let S3Response: any;
           let fileName = `${req.files[key].name}`;

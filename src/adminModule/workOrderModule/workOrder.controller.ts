@@ -329,7 +329,7 @@ export const fetchSiteStats = async (req: Request, res: Response) => {
         customerDueDate : {$gt : new Date()},
       }).countDocuments();
 
-    if (assigned || completed || inprogress || overdue ) {
+    // if (assigned || completed || inprogress || overdue ) {
       return res.status(200).send({
         message: " workorders fetched successfully",
         success: true,
@@ -340,12 +340,12 @@ export const fetchSiteStats = async (req: Request, res: Response) => {
           overdue: overdue
         },
       });
-    } else {
-      return res.status(200).send({
-        success: false,
-        message: "Failed to fetch  workorders",
-      });
-    }
+    // } else {
+    //   return res.status(200).send({
+    //     success: false,
+    //     message: "Failed to fetch  workorders",
+    //   });
+    // }
   } catch (err) {
     return res.status(400).send({
       success: false,

@@ -16,7 +16,7 @@ export const fetchBanners = async (req: Request, res: Response) => {
         ],
       });
     }
-    console.log(banners);
+
     if (banners) {
       return res.status(200).json({
         result: banners,

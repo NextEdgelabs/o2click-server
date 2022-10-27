@@ -1,7 +1,13 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchDashboardData } from "./adminDashboard.controller";
+import { fetchDashboardData, fetchRevenueData, fetchTaskData } from "./adminDashboard.controller";
 export const AdminDashboardRoutes: Router = express.Router();
 
 // /api/adminDashboard/fetchDashboardData
-AdminDashboardRoutes.get("/fetchDashboardData",verifyJwtToken, fetchDashboardData)
+AdminDashboardRoutes.get("/fetchDashboardData",verifyJwtToken, fetchDashboardData);
+
+// /api/adminDashboard/fetchRevenueData
+AdminDashboardRoutes.post("/fetchRevenueData",verifyJwtToken, fetchRevenueData);
+
+// /api/adminDashboard/fetchTaskData
+AdminDashboardRoutes.post("/fetchTaskData",verifyJwtToken, fetchTaskData);

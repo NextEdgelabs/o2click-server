@@ -125,7 +125,9 @@ export const createBanner = async (req: any, res: Response) => {
 
 export const updateBanners = async (req: any, res: Response) => {
   try {
-    const { link, path, id } = req.body;
+    let imageUrl: String;
+    const { link, path, id, fileContent } = req.body;
+    console.log(req.body)
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -155,27 +157,25 @@ export const updateBanners = async (req: any, res: Response) => {
           }
         }
       }
-      const imageUrl = req.body.documents[0].fileUrl;
-      const updatedBanner = await BannerModel.findByIdAndUpdate(id, {
-        ...req.body,
-        imageUrl: imageUrl,
+      imageUrl = req.body.documents[0].fileUrl;
+    } else {
+      imageUrl = fileContent;
+    }
+
+    const updatedBanner = await BannerModel.findByIdAndUpdate(id, {
+      ...req.body,
+      imageUrl: imageUrl,
+    });
+    if (updatedBanner) {
+      return res.status(200).send({
+        message: "banner updated successfully",
+        success: true,
+        result: updatedBanner,
       });
-      if (updatedBanner) {
-        return res.status(200).send({
-          message: "banner updated successfully",
-          success: true,
-          result: updatedBanner,
-        });
-      } else {
-        return res.status(200).send({
-          success: false,
-          message: "Failed to update the banner",
-        });
-      }
     } else {
       return res.status(200).send({
         success: false,
-        message: "Banner is not Uploaded correctly!",
+        message: "Failed to update the banner",
       });
     }
   } catch (error) {

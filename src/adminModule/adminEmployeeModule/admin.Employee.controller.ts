@@ -435,7 +435,7 @@ export const fetchLoginUser = async (req: Request, res: Response) => {
 
 export const changeProfileImage = async (req: any, res: Response) => {
   try {
-    const {id} = req.body;
+    const { id } = req.body;
     req.body.documents = [];
     let imageUrl: String;
 
@@ -470,7 +470,9 @@ export const changeProfileImage = async (req: any, res: Response) => {
       imageUrl = "";
     }
     console.log(imageUrl);
-    const employees = await EmployeeModel.findByIdAndUpdate(id,{imageUrl : imageUrl});
+    const employees = await EmployeeModel.findByIdAndUpdate(id, {
+      imageUrl: imageUrl,
+    });
     if (employees) {
       return res.status(200).send({
         message: "Employee profile image changed successfully",
@@ -494,8 +496,10 @@ export const changeProfileImage = async (req: any, res: Response) => {
 
 export const removeProfileImage = async (req: Request, res: Response) => {
   try {
-    const {id} = req.body;
-    const employees = await EmployeeModel.findByIdAndUpdate(id,{ imageUrl: '' });
+    const { id } = req.body;
+    const employees = await EmployeeModel.findByIdAndUpdate(id, {
+      imageUrl: "",
+    });
     if (employees) {
       return res.status(200).send({
         message: "Employee profile image removed successfully",
@@ -519,8 +523,12 @@ export const removeProfileImage = async (req: Request, res: Response) => {
 
 export const updateProfileDetails = async (req: any, res: Response) => {
   try {
-    const {name, address, email, id} = req.body;
-    const employees = await EmployeeModel.findByIdAndUpdate(id,{fullName:name, email:email, empAddress:address});
+    const { name, address, email, id } = req.body;
+    const employees = await EmployeeModel.findByIdAndUpdate(id, {
+      fullName: name,
+      email: email,
+      empAddress: address,
+    });
     if (employees) {
       return res.status(200).send({
         message: "Employee profile details updated successfully",
@@ -541,4 +549,3 @@ export const updateProfileDetails = async (req: any, res: Response) => {
     });
   }
 };
-

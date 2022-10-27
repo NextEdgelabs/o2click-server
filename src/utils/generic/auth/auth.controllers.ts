@@ -1,8 +1,7 @@
 import { Response, Request, NextFunction } from "express";
-import { EmployeeType } from "../../../appModule/employeeModule/employee.model"
+import { EmployeeType } from "../../../appModule/employeeModule/employee.model";
 import { EmployeeModel } from "../../../appModule/employeeModule/employee.model";
 import { sign } from "jsonwebtoken";
-
 
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
@@ -10,14 +9,11 @@ const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
 const templateId = process.env.MSG91TEMPLATEID;
 
 export const isMobileNoExist = async (req: Request, res: Response) => {
-
   try {
-    console.log(req.body.mobileNo)
     const employeeExist = await EmployeeModel.findOne({
       phone: req.body.mobileNo,
-      employeeType: { $ne: EmployeeType.EMPLOYEE }
-    })
-    console.log(employeeExist)
+      employeeType: { $ne: EmployeeType.EMPLOYEE },
+    });
     if (employeeExist) {
       return res.status(200).send({
         message: "Mobile Number found",
@@ -25,61 +21,56 @@ export const isMobileNoExist = async (req: Request, res: Response) => {
         result: employeeExist,
         accessToken: await createAccessTokenForAdmin(employeeExist._id),
       });
-
     } else {
       return res.status(200).send({
         success: false,
-        message: "Mobile Number  not found"
+        message: "Mobile Number  not found",
       });
-
     }
-
   } catch (err) {
-    console.log(err)
+    console.log(err);
     return res.status(200).send({
       dsuccess: false,
       message: "Failed",
       error: err,
-    })
+    });
   }
+};
 
-}
-
-export const checkAndUpdateLastActiveTime = async (req: Request, res: Response) => {
-
+export const checkAndUpdateLastActiveTime = async (
+  req: Request,
+  res: Response
+) => {
   try {
-    console.log(req.body.mobileNo);
     const employeeExist = await EmployeeModel.findOne({
       phone: req.body.mobileNo,
-      employeeType: { $ne: EmployeeType.EMPLOYEE }
-    })
-    console.log(employeeExist);
+      employeeType: { $ne: EmployeeType.EMPLOYEE },
+    });
+
     if (employeeExist) {
-      await EmployeeModel.findByIdAndUpdate(employeeExist._id,{lastActiveTime:new Date()});
+      await EmployeeModel.findByIdAndUpdate(employeeExist._id, {
+        lastActiveTime: new Date(),
+      });
       return res.status(200).send({
         message: "Mobile Number found",
         success: true,
         result: employeeExist,
       });
-
     } else {
       return res.status(200).send({
         success: false,
-        message: "Mobile Number  not found"
+        message: "Mobile Number  not found",
       });
-
     }
-
   } catch (err) {
-    console.log(err)
+    console.log(err);
     return res.status(200).send({
       dsuccess: false,
       message: "Failed",
       error: err,
-    })
+    });
   }
-
-}
+};
 
 export const sendOTPtoUser = async (
   req: Request,
@@ -102,7 +93,7 @@ export const sendOTPtoUser = async (
       return res.status(200).send({
         success: true,
         employeeExists: false,
-        result: { 'type': 'fail' },
+        result: { type: "fail" },
       });
     }
   }
@@ -114,11 +105,10 @@ export const sendOTPtoUser = async (
     URL = `https://api.msg91.com/api/v5/otp?template_id=${templateId}&mobile=91${mobileNo}&authkey=${process.env.MSG91AUTHKEY}&otp_length=6`;
   }
 
-
   return res.status(200).send({
     success: true,
     employeeExists: true,
-    result: { 'type': 'success' },
+    result: { type: "success" },
   });
 
   // axios
@@ -179,7 +169,7 @@ export const verifyOTPofUser = async (
 
   res.status(200).send({
     success: true,
-    result: { 'type': 'success' },
+    result: { type: "success" },
   });
 
   // axios

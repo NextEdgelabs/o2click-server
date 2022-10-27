@@ -79,6 +79,9 @@ export class WorkOrder {
     @prop({ ref: () => Customer })
     customer: Ref<Customer>;
 
+    @prop()
+    address: Object;
+
     @prop({ ref: () => Employee })
     employee: Ref<Employee>;
 

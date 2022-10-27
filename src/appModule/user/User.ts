@@ -66,18 +66,6 @@ export class User {
   @prop()
   avatar: string;
 
-  @prop()
-  currentAddress: {
-    "index": number,
-    "type": String,
-    "residence": String
-    "area": String,
-    "city": String,
-    "state": String,
-    "pincode": String,
-    "landmark": String,
-  };
-
   @prop({ type: Address })
   addresses: Address[];
 

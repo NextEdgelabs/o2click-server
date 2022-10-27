@@ -26,7 +26,7 @@ export const fetchAllServices = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
+    
     return res.status(200).send({
       success: false,
       message: "Failed to fetch services",
@@ -103,7 +103,7 @@ export const AddServices = async (req: any, res: Response) => {
       }
     }
   } catch (error) {
-    console.log(error);
+    
     return res.status(200).send({
       success: false,
       message: "Failed to create the service",
@@ -172,7 +172,7 @@ export const updateServices = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
+    
     return res.status(200).send({
       success: false,
       message: "Failed to update the service",

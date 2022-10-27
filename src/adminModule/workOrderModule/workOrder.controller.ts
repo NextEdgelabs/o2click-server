@@ -73,8 +73,6 @@ export const fetchExpressServiceCount = async (req: Request, res: Response) => {
 export const fetchWorkOrders = async (req: Request, res: Response) => {
   try {
     let { status, user, accessUserRole } = req.body;
-    console.log(req.body);
-    console.log(req.body);
     let workOrder;
 
     if (status == "Overdue") {
@@ -164,7 +162,6 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
 export const setCompletedResponse = async (req: any, res: Response) => {
   try {
     const { text, workOrderId } = req.body;
-    console.log(req.body);
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -261,15 +258,12 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         result: order,
       });
     } else {
-      console.log("else");
       return res.status(200).send({
         success: false,
         message: "Failed to submit final response",
       });
     }
   } catch (err) {
-    console.log("error");
-    console.log(err);
     return res.status(200).send({
       dsuccess: false,
       message: "Failed to fetch service requests",

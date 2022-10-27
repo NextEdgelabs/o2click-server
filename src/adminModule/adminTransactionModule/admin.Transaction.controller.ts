@@ -43,7 +43,7 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
 
       var end = new Date(date);
       end.setHours(23, 59, 59, 999);
-      console.log(date);
+
       conditions["createdAt"] = { $gte: start, $lt: end };
     }
     if (amountRange == "moreThan1200") {
@@ -59,7 +59,6 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
       conditions["totalAmount"] = { $lt: 400 };
     }
 
-    console.log(conditions);
     const services = await TransactionModel.find(conditions)
       .populate("customer")
       .populate("service")
@@ -78,7 +77,6 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error); 
     return res.status(200).send({
       success: false,
       message: "Failed to fetch transaction",

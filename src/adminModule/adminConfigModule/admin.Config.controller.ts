@@ -45,7 +45,7 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
       cut: employeeCut,
       isPercent: isPercent,
     };
-    console.log(req.body);
+
     const updatedRezorpay = await AppConfigModel.findByIdAndUpdate(
       razorpay_id,
       { value: id },
@@ -61,7 +61,7 @@ export const updateConfigInfo = async (req: Request, res: Response) => {
       { value: value },
       { new: true }
     );
-    if (updatedRezorpay && updatedTax ) {
+    if (updatedRezorpay && updatedTax) {
       return res.status(200).send({
         message: "Config Updated successfully",
         success: true,
@@ -132,7 +132,7 @@ export const fetchEmployeeCutInfo = async (req: Request, res: Response) => {
 export const updateCashbackInfo = async (req: Request, res: Response) => {
   try {
     const { id, isPercent, cashBack, orderCount } = req.body;
-    console.log(req.body);
+
     let value = {
       orderCount: parseInt(orderCount),
       amountPerOrder: {

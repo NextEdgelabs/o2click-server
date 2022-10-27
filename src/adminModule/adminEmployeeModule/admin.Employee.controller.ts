@@ -34,7 +34,6 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
     if (value == "greaterThenThree") {
       conditions["assignedCount"] = { $gte: 3 };
     }
-    console.log(conditions);
 
     if (admins) {
       conditions.$or.push({ employeeType: EmployeeType.ADMIN });
@@ -202,7 +201,7 @@ export const addEmployee = async (req: any, res: Response) => {
         { phone: req.body.phone },
       ],
     });
-    console.log(employee);
+
     if (employee) {
       return res.status(200).send({
         message:
@@ -226,7 +225,6 @@ export const addEmployee = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to create the service",
@@ -346,7 +344,6 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to update the service",
@@ -400,7 +397,6 @@ export const fetchAllServices = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to fetch services",
@@ -469,7 +465,7 @@ export const changeProfileImage = async (req: any, res: Response) => {
     } else {
       imageUrl = "";
     }
-    console.log(imageUrl);
+
     const employees = await EmployeeModel.findByIdAndUpdate(id, {
       imageUrl: imageUrl,
     });

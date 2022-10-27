@@ -45,7 +45,9 @@ export const fetchworkOrderWithId = async (req: Request, res: Response) => {
 
 export const fetchExpressServiceCount = async (req: Request, res: Response) => {
   try {
-    const expressServiceCount = await WorkOrderModel.findOne({ isUrgent: true }).countDocuments();
+    const expressServiceCount = await WorkOrderModel.findOne({
+      isUrgent: true,
+    }).countDocuments();
 
     if (expressServiceCount) {
       return res.status(200).send({
@@ -68,7 +70,6 @@ export const fetchExpressServiceCount = async (req: Request, res: Response) => {
   }
 };
 
-
 export const fetchWorkOrders = async (req: Request, res: Response) => {
   try {
     let { status, user, accessUserRole } = req.body;
@@ -82,13 +83,17 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
         workOrder = await WorkOrderModel.find({
           employeeDueDate: { $lt: currentDate },
           customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
-        }).populate("customer").sort( { isUrgent: 1 } );
+        })
+          .populate("customer")
+          .sort({ isUrgent: 1 });
       } else {
         workOrder = await WorkOrderModel.find({
           employeeDueDate: { $lt: currentDate },
           manager: user,
           customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
-        }).populate("customer").sort( { isUrgent: 1 } );
+        })
+          .populate("customer")
+          .sort({ isUrgent: 1 });
       }
     } else {
       let condition: any = { employeeServiceStatus: status };
@@ -101,7 +106,9 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
       // else {
       //     // workOrder = await WorkOrderModel.find(condition).populate('customer');
       // }
-      workOrder = await WorkOrderModel.find(condition).populate("customer").sort( { isUrgent: 1 } );
+      workOrder = await WorkOrderModel.find(condition)
+        .populate("customer")
+        .sort({ isUrgent: 1 });
     }
 
     if (workOrder) {
@@ -326,26 +333,19 @@ export const fetchSiteStats = async (req: Request, res: Response) => {
       updatedAt: { $gte: start, $lt: end },
     }).countDocuments();
     let overdue = await WorkOrderModel.find({
-        customerDueDate : {$gt : new Date()},
-      }).countDocuments();
+      customerDueDate: { $gt: new Date() },
+    }).countDocuments();
 
-    // if (assigned || completed || inprogress || overdue ) {
-      return res.status(200).send({
-        message: " workorders fetched successfully",
-        success: true,
-        result: {
-          assigned: assigned,
-          completed: completed,
-          inprogress: inprogress,
-          overdue: overdue
-        },
-      });
-    // } else {
-    //   return res.status(200).send({
-    //     success: false,
-    //     message: "Failed to fetch  workorders",
-    //   });
-    // }
+    return res.status(200).send({
+      message: " Site Stats fetched successfully",
+      success: true,
+      result: {
+        assigned: assigned,
+        completed: completed,
+        inprogress: inprogress,
+        overdue: overdue,
+      },
+    });
   } catch (err) {
     return res.status(400).send({
       success: false,

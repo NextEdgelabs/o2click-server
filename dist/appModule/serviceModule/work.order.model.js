@@ -91,6 +91,10 @@ __decorate([
     __metadata("design:type", Object)
 ], WorkOrder.prototype, "customer", void 0);
 __decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Object)
+], WorkOrder.prototype, "address", void 0);
+__decorate([
     (0, typegoose_1.prop)({ ref: () => employee_model_1.Employee }),
     __metadata("design:type", Object)
 ], WorkOrder.prototype, "employee", void 0);

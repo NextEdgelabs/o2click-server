@@ -89,10 +89,6 @@ __decorate([
     __metadata("design:type", String)
 ], User.prototype, "avatar", void 0);
 __decorate([
-    (0, typegoose_1.prop)(),
-    __metadata("design:type", Object)
-], User.prototype, "currentAddress", void 0);
-__decorate([
     (0, typegoose_1.prop)({ type: Address }),
     __metadata("design:type", Array)
 ], User.prototype, "addresses", void 0);

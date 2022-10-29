@@ -9,22 +9,21 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.checkAndUpdateLastActiveTime = exports.isMobileNoExist = void 0;
+exports.changes3url = exports.verifyOTPofUser = exports.resendOTPtoUser = exports.sendOTPtoUser = exports.checkAndUpdateLastActiveTime = exports.isMobileNoExist = void 0;
 const employee_model_1 = require("../../../appModule/employeeModule/employee.model");
 const employee_model_2 = require("../../../appModule/employeeModule/employee.model");
 const jsonwebtoken_1 = require("jsonwebtoken");
+const work_order_model_1 = require("./../../../appModule/serviceModule/work.order.model");
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
 const sendOtp = new SendOtp(process.env.MSG91AUTHKEY);
 const templateId = process.env.MSG91TEMPLATEID;
 const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        console.log(req.body.mobileNo);
         const employeeExist = yield employee_model_2.EmployeeModel.findOne({
             phone: req.body.mobileNo,
-            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE }
+            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE },
         });
-        console.log(employeeExist);
         if (employeeExist) {
             return res.status(200).send({
                 message: "Mobile Number found",
@@ -36,7 +35,7 @@ const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function
         else {
             return res.status(200).send({
                 success: false,
-                message: "Mobile Number  not found"
+                message: "Mobile Number  not found",
             });
         }
     }
@@ -52,14 +51,14 @@ const isMobileNoExist = (req, res) => __awaiter(void 0, void 0, void 0, function
 exports.isMobileNoExist = isMobileNoExist;
 const checkAndUpdateLastActiveTime = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        console.log(req.body.mobileNo);
         const employeeExist = yield employee_model_2.EmployeeModel.findOne({
             phone: req.body.mobileNo,
-            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE }
+            employeeType: { $ne: employee_model_1.EmployeeType.EMPLOYEE },
         });
-        console.log(employeeExist);
         if (employeeExist) {
-            yield employee_model_2.EmployeeModel.findByIdAndUpdate(employeeExist._id, { lastActiveTime: new Date() });
+            yield employee_model_2.EmployeeModel.findByIdAndUpdate(employeeExist._id, {
+                lastActiveTime: new Date(),
+            });
             return res.status(200).send({
                 message: "Mobile Number found",
                 success: true,
@@ -69,7 +68,7 @@ const checkAndUpdateLastActiveTime = (req, res) => __awaiter(void 0, void 0, voi
         else {
             return res.status(200).send({
                 success: false,
-                message: "Mobile Number  not found"
+                message: "Mobile Number  not found",
             });
         }
     }
@@ -97,7 +96,7 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
             return res.status(200).send({
                 success: true,
                 employeeExists: false,
-                result: { 'type': 'fail' },
+                result: { type: "fail" },
             });
         }
     }
@@ -111,7 +110,7 @@ const sendOTPtoUser = (req, res, next) => __awaiter(void 0, void 0, void 0, func
     return res.status(200).send({
         success: true,
         employeeExists: true,
-        result: { 'type': 'success' },
+        result: { type: "success" },
     });
 });
 exports.sendOTPtoUser = sendOTPtoUser;
@@ -145,7 +144,7 @@ const verifyOTPofUser = (req, res, next) => __awaiter(void 0, void 0, void 0, fu
     const URL = `https://api.msg91.com/api/v5/otp/verify?authkey=${process.env.MSG91AUTHKEY}&mobile=91${mobileNo}&otp=${otp}`;
     res.status(200).send({
         success: true,
-        result: { 'type': 'success' },
+        result: { type: "success" },
     });
 });
 exports.verifyOTPofUser = verifyOTPofUser;
@@ -155,3 +154,57 @@ const createAccessTokenForAdmin = (userId) => __awaiter(void 0, void 0, void 0, 
     });
     return token;
 });
+const changes3url = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const wos = yield work_order_model_1.WorkOrderModel.find();
+        if (wos) {
+            for (let i = 0; i < wos.length; i++) {
+                wos[i].documents.forEach((d) => {
+                    if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+                        d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+                    }
+                });
+                wos[i].audioNotes.forEach((d) => {
+                    if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+                        d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+                    }
+                });
+                if (wos[i].finalResponse) {
+                    wos[i].finalResponse.documents.forEach((d) => {
+                        if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+                            d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+                        }
+                    });
+                    wos[i].finalResponse.audioNotes.forEach((d) => {
+                        if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+                            d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+                        }
+                    });
+                }
+                const updated = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(wos[i]._id, {
+                    documents: wos[i].documents,
+                    audioNotes: wos[i].audioNotes,
+                    finalResponse: wos[i].finalResponse,
+                });
+            }
+        }
+        if (!wos) {
+            return res.status(200).send({
+                message: 'Failed',
+                success: false,
+            });
+        }
+        return res.status(200).send({
+            message: 'Success',
+            success: true,
+        });
+    }
+    catch (e) {
+        return res.status(200).send({
+            message: 'Failed',
+            success: false,
+            e: e,
+        });
+    }
+});
+exports.changes3url = changes3url;

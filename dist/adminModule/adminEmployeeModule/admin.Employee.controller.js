@@ -442,7 +442,9 @@ const changeProfileImage = (req, res) => __awaiter(void 0, void 0, void 0, funct
             imageUrl = "";
         }
         console.log(imageUrl);
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { imageUrl: imageUrl });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            imageUrl: imageUrl,
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile image changed successfully",
@@ -469,7 +471,9 @@ exports.changeProfileImage = changeProfileImage;
 const removeProfileImage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { imageUrl: '' });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            imageUrl: "",
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile image removed successfully",
@@ -496,7 +500,11 @@ exports.removeProfileImage = removeProfileImage;
 const updateProfileDetails = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { name, address, email, id } = req.body;
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { fullName: name, email: email, empAddress: address });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            fullName: name,
+            email: email,
+            empAddress: address,
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile details updated successfully",

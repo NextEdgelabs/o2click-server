@@ -135,7 +135,9 @@ const createBanner = (req, res) => __awaiter(void 0, void 0, void 0, function* (
 exports.createBanner = createBanner;
 const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { link, path, id } = req.body;
+        let imageUrl;
+        const { link, path, id, fileContent } = req.body;
+        console.log(req.body);
         req.body.documents = [];
         req.body.audioNotes = [];
         if (req.files != null) {
@@ -162,26 +164,23 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
                     }
                 }
             }
-            const imageUrl = req.body.documents[0].fileUrl;
-            const updatedBanner = yield banner_model_1.BannerModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }));
-            if (updatedBanner) {
-                return res.status(200).send({
-                    message: "banner updated successfully",
-                    success: true,
-                    result: updatedBanner,
-                });
-            }
-            else {
-                return res.status(200).send({
-                    success: false,
-                    message: "Failed to update the banner",
-                });
-            }
+            imageUrl = req.body.documents[0].fileUrl;
+        }
+        else {
+            imageUrl = fileContent;
+        }
+        const updatedBanner = yield banner_model_1.BannerModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }));
+        if (updatedBanner) {
+            return res.status(200).send({
+                message: "banner updated successfully",
+                success: true,
+                result: updatedBanner,
+            });
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Banner is not Uploaded correctly!",
+                message: "Failed to update the banner",
             });
         }
     }

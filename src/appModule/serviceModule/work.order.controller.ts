@@ -22,6 +22,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         req.body.customer = user;
         // req.body.customerDueDate = dueDate;
         // req.body.employeeDueDate = dueDate;
+        req.body.address = JSON.parse(req.body.address);
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
 
         req.body.cashbackAmount = Number(req.body.cashbackAmount);

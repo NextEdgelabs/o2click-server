@@ -32,7 +32,6 @@ export const fetchAllUsers = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to fetch user",

@@ -28,7 +28,6 @@ export const fetchBanners = async (req: Request, res: Response) => {
       });
     }
   } catch (e) {
-    console.log(e);
     return res.status(200).json({
       success: false,
       error: e,
@@ -114,7 +113,6 @@ export const createBanner = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to create the banner",
@@ -127,7 +125,6 @@ export const updateBanners = async (req: any, res: Response) => {
   try {
     let imageUrl: String;
     const { link, path, id, fileContent } = req.body;
-    console.log(req.body)
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -179,7 +176,6 @@ export const updateBanners = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    console.log(error);
     return res.status(200).send({
       success: false,
       message: "Failed to update the banner",

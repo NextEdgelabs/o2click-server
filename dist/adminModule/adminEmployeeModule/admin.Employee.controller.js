@@ -34,7 +34,6 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (value == "greaterThenThree") {
             conditions["assignedCount"] = { $gte: 3 };
         }
-        console.log(conditions);
         if (admins) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
         }
@@ -178,7 +177,6 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                 { phone: req.body.phone },
             ],
         });
-        console.log(employee);
         if (employee) {
             return res.status(200).send({
                 message: employee.accountNumber == req.body.accountNumber
@@ -203,7 +201,6 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to create the service",
@@ -319,7 +316,6 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to update the service",
@@ -375,7 +371,6 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to fetch services",
@@ -441,7 +436,6 @@ const changeProfileImage = (req, res) => __awaiter(void 0, void 0, void 0, funct
         else {
             imageUrl = "";
         }
-        console.log(imageUrl);
         const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
             imageUrl: imageUrl,
         });

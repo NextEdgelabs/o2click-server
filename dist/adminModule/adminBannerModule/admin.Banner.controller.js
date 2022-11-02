@@ -40,7 +40,6 @@ const fetchBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         }
     }
     catch (e) {
-        console.log(e);
         return res.status(200).json({
             success: false,
             error: e,
@@ -124,7 +123,6 @@ const createBanner = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to create the banner",
@@ -137,7 +135,6 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     try {
         let imageUrl;
         const { link, path, id, fileContent } = req.body;
-        console.log(req.body);
         req.body.documents = [];
         req.body.audioNotes = [];
         if (req.files != null) {
@@ -185,7 +182,6 @@ const updateBanners = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to update the banner",

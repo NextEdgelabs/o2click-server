@@ -48,7 +48,9 @@ const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.fetchworkOrderWithId = fetchworkOrderWithId;
 const fetchExpressServiceCount = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const expressServiceCount = yield work_order_model_1.WorkOrderModel.findOne({ isUrgent: true }).countDocuments();
+        const expressServiceCount = yield work_order_model_1.WorkOrderModel.findOne({
+            isUrgent: true,
+        }).countDocuments();
         if (expressServiceCount) {
             return res.status(200).send({
                 message: "expressServiceCount fetched successfully",
@@ -75,8 +77,6 @@ exports.fetchExpressServiceCount = fetchExpressServiceCount;
 const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { status, user, accessUserRole } = req.body;
-        console.log(req.body);
-        console.log(req.body);
         let workOrder;
         if (status == "Overdue") {
             let currentDate = new Date(new Date().setHours(0, 0, 0));
@@ -84,14 +84,18 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
                     customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                }).populate("customer").sort({ isUrgent: 1 });
+                })
+                    .populate("customer")
+                    .sort({ isUrgent: 1 });
             }
             else {
                 workOrder = yield work_order_model_1.WorkOrderModel.find({
                     employeeDueDate: { $lt: currentDate },
                     manager: user,
                     customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                }).populate("customer").sort({ isUrgent: 1 });
+                })
+                    .populate("customer")
+                    .sort({ isUrgent: 1 });
             }
         }
         else {
@@ -102,7 +106,9 @@ const fetchWorkOrders = (req, res) => __awaiter(void 0, void 0, void 0, function
             if (accessUserRole != "Admin") {
                 condition.manager = user;
             }
-            workOrder = yield work_order_model_1.WorkOrderModel.find(condition).populate("customer").sort({ isUrgent: 1 });
+            workOrder = yield work_order_model_1.WorkOrderModel.find(condition)
+                .populate("customer")
+                .sort({ isUrgent: 1 });
         }
         if (workOrder) {
             return res.status(200).send({
@@ -157,7 +163,6 @@ exports.setFinalServiceStatus = setFinalServiceStatus;
 const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { text, workOrderId } = req.body;
-        console.log(req.body);
         req.body.documents = [];
         req.body.audioNotes = [];
         if (req.files != null) {
@@ -222,7 +227,6 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             });
         }
         else {
-            console.log("else");
             return res.status(200).send({
                 success: false,
                 message: "Failed to submit final response",
@@ -230,8 +234,6 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }
     }
     catch (err) {
-        console.log("error");
-        console.log(err);
         return res.status(200).send({
             dsuccess: false,
             message: "Failed to fetch service requests",
@@ -291,24 +293,16 @@ const fetchSiteStats = (req, res) => __awaiter(void 0, void 0, void 0, function*
         let overdue = yield work_order_model_1.WorkOrderModel.find({
             customerDueDate: { $gt: new Date() },
         }).countDocuments();
-        if (assigned || completed || inprogress || overdue) {
-            return res.status(200).send({
-                message: " workorders fetched successfully",
-                success: true,
-                result: {
-                    assigned: assigned,
-                    completed: completed,
-                    inprogress: inprogress,
-                    overdue: overdue
-                },
-            });
-        }
-        else {
-            return res.status(200).send({
-                success: false,
-                message: "Failed to fetch  workorders",
-            });
-        }
+        return res.status(200).send({
+            message: " Site Stats fetched successfully",
+            success: true,
+            result: {
+                assigned: assigned,
+                completed: completed,
+                inprogress: inprogress,
+                overdue: overdue,
+            },
+        });
     }
     catch (err) {
         return res.status(400).send({

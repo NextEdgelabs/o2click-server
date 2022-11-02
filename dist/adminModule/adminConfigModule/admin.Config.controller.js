@@ -43,7 +43,6 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
             cut: employeeCut,
             isPercent: isPercent,
         };
-        console.log(req.body);
         const updatedRezorpay = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(razorpay_id, { value: id }, { new: true });
         const updatedTax = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(tax_id, { value: tax }, { new: true });
         const updatedEmployeeCut = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(employeeCut_id, { value: value }, { new: true });
@@ -122,7 +121,6 @@ exports.fetchEmployeeCutInfo = fetchEmployeeCutInfo;
 const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id, isPercent, cashBack, orderCount } = req.body;
-        console.log(req.body);
         let value = {
             orderCount: parseInt(orderCount),
             amountPerOrder: {

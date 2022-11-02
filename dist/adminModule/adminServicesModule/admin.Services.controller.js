@@ -38,7 +38,6 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to fetch services",
@@ -109,7 +108,6 @@ const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to create the service",
@@ -173,7 +171,6 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to update the service",

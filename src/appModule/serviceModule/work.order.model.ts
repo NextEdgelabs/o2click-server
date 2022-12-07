@@ -148,6 +148,9 @@ export class WorkOrder {
     @prop()
     stuckReason: string;
 
+    @prop()
+    price: Object;
+
 }
 
 export const WorkOrderModel = getModelForClass(WorkOrder, {

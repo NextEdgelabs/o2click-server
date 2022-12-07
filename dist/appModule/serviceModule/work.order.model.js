@@ -178,6 +178,10 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
 ], WorkOrder.prototype, "stuckReason", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Object)
+], WorkOrder.prototype, "price", void 0);
 exports.WorkOrder = WorkOrder;
 exports.WorkOrderModel = (0, typegoose_1.getModelForClass)(WorkOrder, {
     schemaOptions: { timestamps: true },

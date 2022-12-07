@@ -32,6 +32,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         req.body.documents = [];
         req.body.audioNotes = [];
         req.body.customer = user;
+        req.body.price = JSON.parse(req.body.price);
         req.body.address = JSON.parse(req.body.address);
         req.body.isUrgent = JSON.parse(req.body.isUrgent);
         req.body.cashbackAmount = Number(req.body.cashbackAmount);

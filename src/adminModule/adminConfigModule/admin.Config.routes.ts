@@ -19,4 +19,4 @@ AdminConfigRoutes.get("/fetchEmployeeCutInfo",verifyJwtToken, fetchEmployeeCutIn
 AdminConfigRoutes.post("/updateCashbackInfo",verifyJwtToken, updateCashbackInfo);
 
 // /api/adminConfig/fetchPrivacyPolicy
-AdminConfigRoutes.get("/fetchPrivacyPolicy",verifyJwtToken, fetchPrivacyPolicy);
+AdminConfigRoutes.get("/fetchPrivacyPolicy", fetchPrivacyPolicy);

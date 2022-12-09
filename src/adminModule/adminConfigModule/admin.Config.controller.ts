@@ -164,3 +164,29 @@ export const updateCashbackInfo = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const fetchPrivacyPolicy = async (req: Request, res: Response) => {
+  try {
+    const config = await AppConfigModel.find({
+      $or: [{ type: "PrivacyPolicy" }],
+    });
+
+    if (config) {
+      return res.status(200).json({
+        result: config,
+        message: 'Privacy Policy fetched successfully',
+        success: true,
+      });
+    } else {
+      return res.status(200).json({
+        success: false,
+      });
+    }
+  } catch (e) {
+    return res.status(200).json({
+      success: false,
+      message: 'Failed to fetch Privacy Policy',
+      error: e,
+    });
+  }
+};

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.fetchPrivacyPolicy = exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -151,3 +151,30 @@ const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, funct
     }
 });
 exports.updateCashbackInfo = updateCashbackInfo;
+const fetchPrivacyPolicy = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.find({
+            $or: [{ type: "PrivacyPolicy" }],
+        });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                message: 'Privacy Policy fetched successfully',
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            message: 'Failed to fetch Privacy Policy',
+            error: e,
+        });
+    }
+});
+exports.fetchPrivacyPolicy = fetchPrivacyPolicy;

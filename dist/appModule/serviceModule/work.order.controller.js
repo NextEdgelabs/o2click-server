@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.convertToExpress = exports.getCancellationEligibility = exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -128,7 +128,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 receipt: `O2 Click order`,
             };
             let result = yield config_1.rzp_instance.orders.create(options);
-            req.body.rzpOrderId = result.id;
+            req.body.rzpOrderId = [result.id];
         }
         else if (walletAmount > 0 && cashAmount <= 0) {
             updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, {
@@ -152,7 +152,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const transaction = yield (0, transaction_controller_1.initializeTransaction)({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: req.body.rzpOrderId,
+                    razorPayId: req.body.rzpOrderId[0],
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.DEBIT,
@@ -648,3 +648,78 @@ const checkEligibiltyForInstantCashbackDiscount = (req, res) => __awaiter(void 0
     }
 });
 exports.checkEligibiltyForInstantCashbackDiscount = checkEligibiltyForInstantCashbackDiscount;
+const getCancellationEligibility = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { orderId } = req.query;
+        const cancelledDate = new Date();
+        const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(orderId);
+        if (!existingServiceRequest) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: 'CancellationCharges' });
+        if (!chargesConfig) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        let charges = existingServiceRequest.isUrgent ?
+            chargesConfig.value['expressCancellationCharges']
+            : chargesConfig.value['normalCancellationCharges'];
+        const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+        let applicableCharge;
+        for (let i = 0; i < charges.length; i++) {
+            const ch = charges.filter((c) => c['position'] === (i + 1))[0];
+            const nextChargeNotAvailable = (charges.filter((c) => c['position'] === (i + 2))).length == 0;
+            if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+                applicableCharge = charges[i];
+            }
+        }
+        if (!applicableCharge) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        return res.status(200).send({
+            success: true,
+            charges: chargesConfig,
+            result: applicableCharge,
+            message: "Refund eligibility checked successfully"
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to check eligibility",
+            error: error,
+        });
+    }
+});
+exports.getCancellationEligibility = getCancellationEligibility;
+const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { workOrderId, cashAmount, walletAmount } = req.body;
+        const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+        return res.status(200).send({
+            success: true,
+            result: order,
+            message: "Order convert requested successfully",
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to convert to express",
+            error: error,
+        });
+    }
+});
+exports.convertToExpress = convertToExpress;

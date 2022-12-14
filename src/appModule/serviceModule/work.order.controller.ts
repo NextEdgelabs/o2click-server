@@ -142,7 +142,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
             };
 
             let result = await rzp_instance.orders.create(options);
-            req.body.rzpOrderId = result.id;
+            req.body.rzpOrderId = [result.id];
             // razor pay
 
         } else if (walletAmount > 0 && cashAmount <= 0) {
@@ -171,7 +171,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 const transaction = await initializeTransaction({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: req.body.rzpOrderId,
+                    razorPayId: req.body.rzpOrderId[0],
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? TTS.PENDING : TTS.SUCCESS,
                     transactionType: TransactionType.DEBIT,
@@ -730,3 +730,102 @@ export const checkEligibiltyForInstantCashbackDiscount = async (req: Request, re
         });
     }
 }
+
+
+export const getCancellationEligibility = async (req: Request, res: Response) => {
+
+    try {
+
+        const { orderId } = req.query;
+
+        const cancelledDate = new Date();
+
+        const existingServiceRequest = await WorkOrderModel.findById(orderId)
+
+        if (!existingServiceRequest) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+
+        const chargesConfig = await AppConfigModel.findOne({ type: 'CancellationCharges' });
+
+        if (!chargesConfig) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+
+        // new cancellation code
+
+        let charges = existingServiceRequest.isUrgent ?
+            chargesConfig.value['expressCancellationCharges']
+            : chargesConfig.value['normalCancellationCharges'];
+
+        const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+        let applicableCharge;
+
+        for (let i = 0; i < charges.length; i++) {
+            const ch: any = charges.filter((c: any) => c['position'] === (i + 1))[0];
+            const nextChargeNotAvailable: any = (charges.filter((c: any) => c['position'] === (i + 2))).length == 0;
+
+            if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+                applicableCharge = charges[i];
+            }
+        }
+
+        if (!applicableCharge) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+
+        return res.status(200).send({
+            success: true,
+            charges: chargesConfig,
+            result: applicableCharge,
+            message: "Refund eligibility checked successfully"
+        });
+
+
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to check eligibility",
+            error: error,
+        });
+    }
+}
+
+
+export const convertToExpress = async (req: Request, res: Response) => {
+
+    try {
+
+        const { workOrderId, cashAmount, walletAmount } = req.body;
+
+        const order = await WorkOrderModel.findById(workOrderId);
+
+        return res.status(200).send({
+            success: true,
+            result: order,
+            message: "Order convert requested successfully",
+        });
+
+    } catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to convert to express",
+            error: error,
+        });
+    }
+}
+

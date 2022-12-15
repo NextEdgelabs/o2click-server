@@ -171,7 +171,11 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 const transaction = await initializeTransaction({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: req.body.rzpOrderId[0],
+                    razorPayId: (req.body.rzpOrderId != null &&
+                        req.body.rzpOrderId != undefined &&
+                        req.body.rzpOrderId.length > 0)
+                        ? req.body.rzpOrderId[0]
+                        : null,
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? TTS.PENDING : TTS.SUCCESS,
                     transactionType: TransactionType.DEBIT,

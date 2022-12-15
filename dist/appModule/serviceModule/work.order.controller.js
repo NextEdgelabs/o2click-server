@@ -152,7 +152,11 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const transaction = yield (0, transaction_controller_1.initializeTransaction)({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: req.body.rzpOrderId[0],
+                    razorPayId: (req.body.rzpOrderId != null &&
+                        req.body.rzpOrderId != undefined &&
+                        req.body.rzpOrderId.length > 0)
+                        ? req.body.rzpOrderId[0]
+                        : null,
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.DEBIT,

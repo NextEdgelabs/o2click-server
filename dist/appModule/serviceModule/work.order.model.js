@@ -186,6 +186,18 @@ __decorate([
     (0, typegoose_1.prop)({ enum: TransactionStatus }),
     __metadata("design:type", String)
 ], WorkOrder.prototype, "convertToExpressTransactionStatus", void 0);
+__decorate([
+    (0, typegoose_1.prop)(),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "conversionTotalAmount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "conversionWalletAmount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", Number)
+], WorkOrder.prototype, "conversionCashAmount", void 0);
 exports.WorkOrder = WorkOrder;
 exports.WorkOrderModel = (0, typegoose_1.getModelForClass)(WorkOrder, {
     schemaOptions: { timestamps: true },

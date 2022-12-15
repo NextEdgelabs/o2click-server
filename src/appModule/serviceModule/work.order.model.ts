@@ -154,6 +154,15 @@ export class WorkOrder {
     @prop({ enum: TransactionStatus })
     convertToExpressTransactionStatus: TransactionStatus;
 
+    @prop()
+    conversionTotalAmount: number;
+
+    @prop({ default: 0 })
+    conversionWalletAmount: number;
+
+    @prop({})
+    conversionCashAmount: number;
+
 }
 
 export const WorkOrderModel = getModelForClass(WorkOrder, {

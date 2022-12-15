@@ -113,11 +113,27 @@ export const updateTransactionStatus = async (
 
             console.log("transaction: " + transaction);
 
-            const order = await WorkOrderModel.findOneAndUpdate(
-                { rzpOrderId: { $in: [transaction.rzpOrderId] } },
-                { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
-                { new: true, runValidators: true }
+            const order = await WorkOrderModel.findOne(
+                { rzpOrderId: { $in: [transaction.rzpOrderId] } }
             );
+
+            if (order) {
+                if (order.convertToExpressTransactionStatus != null) {
+                    order.convertToExpressTransactionStatus = WTS.SUCCESS;
+                    order.isUrgent = true;
+                } else {
+                    order.transactionStatus = WTS.SUCCESS;
+                    order.transactionId = transaction._id;
+                }
+
+                order.save();
+            }
+
+            // const order = await WorkOrderModel.findOneAndUpdate(
+            //     { rzpOrderId: { $in: [transaction.rzpOrderId] } },
+            //     { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
+            //     { new: true, runValidators: true }
+            // );
 
         } else if (req.body.event.includes("refund")) {
             console.log('REFUND WEBHOOK');

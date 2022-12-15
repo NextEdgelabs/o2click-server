@@ -281,8 +281,14 @@ const fetchChatRoomById = (req, res) => __awaiter(void 0, void 0, void 0, functi
 exports.fetchChatRoomById = fetchChatRoomById;
 const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { workOrderId, status } = req.body;
-        const updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        const { workOrderId, status, convertToExpressTransactionStatus } = req.body;
+        let updatedWorkOrder;
+        if (convertToExpressTransactionStatus != '') {
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { convertToExpressTransactionStatus: convertToExpressTransactionStatus });
+        }
+        else {
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        }
         if (updatedWorkOrder) {
             return res.status(200).send({
                 message: "Transaction status updated successfully",
@@ -704,19 +710,77 @@ const getCancellationEligibility = (req, res) => __awaiter(void 0, void 0, void 
 exports.getCancellationEligibility = getCancellationEligibility;
 const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { workOrderId, cashAmount, walletAmount } = req.body;
-        const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+        const { customerId, workOrderId, walletAmount, cashAmount } = req.body;
+        let transactionStatus = work_order_model_1.TransactionStatus.PENDING;
+        let rzpOrderId;
+        let updatedWalletCustomer;
+        if (walletAmount > 0) {
+            const customer = yield customer_model_1.CustomerModel.findById(customerId);
+            if (!customer || customer.walletBalance < walletAmount) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Insufficient wallet balance"
+                });
+            }
+        }
+        if (cashAmount > 0) {
+            var options = {
+                amount: Math.round(cashAmount * 100),
+                currency: "INR",
+                receipt: `O2 Click order`,
+            };
+            let result = yield config_1.rzp_instance.orders.create(options);
+            rzpOrderId = result.id;
+        }
+        else if (walletAmount > 0 && cashAmount <= 0) {
+            updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(customerId, {
+                $inc: { walletBalance: -walletAmount }
+            }, { new: true });
+            if (updatedWalletCustomer) {
+                transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
+            }
+        }
+        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+            conversionTotalAmount: walletAmount + cashAmount,
+            conversionWalletAmount: walletAmount,
+            conversionCashAmount: cashAmount,
+            convertToExpressTransactionStatus: transactionStatus,
+            $push: { rzpOrderId: rzpOrderId }
+        });
+        if (!workOrder) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to convert to express",
+            });
+        }
+        if (updatedWalletCustomer || cashAmount > 0) {
+            const transaction = yield (0, transaction_controller_1.initializeTransaction)({
+                customer: customerId,
+                workOrder: workOrder._id,
+                razorPayId: rzpOrderId,
+                service: workOrder.service,
+                transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
+                transactionType: transaction_model_1.TransactionType.DEBIT,
+                transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
+                    : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                        : transaction_model_1.TransactionMedium.WALLET,
+                transactionFor: transaction_model_1.TransactionFor.WORKORDER,
+                cashAmount: cashAmount,
+                walletAmount: walletAmount,
+                totalAmount: walletAmount + cashAmount,
+            });
+        }
         return res.status(200).send({
             success: true,
-            result: order,
-            message: "Order convert requested successfully",
+            result: workOrder,
+            rzpOrderId: rzpOrderId,
+            message: "Service conversion requested successfully",
         });
     }
     catch (error) {
         console.log(error);
         return res.status(200).send({
             success: false,
-            isEligible: false,
             message: "Failed to convert to express",
             error: error,
         });

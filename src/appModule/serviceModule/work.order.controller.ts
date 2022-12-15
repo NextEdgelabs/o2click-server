@@ -317,9 +317,15 @@ export const fetchChatRoomById = async (req: Request, res: Response) => {
 export const updateWorkOrderTransactionStatus = async (req: Request, res: Response) => {
     try {
 
-        const { workOrderId, status } = req.body;
+        const { workOrderId, status, convertToExpressTransactionStatus } = req.body;
+        let updatedWorkOrder;
 
-        const updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        if (convertToExpressTransactionStatus != '') {
+            updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { convertToExpressTransactionStatus: convertToExpressTransactionStatus });
+
+        } else {
+            updatedWorkOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        }
 
         if (updatedWorkOrder) {
             return res.status(200).send({
@@ -807,22 +813,89 @@ export const getCancellationEligibility = async (req: Request, res: Response) =>
 export const convertToExpress = async (req: Request, res: Response) => {
 
     try {
+        const { customerId, workOrderId, walletAmount, cashAmount } = req.body;
+        let transactionStatus = TransactionStatus.PENDING;
+        let rzpOrderId;
 
-        const { workOrderId, cashAmount, walletAmount } = req.body;
+        let updatedWalletCustomer;
 
-        const order = await WorkOrderModel.findById(workOrderId);
+        if (walletAmount > 0) {
+            const customer = await CustomerModel.findById(customerId);
+            if (!customer || customer.walletBalance < walletAmount) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Insufficient wallet balance"
+                });
+            }
+        }
+
+        if (cashAmount > 0) {
+            var options = {
+                amount: Math.round(cashAmount * 100),
+                currency: "INR",
+                receipt: `O2 Click order`,
+            };
+
+            let result = await rzp_instance.orders.create(options);
+            rzpOrderId = result.id;
+
+        } else if (walletAmount > 0 && cashAmount <= 0) {
+            updatedWalletCustomer = await CustomerModel.findByIdAndUpdate(customerId, {
+                $inc: { walletBalance: -walletAmount }
+            }, { new: true });
+
+            if (updatedWalletCustomer) {
+                transactionStatus = TransactionStatus.SUCCESS;
+            }
+        }
+
+        const workOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, {
+            conversionTotalAmount: walletAmount + cashAmount,
+            conversionWalletAmount: walletAmount,
+            conversionCashAmount: cashAmount,
+            convertToExpressTransactionStatus: transactionStatus,
+            $push: { rzpOrderId: rzpOrderId }
+        });
+
+        if (!workOrder) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to convert to express",
+            });
+        }
+
+        if (updatedWalletCustomer || cashAmount > 0) {
+            const transaction = await initializeTransaction({
+                customer: customerId,
+                workOrder: workOrder._id,
+                razorPayId: rzpOrderId,
+                service: workOrder.service,
+                transactionStatus: cashAmount > 0 ? TTS.PENDING : TTS.SUCCESS,
+                transactionType: TransactionType.DEBIT,
+                transactionMedium:
+                    (walletAmount > 0 && cashAmount > 0) ? TransactionMedium.HYBRID
+                        : cashAmount > 0 ? TransactionMedium.CASH
+                            : TransactionMedium.WALLET,
+                transactionFor: TransactionFor.WORKORDER,
+                cashAmount: cashAmount,
+                walletAmount: walletAmount,
+                totalAmount: walletAmount + cashAmount,
+            });
+        }
+
+
 
         return res.status(200).send({
             success: true,
-            result: order,
-            message: "Order convert requested successfully",
+            result: workOrder,
+            rzpOrderId: rzpOrderId,
+            message: "Service conversion requested successfully",
         });
 
     } catch (error) {
         console.log(error);
         return res.status(200).send({
             success: false,
-            isEligible: false,
             message: "Failed to convert to express",
             error: error,
         });

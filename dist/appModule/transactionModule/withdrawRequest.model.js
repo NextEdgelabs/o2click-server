@@ -37,6 +37,50 @@ __decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], WithdrawRequest.prototype, "withdrawOn", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "payoutId", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "fundAccountId", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "contactId", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "accountType", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", Object)
+], WithdrawRequest.prototype, "bankAccount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "currency", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "status", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "mode", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", Object)
+], WithdrawRequest.prototype, "statusDetails", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
+], WithdrawRequest.prototype, "statusDetailsId", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", Object)
+], WithdrawRequest.prototype, "error", void 0);
 exports.WithdrawRequest = WithdrawRequest;
 exports.WithdrawRequestModel = (0, typegoose_1.getModelForClass)(WithdrawRequest, {
     schemaOptions: { timestamps: true },

@@ -60,7 +60,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         const defaultCutPercent = 10;
         const config = yield appConfig_model_1.AppConfigModel.findOne({ type: "EmployeeCut" });
         if (config) {
-            if (config.value.isPercentage) {
+            if (config.value.isPercent) {
                 req.body.employeeCut = (config.value.cut * totalAmount) / 100;
             }
             else {
@@ -434,7 +434,13 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 }
                 else if (refundData['refundCash'] > 0) {
                     const transaction = existingServiceRequest.transactionId;
-                    autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    const response = yield autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    if (!response) {
+                        return res.status(200).send({
+                            success: false,
+                            message: "Failed to cancel service request. Please try again later."
+                        });
+                    }
                     toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDINITIATED;
                 }
             }

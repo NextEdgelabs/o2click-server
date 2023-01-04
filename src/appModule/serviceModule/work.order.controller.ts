@@ -12,6 +12,7 @@ import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 import { CustomerModel } from "../customerModule/customer.model";
 import axios from "axios";
 import { HolidayModel } from "../holidayModule/holiday.model";
+import { ObjectId } from "mongodb";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -229,39 +230,42 @@ export const createWorkOrder = async (req: any, res: Response) => {
 export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
     try {
 
-        const { type, userRole } = req.body;
+        const { type, skip, limit }: any = req.query;
+        const { user } = req.body;
+
+        const transactionFilters = [
+            { transactionStatus: TransactionStatus.SUCCESS },
+            { transactionStatus: TransactionStatus.REFUNDINITIATED },
+            { transactionStatus: TransactionStatus.REFUNDPROCESSING },
+            { transactionStatus: TransactionStatus.REFUNDCOMPLETED },
+        ];
+
         let workOrders;
-        let serviceStatusFilter;
+        let filters: any = { customer: user };
 
         if (type == 'Pending') {
-            if (userRole == UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: ServiceStatus.PENDING };
-            else
-                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.PENDING };
-        } else if (type == 'Completed') {
-            if (userRole == UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: ServiceStatus.COMPLETED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.COMPLETED };
-        } else if (type == 'Cancelled') {
-            if (userRole == UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: ServiceStatus.CANCELLED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: ServiceStatus.CANCELLED };
-        } else {
+            filters.$and = [
+                { $or: transactionFilters },
+                {
+                    $or: [
+                        { customerServiceStatus: ServiceStatus.PENDING },
+                        { customerServiceStatus: ServiceStatus.ASSIGNED },
+                        { customerServiceStatus: ServiceStatus.STUCK },
+                        { customerServiceStatus: ServiceStatus.INPROGRESS }
+                    ]
+                }
+            ];
 
+        } else {
+            filters.customerServiceStatus = type;
+            filters.$or = transactionFilters;
         }
 
-        workOrders = await WorkOrderModel.find({
-            customer: req.body.user,
-            ...serviceStatusFilter,
-            $or: [
-                { transactionStatus: TransactionStatus.SUCCESS },
-                { transactionStatus: TransactionStatus.REFUNDINITIATED },
-                { transactionStatus: TransactionStatus.REFUNDPROCESSING },
-                { transactionStatus: TransactionStatus.REFUNDCOMPLETED },
-            ]
-        }).sort({ createdAt: -1 }).populate('service');
+        workOrders = await WorkOrderModel.find(filters)
+            .skip(parseInt(skip))
+            .limit(parseInt(limit))
+            .sort({ createdAt: -1 })
+            .populate('service');
 
         if (workOrders) {
             return res.status(200).send({

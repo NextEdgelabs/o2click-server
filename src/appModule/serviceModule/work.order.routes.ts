@@ -20,7 +20,7 @@ export const WorkOrderRoutes: Router = express.Router();
 WorkOrderRoutes.post("/createWorkOrder", verifyJwtToken, createWorkOrder);
 
 // api/workOrder/fetchWorkOrdersByUserId
-WorkOrderRoutes.post("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
+WorkOrderRoutes.get("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
 
 // api/workOrder/fetchChatRoomById
 WorkOrderRoutes.post("/fetchChatRoomById", verifyJwtToken, fetchChatRoomById);

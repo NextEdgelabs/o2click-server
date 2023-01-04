@@ -1,5 +1,6 @@
 import { AppConfigModel } from "../model/appConfig.model";
 import { Response, Request, NextFunction } from "express";
+import { geocoder } from "./../../../utils/geocoder";
 
 export const insertAppConfig = async (
   req: any,
@@ -67,4 +68,43 @@ export const fetchCommonAppConfig = async (
     result: config,
     success: true,
   });
+};
+
+
+
+export async function getDetailsFromPincode(pincode: any) {
+  try {
+    const data = await geocoder.geocode(pincode);
+    return {
+      city: data[0]['city'] == null ? '' : data[0]['city'],
+      state: data[0]['administrativeLevels']['level1long'],
+    };
+  } catch (error) {
+    return {
+      'city': '',
+      'state': '',
+    };
+  }
+}
+
+
+export const getStateCity = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { pincode } = req.body;
+
+    const data = await getDetailsFromPincode(pincode);
+
+    return res.status(201).json({
+      success: true,
+      result: data,
+    });
+  } catch (error) {
+    return res.status(400).send({
+      success: false,
+    });
+  }
 };

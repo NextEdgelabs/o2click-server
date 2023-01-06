@@ -243,7 +243,10 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
         let workOrders;
         let filters: any = { customer: user };
 
-        if (type == 'Pending') {
+        if (type == '') {
+            // Do Nothing
+
+        } else if (type == 'Pending') {
             filters.$and = [
                 { $or: transactionFilters },
                 {
@@ -419,6 +422,15 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
         let updatedServiceRequest;
 
         if (status == ServiceStatus.CANCELLED) {
+
+            const order = await WorkOrderModel.findById(workOrderId);
+            if (order && order.customerServiceStatus == ServiceStatus.COMPLETED) {
+                return res.status(200).send({
+                    success: false,
+                    completed: true,
+                    message: "Order is already completed"
+                });
+            }
 
             const cancelledDate = new Date();
             let toUpdateData: any = {
@@ -834,6 +846,15 @@ export const convertToExpress = async (req: Request, res: Response) => {
         let rzpOrderId;
 
         let updatedWalletCustomer;
+
+        const order = await WorkOrderModel.findById(workOrderId);
+        if (order && order.customerServiceStatus == ServiceStatus.COMPLETED) {
+            return res.status(200).send({
+                success: false,
+                completed: true,
+                message: "Order is already completed"
+            });
+        }
 
         if (walletAmount > 0) {
             const customer = await CustomerModel.findById(customerId);

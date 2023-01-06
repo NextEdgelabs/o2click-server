@@ -328,6 +328,8 @@ export const suspendUser = async (
     });
   }
 };
+
+
 export const deleteUser = async (
   req: Request,
   res: Response,
@@ -347,6 +349,39 @@ export const deleteUser = async (
   } catch (error) {
     return res.status(400).send({
       success: false,
+    });
+  }
+};
+
+
+export const changeNumberAndSave = async (req: Request, res: Response) => {
+  try {
+    const { user, phone } = req.body;
+
+    const updatedUser = await CustomerModel.findByIdAndUpdate(
+      user,
+      { phone: phone },
+      { new: true, runValidators: true }
+    );
+
+    if (updatedUser) {
+      return res.status(200).send({
+        success: true,
+        result: updatedUser,
+        message: 'Number updated successfully',
+      });
+
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: 'Failed to change number',
+      });
+    }
+
+  } catch (error) {
+    return res.status(400).send({
+      success: false,
+      message: 'Failed to change number',
     });
   }
 };

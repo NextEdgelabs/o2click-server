@@ -202,35 +202,40 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
 exports.createWorkOrder = createWorkOrder;
 const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { type, userRole } = req.body;
+        const { type, skip, limit } = req.query;
+        const { user } = req.body;
+        const transactionFilters = [
+            { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDINITIATED },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED },
+        ];
         let workOrders;
-        let serviceStatusFilter;
-        if (type == 'Pending') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.PENDING };
+        let filters = { customer: user };
+        if (type == '') {
         }
-        else if (type == 'Completed') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
-        }
-        else if (type == 'Cancelled') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
+        else if (type == 'Pending') {
+            filters.$and = [
+                { $or: transactionFilters },
+                {
+                    $or: [
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.STUCK },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS }
+                    ]
+                }
+            ];
         }
         else {
+            filters.customerServiceStatus = type;
+            filters.$or = transactionFilters;
         }
-        workOrders = yield work_order_model_1.WorkOrderModel.find(Object.assign(Object.assign({ customer: req.body.user }, serviceStatusFilter), { $or: [
-                { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDINITIATED },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED },
-            ] })).sort({ createdAt: -1 }).populate('service');
+        workOrders = yield work_order_model_1.WorkOrderModel.find(filters)
+            .skip(parseInt(skip))
+            .limit(parseInt(limit))
+            .sort({ createdAt: -1 })
+            .populate('service');
         if (workOrders) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
@@ -370,6 +375,14 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         const { workOrderId, status, roleToUpdate } = req.body;
         let updatedServiceRequest;
         if (status == work_order_model_1.ServiceStatus.CANCELLED) {
+            const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+            if (order && order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED) {
+                return res.status(200).send({
+                    success: false,
+                    completed: true,
+                    message: "Order is already completed"
+                });
+            }
             const cancelledDate = new Date();
             let toUpdateData = {
                 customerServiceStatus: status,
@@ -724,6 +737,14 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
         let transactionStatus = work_order_model_1.TransactionStatus.PENDING;
         let rzpOrderId;
         let updatedWalletCustomer;
+        const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+        if (order && order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED) {
+            return res.status(200).send({
+                success: false,
+                completed: true,
+                message: "Order is already completed"
+            });
+        }
         if (walletAmount > 0) {
             const customer = yield customer_model_1.CustomerModel.findById(customerId);
             if (!customer || customer.walletBalance < walletAmount) {

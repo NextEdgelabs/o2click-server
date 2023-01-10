@@ -13,6 +13,8 @@ import { CustomerModel } from "../customerModule/customer.model";
 import axios from "axios";
 import { HolidayModel } from "../holidayModule/holiday.model";
 import { ObjectId } from "mongodb";
+import { NotificationType } from "../notificationModule/notification";
+import { sendPushNotification, createNotification } from "../notificationModule/notification.controller";
 
 export const createWorkOrder = async (req: any, res: Response) => {
     try {
@@ -244,7 +246,7 @@ export const fetchWorkOrdersByUserId = async (req: Request, res: Response) => {
         let filters: any = { customer: user };
 
         if (type == '') {
-            // Do Nothing
+            filters.$or = transactionFilters;
 
         } else if (type == 'Pending') {
             filters.$and = [
@@ -424,11 +426,15 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
         if (status == ServiceStatus.CANCELLED) {
 
             const order = await WorkOrderModel.findById(workOrderId);
-            if (order && order.customerServiceStatus == ServiceStatus.COMPLETED) {
+            if (order && (order.customerServiceStatus == ServiceStatus.COMPLETED || order.customerServiceStatus == ServiceStatus.CANCELLED)) {
                 return res.status(200).send({
                     success: false,
                     completed: true,
-                    message: "Order is already completed"
+                    message: order.customerServiceStatus == ServiceStatus.COMPLETED
+                        ? "Order is completed, cannot cancel now"
+                        : order.customerServiceStatus == ServiceStatus.CANCELLED
+                            ? "Order is already cancelled"
+                            : "Failed to update order"
                 });
             }
 
@@ -530,6 +536,39 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
                 .populate('service');
 
+            if (updatedServiceRequest && updatedServiceRequest.employee) {
+
+                const service: any = updatedServiceRequest.service;
+                const customer = await CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+                const employee = await EmployeeModel.findById(updatedServiceRequest.employee, { fcmTokens: 1 });
+
+                if (employee) {
+                    const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer!.fullName : 'Customer'} has cancelled the service order` };
+
+                    let notificationDetails = {
+                        notification: titleAndBody,
+                        fcmTokens: employee.fcmTokens,
+                        data: {
+                            featureId: updatedServiceRequest._id,
+                            type: NotificationType.ORDER,
+                        },
+                        featureId: updatedServiceRequest._id,
+                        notificationData: {
+                            // "customerName": customer.fullName,
+                        },
+                        ...titleAndBody,
+                        remarks: "",
+                        customer: employee._id,
+                        thumbnail: "",
+                        avatar: '',
+                        senderName: 'O2 Click',
+                        notificationtype: NotificationType.ORDER
+                    };
+
+                    sendPushNotification(notificationDetails);
+                    createNotification(notificationDetails);
+                }
+            }
 
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)

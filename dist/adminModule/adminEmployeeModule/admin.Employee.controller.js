@@ -14,7 +14,6 @@ const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
-const customer_model_1 = require("./../../appModule/customerModule/customer.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
@@ -72,7 +71,8 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
                 employee: workOrder.employee,
             });
-            const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
+            const customer = workOrder.customer;
+            const employee = workOrder.employee;
             if (customer) {
                 const fcmTokens = customer.fcmTokens;
                 const titleAndBody = {
@@ -83,6 +83,19 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         featureId: workOrder._id,
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
+            if (employee) {
+                const fcmTokens = employee.fcmTokens;
+                const titleAndBody = {
+                    title: "New Work",
+                    body: "A work order has been assigned to you",
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                        featureId: workOrder._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: workOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
                 (0, notification_controller_1.createNotification)(notificationDetails);
             }

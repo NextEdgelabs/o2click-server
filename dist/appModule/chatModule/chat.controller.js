@@ -23,6 +23,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         const { sentBy, } = req.body;
         const documents = [];
         const audios = [];
+        let workOrderId;
         req.body.content = JSON.parse(req.body.content);
         if (req.body.isApproved)
             req.body.isApproved = JSON.parse(req.body.isApproved);
@@ -68,7 +69,10 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
             if (documents.length > 0 || audios.length > 0) {
-                yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ chatRoomId: req.body.chatRoom }, { $push: { documents: documents, audioNotes: audios } });
+                const updatedDocWorkOrder = yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ chatRoomId: req.body.chatRoom }, { $push: { documents: documents, audioNotes: audios } });
+                if (updatedDocWorkOrder) {
+                    workOrderId = updatedDocWorkOrder._id;
+                }
             }
             const msg = yield message_model_1.MessageModel.findById(newMessage._id);
             let sender;
@@ -123,6 +127,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 return res.status(200).send({
                     message: "Message sent successfully",
                     success: true,
+                    workOrderId: workOrderId,
                     result: msg,
                 });
             }

@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.convertToExpress = exports.getCancellationEligibility = exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -60,7 +60,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         const defaultCutPercent = 10;
         const config = yield appConfig_model_1.AppConfigModel.findOne({ type: "EmployeeCut" });
         if (config) {
-            if (config.value.isPercentage) {
+            if (config.value.isPercent) {
                 req.body.employeeCut = (config.value.cut * totalAmount) / 100;
             }
             else {
@@ -128,7 +128,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 receipt: `O2 Click order`,
             };
             let result = yield config_1.rzp_instance.orders.create(options);
-            req.body.rzpOrderId = result.id;
+            req.body.rzpOrderId = [result.id];
         }
         else if (walletAmount > 0 && cashAmount <= 0) {
             updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, {
@@ -152,7 +152,11 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const transaction = yield (0, transaction_controller_1.initializeTransaction)({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: req.body.rzpOrderId,
+                    razorPayId: (req.body.rzpOrderId != null &&
+                        req.body.rzpOrderId != undefined &&
+                        req.body.rzpOrderId.length > 0)
+                        ? req.body.rzpOrderId[0]
+                        : null,
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.DEBIT,
@@ -198,35 +202,40 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
 exports.createWorkOrder = createWorkOrder;
 const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { type, userRole } = req.body;
+        const { type, skip, limit } = req.query;
+        const { user } = req.body;
+        const transactionFilters = [
+            { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDINITIATED },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING },
+            { transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED },
+        ];
         let workOrders;
-        let serviceStatusFilter;
-        if (type == 'Pending') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.PENDING };
+        let filters = { customer: user };
+        if (type == '') {
         }
-        else if (type == 'Completed') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED };
-        }
-        else if (type == 'Cancelled') {
-            if (userRole == message_model_1.UserRole.CUSTOMER)
-                serviceStatusFilter = { customerServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
-            else
-                serviceStatusFilter = { employeeServiceStatus: work_order_model_1.ServiceStatus.CANCELLED };
+        else if (type == 'Pending') {
+            filters.$and = [
+                { $or: transactionFilters },
+                {
+                    $or: [
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.STUCK },
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS }
+                    ]
+                }
+            ];
         }
         else {
+            filters.customerServiceStatus = type;
+            filters.$or = transactionFilters;
         }
-        workOrders = yield work_order_model_1.WorkOrderModel.find(Object.assign(Object.assign({ customer: req.body.user }, serviceStatusFilter), { $or: [
-                { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDINITIATED },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING },
-                { transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED },
-            ] })).sort({ createdAt: -1 }).populate('service');
+        workOrders = yield work_order_model_1.WorkOrderModel.find(filters)
+            .skip(parseInt(skip))
+            .limit(parseInt(limit))
+            .sort({ createdAt: -1 })
+            .populate('service');
         if (workOrders) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
@@ -281,8 +290,14 @@ const fetchChatRoomById = (req, res) => __awaiter(void 0, void 0, void 0, functi
 exports.fetchChatRoomById = fetchChatRoomById;
 const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { workOrderId, status } = req.body;
-        const updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        const { workOrderId, status, convertToExpressTransactionStatus } = req.body;
+        let updatedWorkOrder;
+        if (convertToExpressTransactionStatus != '') {
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { convertToExpressTransactionStatus: convertToExpressTransactionStatus });
+        }
+        else {
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+        }
         if (updatedWorkOrder) {
             return res.status(200).send({
                 message: "Transaction status updated successfully",
@@ -360,6 +375,14 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         const { workOrderId, status, roleToUpdate } = req.body;
         let updatedServiceRequest;
         if (status == work_order_model_1.ServiceStatus.CANCELLED) {
+            const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+            if (order && order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED) {
+                return res.status(200).send({
+                    success: false,
+                    completed: true,
+                    message: "Order is already completed"
+                });
+            }
             const cancelledDate = new Date();
             let toUpdateData = {
                 customerServiceStatus: status,
@@ -424,7 +447,13 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 }
                 else if (refundData['refundCash'] > 0) {
                     const transaction = existingServiceRequest.transactionId;
-                    autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    const response = yield autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    if (!response) {
+                        return res.status(200).send({
+                            success: false,
+                            message: "Failed to cancel service request. Please try again later."
+                        });
+                    }
                     toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDINITIATED;
                 }
             }
@@ -648,3 +677,144 @@ const checkEligibiltyForInstantCashbackDiscount = (req, res) => __awaiter(void 0
     }
 });
 exports.checkEligibiltyForInstantCashbackDiscount = checkEligibiltyForInstantCashbackDiscount;
+const getCancellationEligibility = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { orderId } = req.query;
+        const cancelledDate = new Date();
+        const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(orderId);
+        if (!existingServiceRequest) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: 'CancellationCharges' });
+        if (!chargesConfig) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        let charges = existingServiceRequest.isUrgent ?
+            chargesConfig.value['expressCancellationCharges']
+            : chargesConfig.value['normalCancellationCharges'];
+        const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+        let applicableCharge;
+        for (let i = 0; i < charges.length; i++) {
+            const ch = charges.filter((c) => c['position'] === (i + 1))[0];
+            const nextChargeNotAvailable = (charges.filter((c) => c['position'] === (i + 2))).length == 0;
+            if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+                applicableCharge = charges[i];
+            }
+        }
+        if (!applicableCharge) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to check refund eligibility"
+            });
+        }
+        return res.status(200).send({
+            success: true,
+            charges: chargesConfig,
+            result: applicableCharge,
+            message: "Refund eligibility checked successfully"
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            isEligible: false,
+            message: "Failed to check eligibility",
+            error: error,
+        });
+    }
+});
+exports.getCancellationEligibility = getCancellationEligibility;
+const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { customerId, workOrderId, walletAmount, cashAmount } = req.body;
+        let transactionStatus = work_order_model_1.TransactionStatus.PENDING;
+        let rzpOrderId;
+        let updatedWalletCustomer;
+        const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+        if (order && order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED) {
+            return res.status(200).send({
+                success: false,
+                completed: true,
+                message: "Order is already completed"
+            });
+        }
+        if (walletAmount > 0) {
+            const customer = yield customer_model_1.CustomerModel.findById(customerId);
+            if (!customer || customer.walletBalance < walletAmount) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Insufficient wallet balance"
+                });
+            }
+        }
+        if (cashAmount > 0) {
+            var options = {
+                amount: Math.round(cashAmount * 100),
+                currency: "INR",
+                receipt: `O2 Click order`,
+            };
+            let result = yield config_1.rzp_instance.orders.create(options);
+            rzpOrderId = result.id;
+        }
+        else if (walletAmount > 0 && cashAmount <= 0) {
+            updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(customerId, {
+                $inc: { walletBalance: -walletAmount }
+            }, { new: true });
+            if (updatedWalletCustomer) {
+                transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
+            }
+        }
+        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+            conversionTotalAmount: walletAmount + cashAmount,
+            conversionWalletAmount: walletAmount,
+            conversionCashAmount: cashAmount,
+            convertToExpressTransactionStatus: transactionStatus,
+            $push: { rzpOrderId: rzpOrderId }
+        });
+        if (!workOrder) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to convert to express",
+            });
+        }
+        if (updatedWalletCustomer || cashAmount > 0) {
+            const transaction = yield (0, transaction_controller_1.initializeTransaction)({
+                customer: customerId,
+                workOrder: workOrder._id,
+                razorPayId: rzpOrderId,
+                service: workOrder.service,
+                transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
+                transactionType: transaction_model_1.TransactionType.DEBIT,
+                transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
+                    : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                        : transaction_model_1.TransactionMedium.WALLET,
+                transactionFor: transaction_model_1.TransactionFor.WORKORDER,
+                cashAmount: cashAmount,
+                walletAmount: walletAmount,
+                totalAmount: walletAmount + cashAmount,
+            });
+        }
+        return res.status(200).send({
+            success: true,
+            result: workOrder,
+            rzpOrderId: rzpOrderId,
+            message: "Service conversion requested successfully",
+        });
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            message: "Failed to convert to express",
+            error: error,
+        });
+    }
+});
+exports.convertToExpress = convertToExpress;

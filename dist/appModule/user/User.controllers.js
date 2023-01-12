@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.manageAddress = exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.deleteFCMToken = exports.updateProfile = exports.isUserExists = exports.editUser = exports.register = void 0;
+exports.manageAddress = exports.changeNumberAndSave = exports.deleteUser = exports.suspendUser = exports.fetchAllUser = exports.deleteFCMToken = exports.updateProfile = exports.isUserExists = exports.editUser = exports.register = void 0;
 const User_1 = require("./User");
 const auth_middlewares_1 = require("../../utils/generic/auth/auth.middlewares");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
@@ -254,6 +254,32 @@ const deleteUser = (req, res, next) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.deleteUser = deleteUser;
+const changeNumberAndSave = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { user, phone } = req.body;
+        const updatedUser = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, { phone: phone }, { new: true, runValidators: true });
+        if (updatedUser) {
+            return res.status(200).send({
+                success: true,
+                result: updatedUser,
+                message: 'Number updated successfully',
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: 'Failed to change number',
+            });
+        }
+    }
+    catch (error) {
+        return res.status(400).send({
+            success: false,
+            message: 'Failed to change number',
+        });
+    }
+});
+exports.changeNumberAndSave = changeNumberAndSave;
 const manageAddress = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     let { user, setDefault, deleteAddress } = req.body;
     let address;

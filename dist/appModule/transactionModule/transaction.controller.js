@@ -98,7 +98,18 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
             transaction.paidSuccesOn = new Date();
             transaction.save();
             console.log("transaction: " + transaction);
-            const order = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: transaction.rzpOrderId }, { transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, transactionId: transaction._id }, { new: true, runValidators: true });
+            const order = yield work_order_model_2.WorkOrderModel.findOne({ rzpOrderId: { $in: [transaction.rzpOrderId] } });
+            if (order) {
+                if (order.convertToExpressTransactionStatus != null) {
+                    order.convertToExpressTransactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
+                    order.isUrgent = true;
+                }
+                else {
+                    order.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
+                    order.transactionId = transaction._id;
+                }
+                order.save();
+            }
         }
         else if (req.body.event.includes("refund")) {
             console.log('REFUND WEBHOOK');
@@ -106,11 +117,11 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
             const rzp_order_id = req.body.payload.payment.entity.order_id;
             if (req.body.event == "refund.created") {
                 console.log('REFUND CREATED');
-                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: rzp_order_id }, { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING });
+                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: { $in: [rzp_order_id] } }, { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING });
             }
             else if (req.body.event == "refund.processed") {
                 console.log('REFUND PROCESSED');
-                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: rzp_order_id }, {
+                const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: { $in: rzp_order_id } }, {
                     transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED,
                     refundedOn: new Date(),
                 });

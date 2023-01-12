@@ -69,7 +69,7 @@ export const assignTask = async (req: Request, res: Response) => {
       { employeeServiceStatus: status, employee: employee_Id },
       { new: true }
     );
-    const workOrder = await WorkOrderModel.findById(service_Id)
+    const workOrder: any = await WorkOrderModel.findById(service_Id)
       .populate("customer")
       .populate("employee");
 
@@ -81,7 +81,8 @@ export const assignTask = async (req: Request, res: Response) => {
         }
       );
 
-      const customer = await CustomerModel.findById(workOrder.customer);
+      const customer = workOrder.customer;
+      const employee = workOrder.employee;
 
       if (customer) {
         const fcmTokens = customer.fcmTokens;
@@ -104,6 +105,37 @@ export const assignTask = async (req: Request, res: Response) => {
           ...titleAndBody,
           remarks: "",
           customer: workOrder.customer,
+          thumbnail: "",
+          avatar: "",
+          senderName: "O2 Click",
+          notificationtype: NotificationType.ORDER,
+        };
+
+        sendPushNotification(notificationDetails);
+        createNotification(notificationDetails);
+      }
+
+      if (employee) {
+        const fcmTokens = employee.fcmTokens;
+        const titleAndBody = {
+          title: "New Work",
+          body: "A work order has been assigned to you",
+        };
+
+        let notificationDetails = {
+          notification: titleAndBody,
+          fcmTokens: fcmTokens,
+          data: {
+            featureId: workOrder._id,
+            type: NotificationType.ORDER,
+          },
+          featureId: workOrder._id,
+          notificationData: {
+            // "employeeName": employee.fullName,
+          },
+          ...titleAndBody,
+          remarks: "",
+          employee: workOrder.employee,
           thumbnail: "",
           avatar: "",
           senderName: "O2 Click",
@@ -208,10 +240,10 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-            ? "Email already exist "
-            : employee.phone == req.body.phone
-            ? "phone number already exist"
-            : "",
+              ? "Email already exist "
+              : employee.phone == req.body.phone
+                ? "phone number already exist"
+                : "",
         success: false,
         result: employee,
       });

@@ -3,6 +3,7 @@ import {
   insertAppConfig,
   fetchAppConfig,
   fetchCommonAppConfig,
+  getStateCity,
 } from "../controller/appConfig.controller";
 export const AppConfigRoutes = express.Router();
 
@@ -14,3 +15,7 @@ AppConfigRoutes.post("/fetchAppConfig", fetchAppConfig);
 
 // api/appConfig/fetchCommonAppConfig
 AppConfigRoutes.post("/fetchCommonAppConfig", fetchCommonAppConfig);
+
+
+// api/appConfig/getStateCity
+AppConfigRoutes.post("/getStateCity", getStateCity);

@@ -14,6 +14,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         const { sentBy, } = req.body;
         const documents: any = [];
         const audios: any = [];
+        let workOrderId;
 
         req.body.content = JSON.parse(req.body.content);
         if (req.body.isApproved) req.body.isApproved = JSON.parse(req.body.isApproved);
@@ -72,10 +73,14 @@ export const createNewMessage = async (req: any, res: Response) => {
 
             if (documents.length > 0 || audios.length > 0) {
 
-                await WorkOrderModel.findOneAndUpdate(
+                const updatedDocWorkOrder = await WorkOrderModel.findOneAndUpdate(
                     { chatRoomId: req.body.chatRoom },
                     { $push: { documents: documents, audioNotes: audios } },
                 );
+
+                if (updatedDocWorkOrder) {
+                    workOrderId = updatedDocWorkOrder._id;
+                }
             }
 
             const msg = await MessageModel.findById(newMessage._id);
@@ -151,6 +156,7 @@ export const createNewMessage = async (req: any, res: Response) => {
                 return res.status(200).send({
                     message: "Message sent successfully",
                     success: true,
+                    workOrderId: workOrderId,
                     result: msg,
                 });
 

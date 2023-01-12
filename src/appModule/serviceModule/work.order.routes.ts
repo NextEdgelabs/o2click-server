@@ -9,7 +9,9 @@ import {
     submitFeedback,
     fetchChatRoomById,
     checkEligibiltyForInstantCashbackDiscount,
-    fetchSingleWorkOrderById
+    fetchSingleWorkOrderById,
+    getCancellationEligibility,
+    convertToExpress,
 }
     from "./work.order.controller";
 export const WorkOrderRoutes: Router = express.Router();
@@ -18,7 +20,7 @@ export const WorkOrderRoutes: Router = express.Router();
 WorkOrderRoutes.post("/createWorkOrder", verifyJwtToken, createWorkOrder);
 
 // api/workOrder/fetchWorkOrdersByUserId
-WorkOrderRoutes.post("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
+WorkOrderRoutes.get("/fetchWorkOrdersByUserId", verifyJwtToken, fetchWorkOrdersByUserId);
 
 // api/workOrder/fetchChatRoomById
 WorkOrderRoutes.post("/fetchChatRoomById", verifyJwtToken, fetchChatRoomById);
@@ -40,3 +42,9 @@ WorkOrderRoutes.post("/checkEligibiltyForInstantCashbackDiscount", verifyJwtToke
 
 // api/workOrder/fetchSingleWorkOrderById
 WorkOrderRoutes.post("/fetchSingleWorkOrderById", verifyJwtToken, fetchSingleWorkOrderById);
+
+// api/workOrder/getCancellationEligibility
+WorkOrderRoutes.get("/getCancellationEligibility", verifyJwtToken, getCancellationEligibility);
+
+// api/workOrder/convertToExpress
+WorkOrderRoutes.post("/convertToExpress", verifyJwtToken, convertToExpress);

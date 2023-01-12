@@ -7,3 +7,4 @@ exports.AppConfigRoutes = express.Router();
 exports.AppConfigRoutes.post("/insertAppConfig", appConfig_controller_1.insertAppConfig);
 exports.AppConfigRoutes.post("/fetchAppConfig", appConfig_controller_1.fetchAppConfig);
 exports.AppConfigRoutes.post("/fetchCommonAppConfig", appConfig_controller_1.fetchCommonAppConfig);
+exports.AppConfigRoutes.post("/getStateCity", appConfig_controller_1.getStateCity);

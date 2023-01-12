@@ -113,11 +113,27 @@ export const updateTransactionStatus = async (
 
             console.log("transaction: " + transaction);
 
-            const order = await WorkOrderModel.findOneAndUpdate(
-                { rzpOrderId: transaction.rzpOrderId },
-                { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
-                { new: true, runValidators: true }
+            const order = await WorkOrderModel.findOne(
+                { rzpOrderId: { $in: [transaction.rzpOrderId] } }
             );
+
+            if (order) {
+                if (order.convertToExpressTransactionStatus != null) {
+                    order.convertToExpressTransactionStatus = WTS.SUCCESS;
+                    order.isUrgent = true;
+                } else {
+                    order.transactionStatus = WTS.SUCCESS;
+                    order.transactionId = transaction._id;
+                }
+
+                order.save();
+            }
+
+            // const order = await WorkOrderModel.findOneAndUpdate(
+            //     { rzpOrderId: { $in: [transaction.rzpOrderId] } },
+            //     { transactionStatus: WTS.SUCCESS, transactionId: transaction._id },
+            //     { new: true, runValidators: true }
+            // );
 
         } else if (req.body.event.includes("refund")) {
             console.log('REFUND WEBHOOK');
@@ -129,7 +145,7 @@ export const updateTransactionStatus = async (
                 console.log('REFUND CREATED');
 
                 const workOrder = await WorkOrderModel.findOneAndUpdate(
-                    { rzpOrderId: rzp_order_id },
+                    { rzpOrderId: { $in: [rzp_order_id] } },
                     { transactionStatus: WTS.REFUNDPROCESSING }
                 );
 
@@ -137,7 +153,7 @@ export const updateTransactionStatus = async (
                 console.log('REFUND PROCESSED');
 
                 const workOrder: any = await WorkOrderModel.findOneAndUpdate(
-                    { rzpOrderId: rzp_order_id },
+                    { rzpOrderId: { $in: rzp_order_id } },
                     {
                         transactionStatus: WTS.REFUNDCOMPLETED,
                         refundedOn: new Date(),
@@ -149,7 +165,6 @@ export const updateTransactionStatus = async (
                     const refundTransaction = await initializeTransaction({
                         customer: workOrder.customer,
                         workOrder: workOrder._id,
-                        // razorPayId: rzp_order_id,
                         service: workOrder.service,
                         transactionStatus: TransactionStatus.SUCCESS,
                         transactionType: TransactionType.CREDIT,

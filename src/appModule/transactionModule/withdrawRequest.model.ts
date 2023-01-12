@@ -32,6 +32,40 @@ export class WithdrawRequest {
 
     @prop()
     withdrawOn: Date;
+
+    @prop({})
+    payoutId: string;
+
+    @prop({})
+    fundAccountId: string;
+
+    @prop({})
+    contactId: string;
+
+    @prop({})
+    accountType: string;
+
+    @prop({})
+    bankAccount: Object;
+
+    @prop({})
+    currency: string;
+
+    @prop({})
+    status: string;
+
+    @prop({})
+    mode: string;
+
+    @prop({})
+    statusDetails: Object;
+
+    @prop({})
+    statusDetailsId: string;
+
+    @prop({})
+    error: Object;
+
 }
 
 export const WithdrawRequestModel = getModelForClass(WithdrawRequest, {

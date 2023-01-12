@@ -74,7 +74,7 @@ export class WorkOrder {
     transactionMedium: TransactionMedium;
 
     @prop()
-    rzpOrderId: String;
+    rzpOrderId: String[];
 
     @prop({ ref: () => Customer })
     customer: Ref<Customer>;
@@ -150,6 +150,18 @@ export class WorkOrder {
 
     @prop()
     price: Object;
+
+    @prop({ enum: TransactionStatus })
+    convertToExpressTransactionStatus: TransactionStatus;
+
+    @prop()
+    conversionTotalAmount: number;
+
+    @prop({ default: 0 })
+    conversionWalletAmount: number;
+
+    @prop({})
+    conversionCashAmount: number;
 
 }
 

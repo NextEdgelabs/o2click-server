@@ -12,3 +12,4 @@ exports.AdminTransactionRoutes = express_1.default.Router();
 exports.AdminTransactionRoutes.post("/fetchAllTransaction", verify_jwt_token_1.verifyJwtToken, admin_Transaction_controller_1.fetchAllTransaction);
 exports.AdminTransactionRoutes.get("/fetchTransactionDetailsWithId/:transactionID", verify_jwt_token_1.verifyJwtToken, admin_Transaction_controller_1.fetchTransactionDetailsWithId);
 exports.AdminTransactionRoutes.post("/createEmployeePayout", razorpayx_controller_1.createEmployeePayout);
+exports.AdminTransactionRoutes.get("/fetchPayoutById", razorpayx_controller_1.fetchPayoutById);

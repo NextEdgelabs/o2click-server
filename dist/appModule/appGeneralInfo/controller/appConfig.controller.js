@@ -9,8 +9,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchCommonAppConfig = exports.fetchAppConfig = exports.insertAppConfig = void 0;
+exports.getStateCity = exports.getDetailsFromPincode = exports.fetchCommonAppConfig = exports.fetchAppConfig = exports.insertAppConfig = void 0;
 const appConfig_model_1 = require("../model/appConfig.model");
+const geocoder_1 = require("./../../../utils/geocoder");
 const insertAppConfig = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     if (req.body.type == "FAQ") {
         req.body.value = JSON.stringify(req.body.value);
@@ -66,3 +67,37 @@ const fetchCommonAppConfig = (req, res, next) => __awaiter(void 0, void 0, void 
     });
 });
 exports.fetchCommonAppConfig = fetchCommonAppConfig;
+function getDetailsFromPincode(pincode) {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const data = yield geocoder_1.geocoder.geocode(pincode);
+            return {
+                city: data[0]['city'] == null ? '' : data[0]['city'],
+                state: data[0]['administrativeLevels']['level1long'],
+            };
+        }
+        catch (error) {
+            return {
+                'city': '',
+                'state': '',
+            };
+        }
+    });
+}
+exports.getDetailsFromPincode = getDetailsFromPincode;
+const getStateCity = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { pincode } = req.body;
+        const data = yield getDetailsFromPincode(pincode);
+        return res.status(201).json({
+            success: true,
+            result: data,
+        });
+    }
+    catch (error) {
+        return res.status(400).send({
+            success: false,
+        });
+    }
+});
+exports.getStateCity = getStateCity;

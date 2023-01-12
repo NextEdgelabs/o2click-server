@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
 import { fetchAllTransaction, fetchTransactionDetailsWithId } from "./admin.Transaction.controller";
-import { createEmployeePayout } from "./razorpayx.controller";
+import { createEmployeePayout, fetchPayoutById } from "./razorpayx.controller";
 
 export const AdminTransactionRoutes: Router = express.Router();
 
@@ -13,3 +13,6 @@ AdminTransactionRoutes.get("/fetchTransactionDetailsWithId/:transactionID", veri
 
 // /api/adminTransaction/createEmployeePayout
 AdminTransactionRoutes.post("/createEmployeePayout", createEmployeePayout);
+
+// /api/adminTransaction/fetchPayoutById
+AdminTransactionRoutes.get("/fetchPayoutById", fetchPayoutById);

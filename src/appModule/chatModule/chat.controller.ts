@@ -1,4 +1,5 @@
 import { Response, Request } from "express";
+import { ObjectId } from "mongodb";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
@@ -202,7 +203,7 @@ export async function fetchSingleMessage(
         let messages = await MessageModel.aggregate([
             {
                 "$match": {
-                    _id: messageId
+                    _id: new ObjectId(messageId)
                 }
             },
             {
@@ -408,7 +409,7 @@ export const approveMessageStatus = async (req: any, res: Response) => {
     try {
         let { messageId } = req.body;
         let message = await MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
-
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         if (message) {
 
             const chatRoom = await ChatRoomModel.findById(message.chatRoom);
@@ -477,6 +478,7 @@ export const editMessage = async (req: any, res: Response) => {
             thumbnail: '',
         };
         let messages = await MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages edited successfully",
             success: true,
@@ -495,6 +497,7 @@ export const deleteMessage = async (req: any, res: Response) => {
     try {
         let { messageId } = req.body;
         let messages = await MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

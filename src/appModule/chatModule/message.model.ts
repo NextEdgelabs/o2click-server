@@ -25,11 +25,11 @@ export class Message {
 
     @prop()
     content: {
-        "url": String,
-        "docName": String,
-        "type": String,
-        "text": String,
-        "thumbnail": String,
+        "url": string,
+        "docName": string,
+        "type": string,
+        "text": string,
+        "thumbnail": string,
     };
 
     @prop({ default: false })

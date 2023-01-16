@@ -14,7 +14,6 @@ const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
-const customer_model_1 = require("./../../appModule/customerModule/customer.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
@@ -34,7 +33,6 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (value == "greaterThenThree") {
             conditions["assignedCount"] = { $gte: 3 };
         }
-        console.log(conditions);
         if (admins) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
         }
@@ -73,7 +71,8 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findByIdAndUpdate(workOrder.chatRoomId, {
                 employee: workOrder.employee,
             });
-            const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
+            const customer = workOrder.customer;
+            const employee = workOrder.employee;
             if (customer) {
                 const fcmTokens = customer.fcmTokens;
                 const titleAndBody = {
@@ -84,6 +83,19 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         featureId: workOrder._id,
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
+            if (employee) {
+                const fcmTokens = employee.fcmTokens;
+                const titleAndBody = {
+                    title: "New Work",
+                    body: "A work order has been assigned to you",
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                        featureId: workOrder._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: workOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
                 (0, notification_controller_1.createNotification)(notificationDetails);
             }
@@ -178,7 +190,6 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                 { phone: req.body.phone },
             ],
         });
-        console.log(employee);
         if (employee) {
             return res.status(200).send({
                 message: employee.accountNumber == req.body.accountNumber
@@ -203,7 +214,6 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to create the service",
@@ -319,7 +329,6 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to update the service",
@@ -375,7 +384,6 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to fetch services",
@@ -441,8 +449,9 @@ const changeProfileImage = (req, res) => __awaiter(void 0, void 0, void 0, funct
         else {
             imageUrl = "";
         }
-        console.log(imageUrl);
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { imageUrl: imageUrl });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            imageUrl: imageUrl,
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile image changed successfully",
@@ -469,7 +478,9 @@ exports.changeProfileImage = changeProfileImage;
 const removeProfileImage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { imageUrl: '' });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            imageUrl: "",
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile image removed successfully",
@@ -496,7 +507,11 @@ exports.removeProfileImage = removeProfileImage;
 const updateProfileDetails = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { name, address, email, id } = req.body;
-        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { fullName: name, email: email, empAddress: address });
+        const employees = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, {
+            fullName: name,
+            email: email,
+            empAddress: address,
+        });
         if (employees) {
             return res.status(200).send({
                 message: "Employee profile details updated successfully",

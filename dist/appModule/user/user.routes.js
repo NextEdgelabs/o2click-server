@@ -17,3 +17,4 @@ exports.UserRoutes.post("/fetchAllUser", verify_jwt_token_1.verifyJwtToken, User
 exports.UserRoutes.post("/suspendUser", verify_jwt_token_1.verifyJwtToken, User_controllers_1.suspendUser);
 exports.UserRoutes.post("/deleteUser", verify_jwt_token_1.verifyJwtToken, User_controllers_1.deleteUser);
 exports.UserRoutes.put("/manageAddress", verify_jwt_token_1.verifyJwtToken, User_controllers_1.manageAddress);
+exports.UserRoutes.put("/changeNumberAndSave", verify_jwt_token_1.verifyJwtToken, User_controllers_1.changeNumberAndSave);

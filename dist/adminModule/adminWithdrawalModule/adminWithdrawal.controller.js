@@ -13,7 +13,7 @@ exports.fetchWithdrawalWithId = exports.fetchWithdrawalRequest = void 0;
 const withdrawRequest_model_1 = require("../../appModule/transactionModule/withdrawRequest.model");
 const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.find({}).populate('employee');
+        const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.find({}).populate("employee");
         if (withdrawRequest) {
             return res.status(200).send({
                 message: " withdrawRequests fetched successfully",
@@ -24,7 +24,7 @@ const fetchWithdrawalRequest = (req, res) => __awaiter(void 0, void 0, void 0, f
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch  withdrawRequests"
+                message: "Failed to fetch  withdrawRequests",
             });
         }
     }
@@ -40,7 +40,9 @@ exports.fetchWithdrawalRequest = fetchWithdrawalRequest;
 const fetchWithdrawalWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        const withdrawalDetails = yield withdrawRequest_model_1.WithdrawRequestModel.findOne({ _id: id }).populate('employee');
+        const withdrawalDetails = yield withdrawRequest_model_1.WithdrawRequestModel.findOne({
+            _id: id,
+        }).populate("employee");
         if (withdrawalDetails) {
             return res.status(200).send({
                 message: "employee withdrawalDetails fetched with id successfully",
@@ -51,7 +53,7 @@ const fetchWithdrawalWithId = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch  withdrawalDetails"
+                message: "Failed to fetch  withdrawalDetails",
             });
         }
     }

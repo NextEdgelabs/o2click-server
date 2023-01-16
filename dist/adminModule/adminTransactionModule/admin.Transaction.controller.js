@@ -42,7 +42,6 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
             start.setHours(0, 0, 0, 0);
             var end = new Date(date);
             end.setHours(23, 59, 59, 999);
-            console.log(date);
             conditions["createdAt"] = { $gte: start, $lt: end };
         }
         if (amountRange == "moreThan1200") {
@@ -57,7 +56,6 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
         if (amountRange == "lessThan400") {
             conditions["totalAmount"] = { $lt: 400 };
         }
-        console.log(conditions);
         const services = yield transaction_model_1.TransactionModel.find(conditions)
             .populate("customer")
             .populate("service")
@@ -77,7 +75,6 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
         }
     }
     catch (error) {
-        console.log(error);
         return res.status(200).send({
             success: false,
             message: "Failed to fetch transaction",

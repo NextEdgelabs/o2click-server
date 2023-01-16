@@ -6,11 +6,11 @@ import {
     sendOTPtoUser,
     verifyOTPofUser,
     resendOTPtoUser,
-    isMobileNoExist,checkAndUpdateLastActiveTime
+    isMobileNoExist, checkAndUpdateLastActiveTime, changes3url
 } from "./auth.controllers";
 
 // /api/auth/isMobileNoExist
-AuthRoutes.post("/isMobileNoExist",isMobileNoExist);
+AuthRoutes.post("/isMobileNoExist", isMobileNoExist);
 
 // /api/auth/sendOTPtoUser
 AuthRoutes.post("/sendOTPtoUser", sendOTPtoUser);
@@ -22,4 +22,7 @@ AuthRoutes.post("/verifyOTPofUser", verifyOTPofUser);
 AuthRoutes.post("/resendOTPtoUser", resendOTPtoUser);
 
 // /api/auth/checkAndUpdateLastActiveTime
-AuthRoutes.post("/checkAndUpdateLastActiveTime",verifyJwtToken, checkAndUpdateLastActiveTime);
+AuthRoutes.post("/checkAndUpdateLastActiveTime", verifyJwtToken, checkAndUpdateLastActiveTime);
+
+// /api/auth/changes3url
+AuthRoutes.get("/changes3url", changes3url);

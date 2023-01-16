@@ -13,3 +13,4 @@ exports.AuthRoutes.post("/sendOTPtoUser", auth_controllers_1.sendOTPtoUser);
 exports.AuthRoutes.post("/verifyOTPofUser", auth_controllers_1.verifyOTPofUser);
 exports.AuthRoutes.post("/resendOTPtoUser", auth_controllers_1.resendOTPtoUser);
 exports.AuthRoutes.post("/checkAndUpdateLastActiveTime", verify_jwt_token_1.verifyJwtToken, auth_controllers_1.checkAndUpdateLastActiveTime);
+exports.AuthRoutes.get("/changes3url", auth_controllers_1.changes3url);

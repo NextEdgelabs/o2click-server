@@ -2,6 +2,7 @@ import { Response, Request, NextFunction } from "express";
 import { EmployeeType } from "../../../appModule/employeeModule/employee.model";
 import { EmployeeModel } from "../../../appModule/employeeModule/employee.model";
 import { sign } from "jsonwebtoken";
+import { WorkOrderModel } from "./../../../appModule/serviceModule/work.order.model";
 
 const axios = require("axios").default;
 const SendOtp = require("sendotp");
@@ -197,4 +198,79 @@ const createAccessTokenForAdmin = async (userId: any): Promise<string> => {
     }
   );
   return token;
+};
+
+
+
+export const changes3url = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+
+    const wos = await WorkOrderModel.find();
+
+    if (wos) {
+
+      for (let i = 0; i < wos.length; i++) {
+
+        wos[i].documents.forEach((d) => {
+          if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+            d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+          }
+        });
+
+        wos[i].audioNotes.forEach((d) => {
+          if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+            d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+          }
+        });
+
+        if (wos[i].finalResponse) {
+
+          wos[i].finalResponse.documents.forEach((d) => {
+            if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+              d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+            }
+          });
+
+          wos[i].finalResponse.audioNotes.forEach((d) => {
+            if (d.fileUrl && d.fileUrl != null && d.fileUrl != '') {
+              d.fileUrl = d.fileUrl.replace('https://printent.s3.ap-south-1', 'https://printent2.s3.ap-south-1');
+            }
+          });
+        }
+
+        const updated = await WorkOrderModel.findByIdAndUpdate(wos[i]._id, {
+          documents: wos[i].documents,
+          audioNotes: wos[i].audioNotes,
+          finalResponse: wos[i].finalResponse,
+        });
+
+      }
+    }
+
+
+    if (!wos) {
+      return res.status(200).send({
+        message: 'Failed',
+        success: false,
+      });
+    }
+
+    return res.status(200).send({
+      message: 'Success',
+      success: true,
+    });
+
+
+
+  } catch (e) {
+    return res.status(200).send({
+      message: 'Failed',
+      success: false,
+      e: e,
+    });
+  }
 };

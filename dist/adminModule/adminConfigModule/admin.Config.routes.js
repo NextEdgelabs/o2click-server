@@ -13,3 +13,4 @@ exports.AdminConfigRoutes.post("/updateConfigInfo", verify_jwt_token_1.verifyJwt
 exports.AdminConfigRoutes.get("/fetchCashbackInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.fetchCashbackInfo);
 exports.AdminConfigRoutes.get("/fetchEmployeeCutInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.fetchEmployeeCutInfo);
 exports.AdminConfigRoutes.post("/updateCashbackInfo", verify_jwt_token_1.verifyJwtToken, admin_Config_controller_1.updateCashbackInfo);
+exports.AdminConfigRoutes.get("/fetchPrivacyPolicy", admin_Config_controller_1.fetchPrivacyPolicy);

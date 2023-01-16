@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.fetchPrivacyPolicy = exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -43,7 +43,6 @@ const updateConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, functio
             cut: employeeCut,
             isPercent: isPercent,
         };
-        console.log(req.body);
         const updatedRezorpay = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(razorpay_id, { value: id }, { new: true });
         const updatedTax = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(tax_id, { value: tax }, { new: true });
         const updatedEmployeeCut = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate(employeeCut_id, { value: value }, { new: true });
@@ -122,7 +121,6 @@ exports.fetchEmployeeCutInfo = fetchEmployeeCutInfo;
 const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id, isPercent, cashBack, orderCount } = req.body;
-        console.log(req.body);
         let value = {
             orderCount: parseInt(orderCount),
             amountPerOrder: {
@@ -153,3 +151,30 @@ const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, funct
     }
 });
 exports.updateCashbackInfo = updateCashbackInfo;
+const fetchPrivacyPolicy = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const config = yield appConfig_model_1.AppConfigModel.find({
+            $or: [{ type: "PrivacyPolicy" }],
+        });
+        if (config) {
+            return res.status(200).json({
+                result: config,
+                message: 'Privacy Policy fetched successfully',
+                success: true,
+            });
+        }
+        else {
+            return res.status(200).json({
+                success: false,
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).json({
+            success: false,
+            message: 'Failed to fetch Privacy Policy',
+            error: e,
+        });
+    }
+});
+exports.fetchPrivacyPolicy = fetchPrivacyPolicy;

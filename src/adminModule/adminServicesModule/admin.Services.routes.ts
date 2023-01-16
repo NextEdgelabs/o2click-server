@@ -1,11 +1,14 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllServices ,AddServices,updateServices, setServiceStatus} from "./admin.Services.controller";
+import { fetchAllServices,fetchServiceWithId, AddServices,updateServices, setServiceStatus} from "./admin.Services.controller";
 
 export const AdminOurServiceRoutes: Router = express.Router();
 
 // /api/adminOurService/fetchAllServices
 AdminOurServiceRoutes.post("/fetchAllServices",verifyJwtToken, fetchAllServices);
+
+// /api/adminOurService/fetchServiceWithId
+AdminOurServiceRoutes.get("/fetchServiceWithId/:id",verifyJwtToken, fetchServiceWithId);
 
 // /api/adminOurService/AddServices
 AdminOurServiceRoutes.post("/AddServices",verifyJwtToken, AddServices);

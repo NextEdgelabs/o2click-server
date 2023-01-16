@@ -131,10 +131,11 @@ export const fetchEmployeeCutInfo = async (req: Request, res: Response) => {
 
 export const updateCashbackInfo = async (req: Request, res: Response) => {
   try {
-    const { id, isPercent, cashBack, orderCount } = req.body;
+    const { id, isPercent, cashBack, orderCount,withinMonths } = req.body;
 
     let value = {
       orderCount: parseInt(orderCount),
+      withinMonths: withinMonths,
       amountPerOrder: {
         isPercent: isPercent,
         value: parseInt(cashBack),

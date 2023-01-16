@@ -18,7 +18,7 @@ import { String } from "aws-sdk/clients/cloudhsm";
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
   try {
-    const { managers, admins, value } = req.body;
+    const { managers, admins, value, searchString } = req.body;
 
     let conditions: any = { $or: [{ employeeType: EmployeeType.EMPLOYEE }] };
 
@@ -37,6 +37,9 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
 
     if (admins) {
       conditions.$or.push({ employeeType: EmployeeType.ADMIN });
+    }
+    if (searchString != "") {
+      conditions = { fullName: { $regex: searchString, $options: "i" } };
     }
 
     const employees = await EmployeeModel.find(conditions);

@@ -5,7 +5,7 @@ import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
 import { NotificationModel } from "./notification";
 const fetch = require("node-fetch");
-
+const index = require('../../index');
 
 
 export const sendPushNotification = async (notificationDetails: any) => {
@@ -76,7 +76,9 @@ export const createNotification = async (notificationDetails: any) => {
                 type: notificationDetails.notificationtype,
             });
             // res(true);
-
+            if (notification.manager != null && notification.manager != undefined) {
+                index.ioObject.sockets.emit('new-admin-notification', notification);
+            }
             if (notification) res(true);
             else rej(false);
 

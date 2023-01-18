@@ -7,7 +7,8 @@ import {
     setCompletedResponse,
     updateEmployeeDueDate,
     fetchSiteStats,
-    fetchExpressServiceCount
+    fetchExpressServiceCount,
+    fetchPastServices
 }
     from "./workOrder.controller"
 export const AdminWorkOrderRoutes: Router = express.Router();
@@ -48,5 +49,6 @@ AdminWorkOrderRoutes.post("/setFinalServiceStatus",verifyJwtToken, setFinalServi
 // /api/adminService/setCompletedResponse
 AdminWorkOrderRoutes.post("/setCompletedResponse",verifyJwtToken, setCompletedResponse);
 
-
+// /api/adminService/fetchPastServices
+AdminWorkOrderRoutes.post("/fetchPastServices",verifyJwtToken, fetchPastServices);
 

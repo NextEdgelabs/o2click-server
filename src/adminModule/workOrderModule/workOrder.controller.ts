@@ -348,3 +348,27 @@ export const fetchSiteStats = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const fetchPastServices = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.body;
+
+    const pastService = await WorkOrderModel.find({customer: id}).populate('service').populate('employee').populate('customer');
+    if (pastService) {
+      return res.status(200).send({
+        message: "Past Service fetched successfully",
+        success: true,
+        result: pastService,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      error: err,
+    });
+  }
+};

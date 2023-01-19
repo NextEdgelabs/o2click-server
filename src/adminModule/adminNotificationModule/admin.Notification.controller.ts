@@ -9,7 +9,7 @@ export const fetchNotification = async (req: Request, res: Response) => {
   try {
     const { user, accessUserRole } = req.body;
 
-    let conditions: any = { $or: [] };
+    let conditions: any = { $or: [], isViewed: false };
     if (accessUserRole == "Manager") {
       conditions.$or.push({ manager: user });
     } else if (accessUserRole == "Admin") {
@@ -40,11 +40,13 @@ export const fetchNotification = async (req: Request, res: Response) => {
 
 export const redirectToNotification = async (req: Request, res: Response) => {
   try {
-    const { id } = req.body;
+    const { id, notificationId } = req.body;
 
     const order = await WorkOrderModel.find({ _id: id });
     const transaction = await TransactionModel.find({ _id: id });
     const message = await ChatRoomModel.find({ _id: id });
+
+    await NotificationModel.findByIdAndUpdate(notificationId, { isViewed: true, });
 
     if (order || transaction || message) {
       return res.status(200).send({

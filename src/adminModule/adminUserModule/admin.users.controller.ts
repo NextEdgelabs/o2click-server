@@ -40,6 +40,29 @@ export const fetchAllUsers = async (req: Request, res: Response) => {
   }
 };
 
+export const fetchUserWithId = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const user = await CustomerModel.findById(id);
+    if (user) {
+      return res.status(200).send({
+        message: "",
+        success: true,
+        result: user,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      error: err,
+    });
+  }
+};
+
 export const fetchUserEnrollService = async (req: Request, res: Response) => {
   try {
     const { id } = req.body;

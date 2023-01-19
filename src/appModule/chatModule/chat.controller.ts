@@ -1,4 +1,5 @@
 import { Response, Request } from "express";
+import { ObjectId } from "mongodb";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { CustomerModel } from "../customerModule/customer.model";
 import { EmployeeModel } from "../employeeModule/employee.model";
@@ -7,6 +8,7 @@ import { sendPushNotification, createNotification } from "../notificationModule/
 import { WorkOrderModel } from "../serviceModule/work.order.model";
 import { ChatRoom, ChatRoomModel } from "./chatroom.model";
 import { MessageModel, UserRole } from "./message.model";
+const index = require('../../index');
 
 export const createNewMessage = async (req: any, res: Response) => {
     try {
@@ -36,7 +38,14 @@ export const createNewMessage = async (req: any, res: Response) => {
                 for (const key in req.files) {
 
                     let S3Response: any;
-                    let fileName = `${req.files[key].name}`;
+                    let fileName;
+                    if (req.body.content.type == 'Audio') {
+                        fileName = `audio_${new Date().getTime()}.wav`;
+
+                    } else {
+                        fileName = `${req.files[key].name}`;
+
+                    }
                     let fileData = req.files[key].data;
 
                     await uploadToS3Bucket(fileName, fileData).then(async (data) => {
@@ -70,6 +79,7 @@ export const createNewMessage = async (req: any, res: Response) => {
         const newMessage = await MessageModel.create({ ...req.body });
 
         if (newMessage) {
+            index.ioObject.sockets.emit('new-message', await fetchSingleMessage(newMessage._id));
 
             if (documents.length > 0 || audios.length > 0) {
 
@@ -182,6 +192,72 @@ export const createNewMessage = async (req: any, res: Response) => {
             error: error,
         });
     }
+}
+
+// ** START ** Fetch Signle Message
+
+export async function fetchSingleMessage(
+    messageId: any,
+) {
+    return new Promise(async (res, rej) => {
+        let messages = await MessageModel.aggregate([
+            {
+                "$match": {
+                    _id: new ObjectId(messageId)
+                }
+            },
+            {
+                $sort: { createdAt: 1 }
+            },
+            {
+                $lookup: {
+                    from: "chatrooms",
+                    localField: "chatRoom",
+                    foreignField: "_id",
+                    as: "chatRoom",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$chatRoom",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "employees",
+                    localField: "sender",
+                    foreignField: "_id",
+                    as: "employee",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$sender",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "customers",
+                    localField: "sender",
+                    foreignField: "_id",
+                    as: "customer",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$sender",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+        ]);
+        if (messages.length == 0) {
+            rej([]);
+        } else {
+            res(messages);
+        }
+    });
 }
 
 export const fetchMessages = async (req: any, res: Response) => {
@@ -333,7 +409,7 @@ export const approveMessageStatus = async (req: any, res: Response) => {
     try {
         let { messageId } = req.body;
         let message = await MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
-
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         if (message) {
 
             const chatRoom = await ChatRoomModel.findById(message.chatRoom);
@@ -402,6 +478,7 @@ export const editMessage = async (req: any, res: Response) => {
             thumbnail: '',
         };
         let messages = await MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages edited successfully",
             success: true,
@@ -420,6 +497,7 @@ export const deleteMessage = async (req: any, res: Response) => {
     try {
         let { messageId } = req.body;
         let messages = await MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', await fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

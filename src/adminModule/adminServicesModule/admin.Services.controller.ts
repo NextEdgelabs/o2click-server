@@ -35,6 +35,29 @@ export const fetchAllServices = async (req: Request, res: Response) => {
   }
 };
 
+export const fetchServiceWithId = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const service = await ServiceModel.findById(id);
+    if (service) {
+      return res.status(200).send({
+        message: "",
+        success: true,
+        result: service,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      error: err,
+    });
+  }
+};
+
 export const AddServices = async (req: any, res: Response) => {
   try {
     const { express, normal, description, name } = req.body;

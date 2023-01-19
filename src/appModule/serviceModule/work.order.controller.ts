@@ -391,7 +391,13 @@ export const fetchSingleWorkOrderById = async (req: Request, res: Response) => {
         const { orderId } = req.body;
 
         const workOrder = await WorkOrderModel.findById(orderId)
-            .populate("service");
+            .populate("service")
+            .populate('customer', {
+                _id: 1,
+                fullName: 1,
+                avatar: 1,
+                phone: 1
+            });
 
         if (workOrder) {
             return res.status(200).send({

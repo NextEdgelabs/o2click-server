@@ -121,8 +121,8 @@ export const assignTask = async (req: Request, res: Response) => {
       if (employee) {
         const fcmTokens = employee.fcmTokens;
         const titleAndBody = {
-          title: "New Work",
-          body: "A work order has been assigned to you",
+          title: "New Work Received",
+          body: "Tap to open",
         };
 
         let notificationDetails = {
@@ -154,12 +154,14 @@ export const assignTask = async (req: Request, res: Response) => {
         success: true,
         result: workOrder,
       });
+
     } else {
       return res.status(200).send({
         success: false,
         message: "Failed to assign service",
       });
     }
+
   } catch (err) {
     return res.status(400).send({
       success: false,

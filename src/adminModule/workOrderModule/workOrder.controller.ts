@@ -13,6 +13,8 @@ import {
 } from "./../../appModule/notificationModule/notification.controller";
 import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
 import { checkAndGiveCashback } from "./../../appModule/transactionModule/transaction.controller";
+import { CustomerModel } from "./../../appModule/customerModule/customer.model";
+import { ServiceModel } from "./../../appModule/serviceModule/service.model";
 
 export const fetchworkOrderWithId = async (req: Request, res: Response) => {
   try {
@@ -133,17 +135,90 @@ export const fetchWorkOrders = async (req: Request, res: Response) => {
 export const setFinalServiceStatus = async (req: Request, res: Response) => {
   try {
     const { status, service_Id } = req.body;
-    const workOrder = await WorkOrderModel.findByIdAndUpdate(
+    const workOrder: any = await WorkOrderModel.findByIdAndUpdate(
       service_Id,
       { employeeServiceStatus: status, customerServiceStatus: status },
       { new: true }
     ).populate("customer");
+
+
     if (workOrder) {
+
+      if (status == ServiceStatus.STUCK || status == ServiceStatus.INPROGRESS) {
+
+        const employee = await EmployeeModel.findById(workOrder.employee);
+        const customer = workOrder.customer;
+
+        if (employee) {
+          const fcmTokens = employee.fcmTokens;
+          const titleAndBody = {
+            title: "Work order updated",
+            body: `Status changed to ${status}`,
+          };
+
+          let notificationDetails = {
+            notification: titleAndBody,
+            fcmTokens: fcmTokens,
+            data: {
+              featureId: workOrder._id,
+              type: NotificationType.ORDER,
+            },
+            featureId: workOrder._id,
+            notificationData: {
+              // "employeeName": employee.fullName,
+            },
+            ...titleAndBody,
+            remarks: "",
+            employee: employee._id,
+            thumbnail: "",
+            avatar: "",
+            senderName: "O2 Click",
+            notificationtype: NotificationType.ORDER,
+          };
+
+          sendPushNotification(notificationDetails);
+          createNotification(notificationDetails);
+        }
+
+        if (customer && status == ServiceStatus.INPROGRESS) {
+
+          const fcmTokens = customer.fcmTokens;
+          const titleAndBody = {
+            title: "Service status update",
+            body: "Your request is now in progress!",
+          };
+
+          let notificationDetails = {
+            notification: titleAndBody,
+            fcmTokens: fcmTokens,
+            data: {
+              featureId: workOrder._id,
+              type: NotificationType.ORDER,
+            },
+            featureId: workOrder._id,
+            notificationData: {
+              // "employeeName": employee.fullName,
+            },
+            ...titleAndBody,
+            remarks: "",
+            customer: customer._id,
+            thumbnail: "",
+            avatar: "",
+            senderName: "O2 Click",
+            notificationtype: NotificationType.ORDER,
+          };
+
+          sendPushNotification(notificationDetails);
+          createNotification(notificationDetails);
+        }
+      }
+
       return res.status(200).send({
         message: "Status updated successfully",
         success: true,
         result: workOrder,
       });
+
     } else {
       return res.status(200).send({
         success: false,
@@ -211,7 +286,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
     if (order) {
       const customer: any = order.customer;
 
-      await EmployeeModel.findByIdAndUpdate(
+      const employee = await EmployeeModel.findByIdAndUpdate(
         order.employee,
         {
           $inc: {
@@ -221,6 +296,39 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         },
         { new: true }
       );
+
+      const service = await ServiceModel.findById(order.service);
+
+
+      if (employee && service) {
+        const titleAndBody = {
+          title: `${service.name} completed successfully`,
+          body: `You received Rs ${order.employeeCut} in your O2 Click wallet`
+        };
+
+        let notificationDetails = {
+          notification: titleAndBody,
+          fcmTokens: employee.fcmTokens,
+          data: {
+            featureId: order._id,
+            type: NotificationType.TRANSACTION,
+          },
+          featureId: order._id,
+          notificationData: {
+            // "customerName": customer.fullName,
+          },
+          ...titleAndBody,
+          remarks: "",
+          employee: employee._id,
+          thumbnail: "",
+          avatar: '',
+          senderName: 'O2 Click',
+          notificationtype: NotificationType.TRANSACTION
+        };
+
+        sendPushNotification(notificationDetails);
+        createNotification(notificationDetails);
+      }
 
       const titleAndBody = {
         title: "Your service is complete",
@@ -257,12 +365,14 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         success: true,
         result: order,
       });
+
     } else {
       return res.status(200).send({
         success: false,
         message: "Failed to submit final response",
       });
     }
+
   } catch (err) {
     return res.status(200).send({
       dsuccess: false,
@@ -353,7 +463,7 @@ export const fetchPastServices = async (req: Request, res: Response) => {
   try {
     const { id } = req.body;
 
-    const pastService = await WorkOrderModel.find({customer: id}).populate('service').populate('employee').populate('customer');
+    const pastService = await WorkOrderModel.find({ customer: id }).populate('service').populate('employee').populate('customer');
     if (pastService) {
       return res.status(200).send({
         message: "Past Service fetched successfully",

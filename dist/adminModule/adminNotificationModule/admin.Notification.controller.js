@@ -17,7 +17,7 @@ const chatroom_model_1 = require("../../appModule/chatModule/chatroom.model");
 const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { user, accessUserRole } = req.body;
-        let conditions = { $or: [] };
+        let conditions = { $or: [], isViewed: false };
         if (accessUserRole == "Manager") {
             conditions.$or.push({ manager: user });
         }
@@ -50,10 +50,11 @@ const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, functi
 exports.fetchNotification = fetchNotification;
 const redirectToNotification = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { id } = req.body;
+        const { id, notificationId } = req.body;
         const order = yield work_order_model_1.WorkOrderModel.find({ _id: id });
         const transaction = yield transaction_model_1.TransactionModel.find({ _id: id });
         const message = yield chatroom_model_1.ChatRoomModel.find({ _id: id });
+        yield notification_1.NotificationModel.findByIdAndUpdate(notificationId, { isViewed: true, });
         if (order || transaction || message) {
             return res.status(200).send({
                 message: "redirected successfully",

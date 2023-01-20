@@ -9,7 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMessage = exports.editMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.createNewMessage = void 0;
+exports.deleteMessage = exports.editMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.fetchSingleMessage = exports.createNewMessage = void 0;
+const mongodb_1 = require("mongodb");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
@@ -18,6 +19,7 @@ const notification_controller_1 = require("../notificationModule/notification.co
 const work_order_model_1 = require("../serviceModule/work.order.model");
 const chatroom_model_1 = require("./chatroom.model");
 const message_model_1 = require("./message.model");
+const index = require('../../index');
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { sentBy, } = req.body;
@@ -40,7 +42,13 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {
                     let S3Response;
-                    let fileName = `${req.files[key].name}`;
+                    let fileName;
+                    if (req.body.content.type == 'Audio') {
+                        fileName = `audio_${new Date().getTime()}.wav`;
+                    }
+                    else {
+                        fileName = `${req.files[key].name}`;
+                    }
                     let fileData = req.files[key].data;
                     yield (0, fileUpload_1.uploadToS3Bucket)(fileName, fileData).then((data) => __awaiter(void 0, void 0, void 0, function* () {
                         S3Response = data;
@@ -68,6 +76,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         req.body.isDelivered = true;
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
+            index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(newMessage._id));
             if (documents.length > 0 || audios.length > 0) {
                 const updatedDocWorkOrder = yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ chatRoomId: req.body.chatRoom }, { $push: { documents: documents, audioNotes: audios } });
                 if (updatedDocWorkOrder) {
@@ -155,6 +164,71 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.createNewMessage = createNewMessage;
+function fetchSingleMessage(messageId) {
+    return __awaiter(this, void 0, void 0, function* () {
+        return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
+            let messages = yield message_model_1.MessageModel.aggregate([
+                {
+                    "$match": {
+                        _id: new mongodb_1.ObjectId(messageId)
+                    }
+                },
+                {
+                    $sort: { createdAt: 1 }
+                },
+                {
+                    $lookup: {
+                        from: "chatrooms",
+                        localField: "chatRoom",
+                        foreignField: "_id",
+                        as: "chatRoom",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$chatRoom",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+                {
+                    $lookup: {
+                        from: "employees",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "employee",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+                {
+                    $lookup: {
+                        from: "customers",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "customer",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+            ]);
+            if (messages.length == 0) {
+                rej([]);
+            }
+            else {
+                res(messages);
+            }
+        }));
+    });
+}
+exports.fetchSingleMessage = fetchSingleMessage;
 const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { chatRoomId, userRole, longPulling, time, skip, limit } = req.body;
@@ -291,6 +365,7 @@ const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, fun
     try {
         let { messageId } = req.body;
         let message = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
         if (message) {
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(message.chatRoom);
             if (chatRoom) {
@@ -339,6 +414,7 @@ const editMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
             thumbnail: '',
         };
         let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages edited successfully",
             success: true,
@@ -359,6 +435,7 @@ const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     try {
         let { messageId } = req.body;
         let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
+        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,

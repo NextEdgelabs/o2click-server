@@ -19,6 +19,7 @@ const helmet_1 = __importDefault(require("helmet"));
 const error_middleware_1 = require("./utils/middleware/error.middleware");
 const typegoose_1 = require("@typegoose/typegoose");
 const eFileUpload = require("express-fileupload");
+var socket = require('socket.io');
 (() => __awaiter(void 0, void 0, void 0, function* () {
     const mainRoutes = require("./mainRoutes");
     const app = (0, express_1.default)();
@@ -51,10 +52,22 @@ const eFileUpload = require("express-fileupload");
     app.use("/api", mainRoutes);
     app.use(error_middleware_1.errorHandler);
     const port = process.env.PORT || 7200;
-    try {
-        app.listen(port, () => console.log(`API server started at http://localhost:${port}`));
-    }
-    catch (err) {
-        console.log(err);
-    }
+    var server = app.listen(port, () => console.log(`API server started at http://localhost:${port}`));
+    let io = socket(server, {
+        cors: {
+            origins: ['http://localhost:7201', 'https://admin.o2click.in', 'ws://3.6.251.228:7201', 'ws://localhost:7201', 'wss://admin.o2click.in', 'ws://3.6.251.228:7201']
+        }
+    });
+    io.on('connection', function (socket) {
+        console.log(`${socket.id} is connected`);
+        console.log('a user connected');
+        socket.on('disconnect', () => {
+            console.log('user disconnected');
+        });
+        socket.on('my message', (msg) => {
+            console.log('message: ' + msg);
+        });
+    });
+    const socketIoObject = io;
+    module.exports.ioObject = socketIoObject;
 }))();

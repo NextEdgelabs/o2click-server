@@ -16,6 +16,7 @@ const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 const notification_1 = require("./notification");
 const fetch = require("node-fetch");
+const index = require('../../index');
 const sendPushNotification = (notificationDetails) => __awaiter(void 0, void 0, void 0, function* () {
     let putItem = new Promise((res, rej) => __awaiter(void 0, void 0, void 0, function* () {
         try {
@@ -66,6 +67,9 @@ const createNotification = (notificationDetails) => __awaiter(void 0, void 0, vo
                 thumbnail: notificationDetails.thumbnail,
                 type: notificationDetails.notificationtype,
             });
+            if (notification.manager != null && notification.manager != undefined) {
+                index.ioObject.sockets.emit('new-admin-notification', notification);
+            }
             if (notification)
                 res(true);
             else

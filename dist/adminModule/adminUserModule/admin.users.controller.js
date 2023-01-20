@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchUserEnrollService = exports.fetchAllUsers = void 0;
+exports.fetchUserEnrollService = exports.fetchUserWithId = exports.fetchAllUsers = void 0;
 const customer_model_1 = require("../../appModule/customerModule/customer.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const fetchAllUsers = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -53,6 +53,31 @@ const fetchAllUsers = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     }
 });
 exports.fetchAllUsers = fetchAllUsers;
+const fetchUserWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const user = yield customer_model_1.CustomerModel.findById(id);
+        if (user) {
+            return res.status(200).send({
+                message: "",
+                success: true,
+                result: user,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            error: err,
+        });
+    }
+});
+exports.fetchUserWithId = fetchUserWithId;
 const fetchUserEnrollService = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;

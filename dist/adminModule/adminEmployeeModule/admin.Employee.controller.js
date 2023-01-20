@@ -19,7 +19,7 @@ const notification_controller_1 = require("./../../appModule/notificationModule/
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { managers, admins, value } = req.body;
+        const { managers, admins, value, searchString } = req.body;
         let conditions = { $or: [{ employeeType: employee_model_1.EmployeeType.EMPLOYEE }] };
         if (managers) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.MANAGER });
@@ -35,6 +35,9 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         }
         if (admins) {
             conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
+        }
+        if (searchString != "") {
+            conditions = { fullName: { $regex: searchString, $options: "i" } };
         }
         const employees = yield employee_model_1.EmployeeModel.find(conditions);
         if (employees) {
@@ -89,8 +92,8 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
             if (employee) {
                 const fcmTokens = employee.fcmTokens;
                 const titleAndBody = {
-                    title: "New Work",
-                    body: "A work order has been assigned to you",
+                    title: "New Work Received",
+                    body: "Tap to open",
                 };
                 let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                         featureId: workOrder._id,

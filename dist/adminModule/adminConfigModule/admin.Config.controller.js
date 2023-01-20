@@ -120,9 +120,10 @@ const fetchEmployeeCutInfo = (req, res) => __awaiter(void 0, void 0, void 0, fun
 exports.fetchEmployeeCutInfo = fetchEmployeeCutInfo;
 const updateCashbackInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { id, isPercent, cashBack, orderCount } = req.body;
+        const { id, isPercent, cashBack, orderCount, withinMonths } = req.body;
         let value = {
             orderCount: parseInt(orderCount),
+            withinMonths: withinMonths,
             amountPerOrder: {
                 isPercent: isPercent,
                 value: parseInt(cashBack),

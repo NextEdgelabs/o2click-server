@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchAllServices = void 0;
+exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchServiceWithId = exports.fetchAllServices = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -46,6 +46,31 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.fetchAllServices = fetchAllServices;
+const fetchServiceWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const service = yield service_model_1.ServiceModel.findById(id);
+        if (service) {
+            return res.status(200).send({
+                message: "",
+                success: true,
+                result: service,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            error: err,
+        });
+    }
+});
+exports.fetchServiceWithId = fetchServiceWithId;
 const AddServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { express, normal, description, name } = req.body;

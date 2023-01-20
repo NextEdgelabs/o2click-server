@@ -25,6 +25,8 @@ const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 const customer_model_1 = require("../customerModule/customer.model");
 const axios_1 = __importDefault(require("axios"));
 const holiday_model_1 = require("../holidayModule/holiday.model");
+const notification_1 = require("../notificationModule/notification");
+const notification_controller_1 = require("../notificationModule/notification.controller");
 const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { user, service, totalAmount, walletAmount, cashAmount } = req.body;
@@ -213,6 +215,7 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
         let workOrders;
         let filters = { customer: user };
         if (type == '') {
+            filters.$or = transactionFilters;
         }
         else if (type == 'Pending') {
             filters.$and = [
@@ -347,7 +350,13 @@ const fetchSingleWorkOrderById = (req, res) => __awaiter(void 0, void 0, void 0,
     try {
         const { orderId } = req.body;
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(orderId)
-            .populate("service");
+            .populate("service")
+            .populate('customer', {
+            _id: 1,
+            fullName: 1,
+            avatar: 1,
+            phone: 1
+        });
         if (workOrder) {
             return res.status(200).send({
                 message: "Work order fetched successfully",
@@ -376,11 +385,15 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         let updatedServiceRequest;
         if (status == work_order_model_1.ServiceStatus.CANCELLED) {
             const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
-            if (order && order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED) {
+            if (order && (order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED || order.customerServiceStatus == work_order_model_1.ServiceStatus.CANCELLED)) {
                 return res.status(200).send({
                     success: false,
                     completed: true,
-                    message: "Order is already completed"
+                    message: order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED
+                        ? "Order is completed, cannot cancel now"
+                        : order.customerServiceStatus == work_order_model_1.ServiceStatus.CANCELLED
+                            ? "Order is already cancelled"
+                            : "Failed to update order"
                 });
             }
             const cancelledDate = new Date();
@@ -459,6 +472,20 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
             }
             updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
                 .populate('service');
+            if (updatedServiceRequest && updatedServiceRequest.employee) {
+                const service = updatedServiceRequest.service;
+                const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+                const employee = yield employee_model_1.EmployeeModel.findById(updatedServiceRequest.employee, { fcmTokens: 1 });
+                if (employee) {
+                    const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer.fullName : 'Customer'} has cancelled the service order` };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: employee.fcmTokens, data: {
+                            featureId: updatedServiceRequest._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", customer: employee._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
         }
         else if (status == work_order_model_1.ServiceStatus.COMPLETED) {
             if (roleToUpdate == message_model_1.UserRole.EMPLOYEE)

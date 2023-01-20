@@ -9,13 +9,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchExpressServiceCount = exports.fetchworkOrderWithId = void 0;
+exports.fetchPastServices = exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchExpressServiceCount = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const employee_model_1 = require("./../../appModule/employeeModule/employee.model");
 const transaction_controller_1 = require("./../../appModule/transactionModule/transaction.controller");
+const service_model_1 = require("./../../appModule/serviceModule/service.model");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId } = req.params;
@@ -138,6 +139,36 @@ const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         const { status, service_Id } = req.body;
         const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, customerServiceStatus: status }, { new: true }).populate("customer");
         if (workOrder) {
+            if (status == work_order_model_1.ServiceStatus.STUCK || status == work_order_model_1.ServiceStatus.INPROGRESS) {
+                const employee = yield employee_model_1.EmployeeModel.findById(workOrder.employee);
+                const customer = workOrder.customer;
+                if (employee) {
+                    const fcmTokens = employee.fcmTokens;
+                    const titleAndBody = {
+                        title: "Work order updated",
+                        body: `Status changed to ${status}`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                            featureId: workOrder._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: employee._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+                if (customer && status == work_order_model_1.ServiceStatus.INPROGRESS) {
+                    const fcmTokens = customer.fcmTokens;
+                    const titleAndBody = {
+                        title: "Service status update",
+                        body: "Your request is now in progress!",
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                            featureId: workOrder._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
             return res.status(200).send({
                 message: "Status updated successfully",
                 success: true,
@@ -203,12 +234,25 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }, { new: true }).populate("customer");
         if (order) {
             const customer = order.customer;
-            yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
+            const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
                 $inc: {
                     walletBalance: order.employeeCut,
                     totalEarnedMoney: order.employeeCut,
                 },
             }, { new: true });
+            const service = yield service_model_1.ServiceModel.findById(order.service);
+            if (employee && service) {
+                const titleAndBody = {
+                    title: `${service.name} completed successfully`,
+                    body: `You received Rs ${order.employeeCut} in your O2 Click wallet`
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: employee.fcmTokens, data: {
+                        featureId: order._id,
+                        type: notification_1.NotificationType.TRANSACTION,
+                    }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", employee: employee._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.TRANSACTION });
+                (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
             const titleAndBody = {
                 title: "Your service is complete",
                 body: "Tap to view details",
@@ -313,3 +357,28 @@ const fetchSiteStats = (req, res) => __awaiter(void 0, void 0, void 0, function*
     }
 });
 exports.fetchSiteStats = fetchSiteStats;
+const fetchPastServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.body;
+        const pastService = yield work_order_model_1.WorkOrderModel.find({ customer: id }).populate('service').populate('employee').populate('customer');
+        if (pastService) {
+            return res.status(200).send({
+                message: "Past Service fetched successfully",
+                success: true,
+                result: pastService,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            error: err,
+        });
+    }
+});
+exports.fetchPastServices = fetchPastServices;

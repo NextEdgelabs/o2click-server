@@ -15,3 +15,4 @@ exports.AdminWorkOrderRoutes.get("/fetchSiteStats", verify_jwt_token_1.verifyJwt
 exports.AdminWorkOrderRoutes.post("/updateEmployeeDueDate", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.updateEmployeeDueDate);
 exports.AdminWorkOrderRoutes.post("/setFinalServiceStatus", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.setFinalServiceStatus);
 exports.AdminWorkOrderRoutes.post("/setCompletedResponse", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.setCompletedResponse);
+exports.AdminWorkOrderRoutes.post("/fetchPastServices", verify_jwt_token_1.verifyJwtToken, workOrder_controller_1.fetchPastServices);

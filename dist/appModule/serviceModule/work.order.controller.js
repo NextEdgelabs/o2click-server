@@ -123,6 +123,12 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 req.body.manager = managers[index]._id;
             }
         }
+        else {
+            const admin = yield employee_model_1.EmployeeModel.findOne({ employeeType: employee_model_1.EmployeeType.ADMIN });
+            if (admin) {
+                req.body.manager = admin._id;
+            }
+        }
         if (cashAmount > 0) {
             var options = {
                 amount: Math.round(cashAmount * 100),
@@ -473,16 +479,27 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
             updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
                 .populate('service');
             if (updatedServiceRequest && updatedServiceRequest.employee) {
+                let receivers = {};
+                let fcmTokens = [];
                 const service = updatedServiceRequest.service;
                 const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
                 const employee = yield employee_model_1.EmployeeModel.findById(updatedServiceRequest.employee, { fcmTokens: 1 });
-                if (employee) {
+                if (updatedServiceRequest.employee || updatedServiceRequest.manager) {
+                    if (updatedServiceRequest.manager) {
+                        receivers.manager = updatedServiceRequest.manager;
+                    }
+                    if (updatedServiceRequest.employee) {
+                        receivers.employee = updatedServiceRequest.employee;
+                    }
+                    if (employee)
+                        fcmTokens = employee.fcmTokens;
                     const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer.fullName : 'Customer'} has cancelled the service order` };
-                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: employee.fcmTokens, data: {
+                    let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                             featureId: updatedServiceRequest._id,
                             type: notification_1.NotificationType.ORDER,
-                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", customer: employee._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
-                    (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                    if (fcmTokens.length > 0)
+                        (0, notification_controller_1.sendPushNotification)(notificationDetails);
                     (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
@@ -505,6 +522,17 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
             }
         }
         if (updatedServiceRequest) {
+            if (roleToUpdate == message_model_1.UserRole.EMPLOYEE && updatedServiceRequest.manager) {
+                const titleAndBody = {
+                    title: `Status changed to ${status} by employee`,
+                    body: `Click to check now`,
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                        featureId: updatedServiceRequest._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", manager: updatedServiceRequest.manager, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
             return res.status(200).send({
                 message: "Service status updated successfully",
                 success: true,
@@ -803,7 +831,8 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
             conversionWalletAmount: walletAmount,
             conversionCashAmount: cashAmount,
             convertToExpressTransactionStatus: transactionStatus,
-            $push: { rzpOrderId: rzpOrderId }
+            $push: { rzpOrderId: rzpOrderId },
+            isUrgent: transactionStatus == work_order_model_1.TransactionStatus.SUCCESS,
         });
         if (!workOrder) {
             return res.status(200).send({
@@ -827,6 +856,32 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 walletAmount: walletAmount,
                 totalAmount: walletAmount + cashAmount,
             });
+            if (transaction && transactionStatus == work_order_model_1.TransactionStatus.SUCCESS) {
+                let fcmTokens = [];
+                let receivers = {};
+                let employee;
+                if (workOrder.manager) {
+                    receivers.manager = workOrder.manager;
+                }
+                if (workOrder.employee) {
+                    receivers.employee = workOrder.employee;
+                    employee = yield employee_model_1.EmployeeModel.findById(workOrder.employee);
+                    if (employee) {
+                        fcmTokens = employee.fcmTokens;
+                    }
+                }
+                const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+                let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                        featureId: workOrder._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                if (employee || workOrder.manager) {
+                    if (employee && fcmTokens.length > 0) {
+                        (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    }
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
         }
         return res.status(200).send({
             success: true,

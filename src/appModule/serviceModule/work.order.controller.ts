@@ -133,6 +133,12 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 const index = ordersAssignedCount.indexOf(minCount);
                 req.body.manager = managers[index]._id;
             }
+
+        } else {
+            const admin = await EmployeeModel.findOne({ employeeType: EmployeeType.ADMIN })
+            if (admin) {
+                req.body.manager = admin._id;
+            }
         }
         // Assign manager END
 
@@ -544,16 +550,29 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
             if (updatedServiceRequest && updatedServiceRequest.employee) {
 
+                let receivers: any = {};
+                let fcmTokens: any = [];
                 const service: any = updatedServiceRequest.service;
                 const customer = await CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
                 const employee = await EmployeeModel.findById(updatedServiceRequest.employee, { fcmTokens: 1 });
 
-                if (employee) {
+                if (updatedServiceRequest.employee || updatedServiceRequest.manager) {
+
+                    if (updatedServiceRequest.manager) {
+                        receivers.manager = updatedServiceRequest.manager;
+                    }
+                    if (updatedServiceRequest.employee) {
+                        receivers.employee = updatedServiceRequest.employee;
+                    }
+
+                    if (employee) fcmTokens = employee.fcmTokens;
+
+
                     const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer!.fullName : 'Customer'} has cancelled the service order` };
 
                     let notificationDetails = {
                         notification: titleAndBody,
-                        fcmTokens: employee.fcmTokens,
+                        fcmTokens: fcmTokens,
                         data: {
                             featureId: updatedServiceRequest._id,
                             type: NotificationType.ORDER,
@@ -564,14 +583,14 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                         },
                         ...titleAndBody,
                         remarks: "",
-                        customer: employee._id,
+                        ...receivers,
                         thumbnail: "",
                         avatar: '',
                         senderName: 'O2 Click',
                         notificationtype: NotificationType.ORDER
                     };
 
-                    sendPushNotification(notificationDetails);
+                    if (fcmTokens.length > 0) sendPushNotification(notificationDetails);
                     createNotification(notificationDetails);
                 }
             }
@@ -596,8 +615,38 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
         }
 
-
         if (updatedServiceRequest) {
+
+            if (roleToUpdate == UserRole.EMPLOYEE && updatedServiceRequest.manager) {
+
+                const titleAndBody = {
+                    title: `Status changed to ${status} by employee`,
+                    body: `Click to check now`,
+                };
+
+                let notificationDetails = {
+                    notification: titleAndBody,
+
+                    data: {
+                        featureId: updatedServiceRequest._id,
+                        type: NotificationType.ORDER,
+                    },
+                    featureId: updatedServiceRequest._id,
+                    notificationData: {
+                        // "employeeName": employee.fullName,
+                    },
+                    ...titleAndBody,
+                    remarks: "",
+                    manager: updatedServiceRequest.manager,
+                    thumbnail: "",
+                    avatar: "",
+                    senderName: "O2 Click",
+                    notificationtype: NotificationType.ORDER,
+                };
+
+                createNotification(notificationDetails);
+            }
+
             return res.status(200).send({
                 message: "Service status updated successfully",
                 success: true,
@@ -936,7 +985,9 @@ export const convertToExpress = async (req: Request, res: Response) => {
             conversionWalletAmount: walletAmount,
             conversionCashAmount: cashAmount,
             convertToExpressTransactionStatus: transactionStatus,
-            $push: { rzpOrderId: rzpOrderId }
+            $push: { rzpOrderId: rzpOrderId },
+
+            isUrgent: transactionStatus == TransactionStatus.SUCCESS,
         });
 
         if (!workOrder) {
@@ -963,6 +1014,56 @@ export const convertToExpress = async (req: Request, res: Response) => {
                 walletAmount: walletAmount,
                 totalAmount: walletAmount + cashAmount,
             });
+
+            if (transaction && transactionStatus == TransactionStatus.SUCCESS) {
+
+                let fcmTokens: any = [];
+                let receivers: any = {};
+                let employee;
+
+                if (workOrder.manager) {
+                    receivers.manager = workOrder.manager;
+                }
+                if (workOrder.employee) {
+                    receivers.employee = workOrder.employee;
+
+                    employee = await EmployeeModel.findById(workOrder.employee);
+                    if (employee) {
+                        fcmTokens = employee.fcmTokens;
+                    }
+                }
+
+
+                const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+
+                let notificationDetails = {
+                    notification: titleAndBody,
+                    fcmTokens: fcmTokens,
+                    data: {
+                        featureId: workOrder._id,
+                        type: NotificationType.ORDER,
+                    },
+                    featureId: workOrder._id,
+                    notificationData: {
+                        // "customerName": customer.fullName,
+                    },
+                    ...titleAndBody,
+                    remarks: "",
+                    ...receivers,
+                    thumbnail: "",
+                    avatar: '',
+                    senderName: 'O2 Click',
+                    notificationtype: NotificationType.ORDER
+                };
+
+                if (employee || workOrder.manager) {
+                    if (employee && fcmTokens.length > 0) {
+                        sendPushNotification(notificationDetails);
+                    }
+                    createNotification(notificationDetails);
+                }
+
+            }
         }
 
 

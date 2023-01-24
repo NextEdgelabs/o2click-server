@@ -23,6 +23,7 @@ import { HolidayRoutes } from "./appModule/holidayModule/holiday.routes";
 import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/adminWithdrawal.routes";
 import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
 import { AdminNotificationRoutes } from "./adminModule/adminNotificationModule/admin.Notification.routes";
+import { TgUserRoutes } from './appModule/tgappmodule/tgUserModule/tgUser.routes';
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -94,6 +95,9 @@ app.use("/banner", BannerRoutes);
 
 // api/banner
 app.use("/holiday", HolidayRoutes);
+
+// api/tguser
+app.use("/tguser", TgUserRoutes);
 
 
 

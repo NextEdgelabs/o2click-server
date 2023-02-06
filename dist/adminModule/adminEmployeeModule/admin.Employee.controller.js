@@ -284,6 +284,7 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
     try {
         const { id } = req.body;
         let imageUrl;
+        console.log(req.body);
         req.body.documents = [];
         req.body.audioNotes = [];
         if (req.files != null) {
@@ -296,24 +297,21 @@ const updateEmployeeDetails = (req, res) => __awaiter(void 0, void 0, void 0, fu
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == "mp3") {
-                        req.body.audioNotes.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
-                    }
-                    else {
-                        req.body.documents.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
-                    }
+                    req.body.documents.push({
+                        name: req.files[key].name,
+                        fileUrl: S3Response.Location,
+                    });
                 }
             }
             imageUrl = req.body.documents[0].fileUrl;
         }
         else {
-            imageUrl = "";
+            if (req.body.fileContent != null) {
+                imageUrl = req.body.fileContent;
+            }
+            else {
+                imageUrl = "";
+            }
         }
         req.body.accessControlList = JSON.parse(req.body.accessControlList);
         const updatedEmployee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }), { new: true });

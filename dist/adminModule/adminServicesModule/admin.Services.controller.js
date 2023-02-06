@@ -146,7 +146,6 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
         const { name, description, express, normal, id } = req.body;
         req.body.documents = [];
         let imageUrl;
-        req.body.audioNotes = [];
         if (req.files != null) {
             if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
                 for (const key in req.files) {
@@ -157,24 +156,21 @@ const updateServices = (req, res) => __awaiter(void 0, void 0, void 0, function*
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == "mp3") {
-                        req.body.audioNotes.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
-                    }
-                    else {
-                        req.body.documents.push({
-                            name: req.files[key].name,
-                            fileUrl: S3Response.Location,
-                        });
-                    }
+                    req.body.documents.push({
+                        name: req.files[key].name,
+                        fileUrl: S3Response.Location,
+                    });
                 }
             }
             imageUrl = req.body.documents[0].fileUrl;
         }
         else {
-            imageUrl = "";
+            if (req.body.fileContent != null) {
+                imageUrl = req.body.fileContent;
+            }
+            else {
+                imageUrl = "";
+            }
         }
         const price = {
             normal: parseInt(normal),

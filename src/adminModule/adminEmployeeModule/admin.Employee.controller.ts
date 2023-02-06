@@ -154,14 +154,12 @@ export const assignTask = async (req: Request, res: Response) => {
         success: true,
         result: workOrder,
       });
-
     } else {
       return res.status(200).send({
         success: false,
         message: "Failed to assign service",
       });
     }
-
   } catch (err) {
     return res.status(400).send({
       success: false,
@@ -245,10 +243,10 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-              ? "Email already exist "
-              : employee.phone == req.body.phone
-                ? "phone number already exist"
-                : "",
+            ? "Email already exist "
+            : employee.phone == req.body.phone
+            ? "phone number already exist"
+            : "",
         success: false,
         result: employee,
       });
@@ -329,6 +327,7 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
   try {
     const { id } = req.body;
     let imageUrl: String;
+    console.log(req.body);
     req.body.documents = [];
     req.body.audioNotes = [];
 
@@ -345,22 +344,19 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
 
           let extension = fileName.split(".")[fileName.split(".").length - 1];
 
-          if (extension == "mp3") {
-            req.body.audioNotes.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
-            });
-          } else {
-            req.body.documents.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
-            });
-          }
+          req.body.documents.push({
+            name: req.files[key].name,
+            fileUrl: S3Response!.Location,
+          });
         }
       }
       imageUrl = req.body.documents[0].fileUrl;
     } else {
-      imageUrl = "";
+      if (req.body.fileContent != null) {
+        imageUrl = req.body.fileContent;
+      } else {
+        imageUrl = "";
+      }
     }
     req.body.accessControlList = JSON.parse(req.body.accessControlList);
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(

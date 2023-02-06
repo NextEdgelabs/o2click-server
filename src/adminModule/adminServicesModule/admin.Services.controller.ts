@@ -26,7 +26,6 @@ export const fetchAllServices = async (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    
     return res.status(200).send({
       success: false,
       message: "Failed to fetch services",
@@ -74,38 +73,36 @@ export const AddServices = async (req: any, res: Response) => {
         result: service,
       });
     } else {
+      if (req.files != null) {
+        if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
+          for (const key in req.files) {
+            let S3Response: any;
+            let fileName = `${req.files[key].name}`;
+            let fileData = req.files[key].data;
 
-      
-    if (req.files != null) {
-      if (req.files == null ? 0 : Object.keys(req.files).length > 0) {                                        
-        for (const key in req.files) {
-          let S3Response: any;
-          let fileName = `${req.files[key].name}`;
-          let fileData = req.files[key].data;
-
-          await uploadToS3Bucket(fileName, fileData).then(async (data) => {
-            S3Response = data;
-          });
-
-          let extension = fileName.split(".")[fileName.split(".").length - 1];
-
-          if (extension == "mp3") {
-            req.body.audioNotes.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
+            await uploadToS3Bucket(fileName, fileData).then(async (data) => {
+              S3Response = data;
             });
-          } else {
-            req.body.documents.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
-            });
+
+            let extension = fileName.split(".")[fileName.split(".").length - 1];
+
+            if (extension == "mp3") {
+              req.body.audioNotes.push({
+                name: req.files[key].name,
+                fileUrl: S3Response!.Location,
+              });
+            } else {
+              req.body.documents.push({
+                name: req.files[key].name,
+                fileUrl: S3Response!.Location,
+              });
+            }
           }
         }
+        imageUrl = req.body.documents[0].fileUrl;
+      } else {
+        imageUrl = "";
       }
-      imageUrl = req.body.documents[0].fileUrl;
-    } else {
-      imageUrl = "";
-    }
 
       const newService = await ServiceModel.create({
         ...req.body,
@@ -126,7 +123,6 @@ export const AddServices = async (req: any, res: Response) => {
       }
     }
   } catch (error) {
-    
     return res.status(200).send({
       success: false,
       message: "Failed to create the service",
@@ -140,7 +136,6 @@ export const updateServices = async (req: any, res: Response) => {
     const { name, description, express, normal, id } = req.body;
     req.body.documents = [];
     let imageUrl: String;
-    req.body.audioNotes = [];
 
     if (req.files != null) {
       if (req.files == null ? 0 : Object.keys(req.files).length > 0) {
@@ -155,22 +150,19 @@ export const updateServices = async (req: any, res: Response) => {
 
           let extension = fileName.split(".")[fileName.split(".").length - 1];
 
-          if (extension == "mp3") {
-            req.body.audioNotes.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
-            });
-          } else {
-            req.body.documents.push({
-              name: req.files[key].name,
-              fileUrl: S3Response!.Location,
-            });
-          }
+          req.body.documents.push({
+            name: req.files[key].name,
+            fileUrl: S3Response!.Location,
+          });
         }
       }
       imageUrl = req.body.documents[0].fileUrl;
     } else {
-      imageUrl = "";
+      if (req.body.fileContent != null) {
+        imageUrl = req.body.fileContent;
+      } else {
+        imageUrl = "";
+      }
     }
 
     const price = {
@@ -195,7 +187,6 @@ export const updateServices = async (req: any, res: Response) => {
       });
     }
   } catch (error) {
-    
     return res.status(200).send({
       success: false,
       message: "Failed to update the service",

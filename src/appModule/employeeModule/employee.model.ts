@@ -26,6 +26,9 @@ export class Employee extends User {
   bankName: String;
 
   @prop({})
+  accountHolderName: String;
+
+  @prop({})
   accountNumber: String;
 
   @prop({})

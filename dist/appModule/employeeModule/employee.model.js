@@ -44,6 +44,10 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({}),
     __metadata("design:type", String)
+], Employee.prototype, "accountHolderName", void 0);
+__decorate([
+    (0, typegoose_1.prop)({}),
+    __metadata("design:type", String)
 ], Employee.prototype, "accountNumber", void 0);
 __decorate([
     (0, typegoose_1.prop)({}),

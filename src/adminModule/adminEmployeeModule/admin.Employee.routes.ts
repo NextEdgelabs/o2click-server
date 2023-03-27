@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllEmployee, assignTask, fetchAssignedEmployee,fetchAllServices,removeProfileImage,fetchLoginUser,changeProfileImage, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails,updateProfileDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
+import { fetchAllEmployee, assignTask,changeEmployeeStatus,deleteEmployee, fetchAssignedEmployee,fetchAllServices,removeProfileImage,fetchLoginUser,changeProfileImage, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails,updateProfileDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
 export const AdminEmployeeRoutes: Router = express.Router();
 
 // api/adminEmployee/fetchAllEmployee
@@ -11,6 +11,12 @@ AdminEmployeeRoutes.post("/assignTask",verifyJwtToken, assignTask);
 
 // /api/adminEmployee/fetchAllServices
 AdminEmployeeRoutes.get("/fetchAllServices",verifyJwtToken,fetchAllServices);
+
+// /api/adminEmployee/deleteEmployee
+AdminEmployeeRoutes.get("/deleteEmployee/:id",verifyJwtToken,deleteEmployee);
+
+// /api/adminEmployee/changeEmployeeStatus
+AdminEmployeeRoutes.post("/changeEmployeeStatus",verifyJwtToken,changeEmployeeStatus);
 
 //api/adminEmployee/fetchAssignedEmployee
 AdminEmployeeRoutes.post("/fetchAssignedEmployee",verifyJwtToken, fetchAssignedEmployee);

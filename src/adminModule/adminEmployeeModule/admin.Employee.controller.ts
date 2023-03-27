@@ -20,10 +20,20 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
   try {
     const { managers, admins, value, searchString } = req.body;
 
-    let conditions: any = { $or: [{ employeeType: EmployeeType.EMPLOYEE }] };
+    let conditions: any = {
+      $or: [
+        {
+          employeeType: EmployeeType.EMPLOYEE,
+          isDeleted: false,
+        },
+      ],
+    };
 
     if (managers) {
-      conditions.$or.push({ employeeType: EmployeeType.MANAGER });
+      conditions.$or.push({
+        employeeType: EmployeeType.MANAGER,
+        isDeleted: false,
+      });
     }
     if (value == "zero") {
       conditions["assignedCount"] = 0;
@@ -36,7 +46,10 @@ export const fetchAllEmployee = async (req: Request, res: Response) => {
     }
 
     if (admins) {
-      conditions.$or.push({ employeeType: EmployeeType.ADMIN });
+      conditions.$or.push({
+        employeeType: EmployeeType.ADMIN,
+        isDeleted: false,
+      });
     }
     if (searchString != "") {
       conditions = { fullName: { $regex: searchString, $options: "i" } };
@@ -574,6 +587,60 @@ export const updateProfileDetails = async (req: any, res: Response) => {
     return res.status(400).send({
       dsuccess: false,
       message: "Failed to fetch requests",
+      error: err,
+    });
+  }
+};
+
+export const changeEmployeeStatus = async (req: Request, res: Response) => {
+  try {
+    const { id, status } = req.body;
+
+    const employee = await EmployeeModel.findByIdAndUpdate(
+      id,
+      { isDeleted: status },
+      { new: true }
+    );
+    if (employee) {
+      return res.status(200).send({
+        success: true,
+        result: employee,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      error: err,
+    });
+  }
+};
+
+export const deleteEmployee = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const employee = await EmployeeModel.findByIdAndUpdate(
+      id,
+      { isDeleted: true, isActive: false },
+      { new: true }
+    );
+    if (employee) {
+      return res.status(200).send({
+        success: true,
+        result: employee,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
       error: err,
     });
   }

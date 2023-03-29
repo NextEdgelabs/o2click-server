@@ -80,11 +80,47 @@ export const assignTask = async (req: Request, res: Response) => {
   try {
     const { service_Id, employee_Id, status } = req.body;
 
-    await WorkOrderModel.findByIdAndUpdate(
+    const oldAssignedOrder = await WorkOrderModel.findByIdAndUpdate(
       service_Id,
       { employeeServiceStatus: status, employee: employee_Id },
-      { new: true }
     );
+
+    if (oldAssignedOrder && oldAssignedOrder.employee != null) {
+      const oldAssignedEmployee = await EmployeeModel.findById(oldAssignedOrder.employee);
+
+      if (oldAssignedEmployee) {
+
+        const titleAndBody = {
+          title: "Work Reassigned",
+          body: "A work order was assgined to another employee",
+        };
+
+        let notificationDetails = {
+          notification: titleAndBody,
+          fcmTokens: oldAssignedEmployee.fcmTokens,
+          data: {
+            featureId: oldAssignedOrder._id,
+            type: NotificationType.ORDER,
+          },
+          featureId: oldAssignedOrder._id,
+          notificationData: {
+            // "employeeName": employee.fullName,
+          },
+          ...titleAndBody,
+          remarks: "",
+          employee: oldAssignedOrder.employee,
+          thumbnail: "",
+          avatar: "",
+          senderName: "O2 Click",
+          notificationtype: NotificationType.ORDER,
+        };
+
+        sendPushNotification(notificationDetails);
+        createNotification(notificationDetails);
+      }
+    }
+
+
     const workOrder: any = await WorkOrderModel.findById(service_Id)
       .populate("customer")
       .populate("employee");
@@ -256,10 +292,10 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-            ? "Email already exist "
-            : employee.phone == req.body.phone
-            ? "phone number already exist"
-            : "",
+              ? "Email already exist "
+              : employee.phone == req.body.phone
+                ? "phone number already exist"
+                : "",
         success: false,
         result: employee,
       });

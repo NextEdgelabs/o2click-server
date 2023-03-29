@@ -11,6 +11,8 @@ exports.AdminEmployeeRoutes = express_1.default.Router();
 exports.AdminEmployeeRoutes.post("/fetchAllEmployee", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchAllEmployee);
 exports.AdminEmployeeRoutes.post("/assignTask", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.assignTask);
 exports.AdminEmployeeRoutes.get("/fetchAllServices", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchAllServices);
+exports.AdminEmployeeRoutes.get("/deleteEmployee/:id", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.deleteEmployee);
+exports.AdminEmployeeRoutes.post("/changeEmployeeStatus", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.changeEmployeeStatus);
 exports.AdminEmployeeRoutes.post("/fetchAssignedEmployee", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchAssignedEmployee);
 exports.AdminEmployeeRoutes.post("/addEmployee", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.addEmployee);
 exports.AdminEmployeeRoutes.get("/fetchEmployeeDetailsWithId/:employeeId", verify_jwt_token_1.verifyJwtToken, admin_Employee_controller_1.fetchEmployeeDetailsWithId);

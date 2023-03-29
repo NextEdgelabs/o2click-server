@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMessage = exports.editMessage = exports.approveMessageStatus = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.fetchSingleMessage = exports.createNewMessage = void 0;
+exports.deleteMessage = exports.editMessage = exports.approveMessageStatus = exports.fetchNewMessageCount = exports.fetchMessageOfOrderChat = exports.fetchMessages = exports.fetchSingleMessage = exports.createNewMessage = void 0;
 const mongodb_1 = require("mongodb");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const customer_model_1 = require("../customerModule/customer.model");
@@ -19,10 +19,10 @@ const notification_controller_1 = require("../notificationModule/notification.co
 const work_order_model_1 = require("../serviceModule/work.order.model");
 const chatroom_model_1 = require("./chatroom.model");
 const message_model_1 = require("./message.model");
-const index = require('../../index');
+const index = require("../../index");
 const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { sentBy, } = req.body;
+        const { sentBy } = req.body;
         const documents = [];
         const audios = [];
         let workOrderId;
@@ -30,12 +30,15 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (req.body.isApproved)
             req.body.isApproved = JSON.parse(req.body.isApproved);
         if (req.body.chatRoom == null || req.body.chatRoom == undefined) {
-            let chatRoomDetail = yield chatroom_model_1.ChatRoomModel.findOne({ workOrder: req.body.workOrderId });
+            let chatRoomDetail = yield chatroom_model_1.ChatRoomModel.findOne({
+                workOrder: req.body.workOrderId,
+            });
             if (chatRoomDetail) {
                 req.body.chatRoom = chatRoomDetail._id;
             }
         }
-        if (req.body.accessUserRole == 'Admin' || req.body.accessUserRole == 'Manager') {
+        if (req.body.accessUserRole == "Admin" ||
+            req.body.accessUserRole == "Manager") {
             req.body.isApproved = true;
         }
         if (req.files != null) {
@@ -43,7 +46,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 for (const key in req.files) {
                     let S3Response;
                     let fileName;
-                    if (req.body.content.type == 'Audio') {
+                    if (req.body.content.type == "Audio") {
                         fileName = `audio_${new Date().getTime()}.wav`;
                     }
                     else {
@@ -55,7 +58,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                     }));
                     req.body.content[key] = S3Response.Location;
                     if (!req.body.accessUserRole) {
-                        if (req.body.content.type == 'Audio') {
+                        if (req.body.content.type == "Audio") {
                             audios.push({
                                 name: fileName,
                                 fileUrl: req.body.content[key],
@@ -76,7 +79,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         req.body.isDelivered = true;
         const newMessage = yield message_model_1.MessageModel.create(Object.assign({}, req.body));
         if (newMessage) {
-            index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(newMessage._id));
+            index.ioObject.sockets.emit("new-message", yield fetchSingleMessage(newMessage._id));
             if (documents.length > 0 || audios.length > 0) {
                 const updatedDocWorkOrder = yield work_order_model_1.WorkOrderModel.findOneAndUpdate({ chatRoomId: req.body.chatRoom }, { $push: { documents: documents, audioNotes: audios } });
                 if (updatedDocWorkOrder) {
@@ -85,7 +88,7 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
             }
             const msg = yield message_model_1.MessageModel.findById(newMessage._id);
             let sender;
-            let receiverName = '';
+            let receiverName = "";
             if (sentBy == message_model_1.UserRole.CUSTOMER) {
                 sender = yield customer_model_1.CustomerModel.findById(req.body.sender);
             }
@@ -101,7 +104,10 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 let fcmTokens;
                 if (chatRoom) {
                     if (sentBy == message_model_1.UserRole.CUSTOMER) {
-                        receivers = { employee: chatRoom.employee, manager: chatRoom.manager };
+                        receivers = {
+                            employee: chatRoom.employee,
+                            manager: chatRoom.manager,
+                        };
                         const employee = yield employee_model_1.EmployeeModel.findById(chatRoom.employee);
                         if (employee) {
                             fcmTokens = employee.fcmTokens;
@@ -120,9 +126,14 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                             fcmTokens = customer.fcmTokens;
                         }
                     }
-                    let titleAndBody = sentBy == message_model_1.UserRole.CUSTOMER ? { title: sender.fullName, body: `Sent you a message` }
-                        : sentBy == message_model_1.UserRole.EMPLOYEE ? { title: sender.fullName, body: `wants to send message to ${receiverName}` }
-                            : { title: 'O2 Click', body: 'You have a new message' };
+                    let titleAndBody = sentBy == message_model_1.UserRole.CUSTOMER
+                        ? { title: sender.fullName, body: `Sent you a message` }
+                        : sentBy == message_model_1.UserRole.EMPLOYEE
+                            ? {
+                                title: sender.fullName,
+                                body: `wants to send message to ${receiverName}`,
+                            }
+                            : { title: "O2 Click", body: "You have a new message" };
                     let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                             featureId: chatRoom._id,
                             type: notification_1.NotificationType.MESSAGE,
@@ -143,14 +154,14 @@ const createNewMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
             else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to send message"
+                    message: "Failed to send message",
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to send message"
+                message: "Failed to send message",
             });
         }
     }
@@ -169,12 +180,12 @@ function fetchSingleMessage(messageId) {
         return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
             let messages = yield message_model_1.MessageModel.aggregate([
                 {
-                    "$match": {
-                        _id: new mongodb_1.ObjectId(messageId)
-                    }
+                    $match: {
+                        _id: new mongodb_1.ObjectId(messageId),
+                    },
                 },
                 {
-                    $sort: { createdAt: 1 }
+                    $sort: { createdAt: 1 },
                 },
                 {
                     $lookup: {
@@ -187,8 +198,8 @@ function fetchSingleMessage(messageId) {
                 {
                     $unwind: {
                         path: "$chatRoom",
-                        preserveNullAndEmptyArrays: true
-                    }
+                        preserveNullAndEmptyArrays: true,
+                    },
                 },
                 {
                     $lookup: {
@@ -201,8 +212,8 @@ function fetchSingleMessage(messageId) {
                 {
                     $unwind: {
                         path: "$sender",
-                        preserveNullAndEmptyArrays: true
-                    }
+                        preserveNullAndEmptyArrays: true,
+                    },
                 },
                 {
                     $lookup: {
@@ -215,8 +226,8 @@ function fetchSingleMessage(messageId) {
                 {
                     $unwind: {
                         path: "$sender",
-                        preserveNullAndEmptyArrays: true
-                    }
+                        preserveNullAndEmptyArrays: true,
+                    },
                 },
             ]);
             if (messages.length == 0) {
@@ -239,25 +250,24 @@ const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         if (userRole == message_model_1.UserRole.CUSTOMER)
             filters.isApproved = true;
         if (longPulling) {
-            messages = yield message_model_1.MessageModel.find(Object.assign(Object.assign({}, filters), { createdAt: { $gt: time } }))
-                .sort({ createdAt: 1 });
+            messages = yield message_model_1.MessageModel.find(Object.assign(Object.assign({}, filters), { createdAt: { $gt: time } })).sort({ createdAt: 1 });
         }
         else {
             messages = yield message_model_1.MessageModel.find(Object.assign({}, filters))
                 .sort({ createdAt: -1 })
                 .skip(Number(skip))
                 .limit(Number(limit))
-                .populate('customer', {
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             })
-                .populate('employee', {
+                .populate("employee", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
         if (messages) {
@@ -270,7 +280,7 @@ const fetchMessages = (req, res) => __awaiter(void 0, void 0, void 0, function* 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch messages"
+                message: "Failed to fetch messages",
             });
         }
     }
@@ -292,12 +302,12 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
         if (chatRoom) {
             messages = yield message_model_1.MessageModel.aggregate([
                 {
-                    "$match": {
+                    $match: {
                         chatRoom: chatRoom._id,
-                    }
+                    },
                 },
                 {
-                    $sort: { createdAt: 1 }
+                    $sort: { createdAt: 1 },
                 },
                 {
                     $lookup: {
@@ -310,8 +320,8 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
                 {
                     $unwind: {
                         path: "$sender",
-                        preserveNullAndEmptyArrays: true
-                    }
+                        preserveNullAndEmptyArrays: true,
+                    },
                 },
                 {
                     $lookup: {
@@ -324,8 +334,8 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
                 {
                     $unwind: {
                         path: "$sender",
-                        preserveNullAndEmptyArrays: true
-                    }
+                        preserveNullAndEmptyArrays: true,
+                    },
                 },
             ]);
             if (messages) {
@@ -339,7 +349,7 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
                 return res.status(200).send({
                     success: false,
                     message: "Failed to fetch messages",
-                    result: []
+                    result: [],
                 });
             }
         }
@@ -347,35 +357,119 @@ const fetchMessageOfOrderChat = (req, res) => __awaiter(void 0, void 0, void 0, 
             return res.status(200).send({
                 success: false,
                 message: "Failed to fetch messages",
-                result: []
+                result: [],
             });
         }
     }
     catch (error) {
         console.log(error);
         return res.status(200).send({
-            success: false, result: [],
+            success: false,
+            result: [],
             message: "Failed to fetch messages",
             error: error,
         });
     }
 });
 exports.fetchMessageOfOrderChat = fetchMessageOfOrderChat;
+const fetchNewMessageCount = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { workOrderId } = req.params;
+        let messages;
+        let chatRoom = yield chatroom_model_1.ChatRoomModel.findOne({ workOrder: workOrderId });
+        if (chatRoom) {
+            messages = yield message_model_1.MessageModel.aggregate([
+                {
+                    $match: {
+                        chatRoom: chatRoom._id,
+                        isViewed: false,
+                        sentBy: { $nin: ['Admin', 'MANAGER'] }
+                    },
+                },
+                {
+                    $sort: { createdAt: 1 },
+                },
+                {
+                    $lookup: {
+                        from: "employees",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "employee",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $lookup: {
+                        from: "customers",
+                        localField: "sender",
+                        foreignField: "_id",
+                        as: "customer",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$sender",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+            ]);
+            if (messages) {
+                return res.status(200).send({
+                    message: "Messages fetched successfully",
+                    success: true,
+                    result: messages,
+                });
+            }
+            else {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to fetch messages",
+                    result: [],
+                });
+            }
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to fetch messages",
+                result: [],
+            });
+        }
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(200).send({
+            success: false,
+            result: [],
+            message: "Failed to fetch messages",
+            error: error,
+        });
+    }
+});
+exports.fetchNewMessageCount = fetchNewMessageCount;
 const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let { messageId } = req.body;
         let message = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isApproved: true }, { new: true, runValidators: true });
-        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
+        index.ioObject.sockets.emit("new-message", yield fetchSingleMessage(messageId));
         if (message) {
             const chatRoom = yield chatroom_model_1.ChatRoomModel.findById(message.chatRoom);
             if (chatRoom) {
                 const customer = yield customer_model_1.CustomerModel.findById(chatRoom.customer);
                 if (customer) {
-                    const titleAndBody = { title: 'O2 Click', body: 'You have a new message' };
+                    const titleAndBody = {
+                        title: "O2 Click",
+                        body: "You have a new message",
+                    };
                     let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
                             featureId: chatRoom._id,
                             type: notification_1.NotificationType.MESSAGE,
-                        }, featureId: chatRoom._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.MESSAGE });
+                        }, featureId: chatRoom._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.MESSAGE });
                     (0, notification_controller_1.sendPushNotification)(notificationDetails);
                     (0, notification_controller_1.createNotification)(notificationDetails);
                 }
@@ -388,15 +482,17 @@ const approveMessageStatus = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }
         else {
             return res.status(200).send({
-                success: false, result: [],
-                message: "Failed to approve message"
+                success: false,
+                result: [],
+                message: "Failed to approve message",
             });
         }
     }
     catch (error) {
         console.log(error);
         return res.status(200).send({
-            success: false, result: [],
+            success: false,
+            result: [],
             message: "Failed to approve message",
             error: error,
         });
@@ -407,14 +503,14 @@ const editMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
     try {
         let { messageId, text, type } = req.body;
         let content = {
-            url: '',
-            docName: '',
+            url: "",
+            docName: "",
             type: type,
             text: text,
-            thumbnail: '',
+            thumbnail: "",
         };
         let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { content: content }, { new: true, runValidators: true });
-        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
+        index.ioObject.sockets.emit("new-message", yield fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages edited successfully",
             success: true,
@@ -424,7 +520,8 @@ const editMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
     catch (error) {
         console.log(error);
         return res.status(200).send({
-            success: false, result: [],
+            success: false,
+            result: [],
             message: "Failed to edit messages",
             error: error,
         });
@@ -435,7 +532,7 @@ const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     try {
         let { messageId } = req.body;
         let messages = yield message_model_1.MessageModel.findByIdAndUpdate(messageId, { isDeleted: true, isActive: false }, { new: true, runValidators: true });
-        index.ioObject.sockets.emit('new-message', yield fetchSingleMessage(messageId));
+        index.ioObject.sockets.emit("new-message", yield fetchSingleMessage(messageId));
         return res.status(200).send({
             message: "Messages Deleted successfully",
             success: true,
@@ -445,7 +542,8 @@ const deleteMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* 
     catch (error) {
         console.log(error);
         return res.status(200).send({
-            success: false, result: [],
+            success: false,
+            result: [],
             message: "Failed to delete messages",
             error: error,
         });

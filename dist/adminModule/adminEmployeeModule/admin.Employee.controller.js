@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateProfileDetails = exports.removeProfileImage = exports.changeProfileImage = exports.fetchLoginUser = exports.fetchAllServices = exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+exports.deleteEmployee = exports.changeEmployeeStatus = exports.updateProfileDetails = exports.removeProfileImage = exports.changeProfileImage = exports.fetchLoginUser = exports.fetchAllServices = exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
@@ -20,9 +20,19 @@ const fileUpload_1 = require("../../utils/generic/fileUpload");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { managers, admins, value, searchString } = req.body;
-        let conditions = { $or: [{ employeeType: employee_model_1.EmployeeType.EMPLOYEE }] };
+        let conditions = {
+            $or: [
+                {
+                    employeeType: employee_model_1.EmployeeType.EMPLOYEE,
+                    isDeleted: false,
+                },
+            ],
+        };
         if (managers) {
-            conditions.$or.push({ employeeType: employee_model_1.EmployeeType.MANAGER });
+            conditions.$or.push({
+                employeeType: employee_model_1.EmployeeType.MANAGER,
+                isDeleted: false,
+            });
         }
         if (value == "zero") {
             conditions["assignedCount"] = 0;
@@ -34,7 +44,10 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
             conditions["assignedCount"] = { $gte: 3 };
         }
         if (admins) {
-            conditions.$or.push({ employeeType: employee_model_1.EmployeeType.ADMIN });
+            conditions.$or.push({
+                employeeType: employee_model_1.EmployeeType.ADMIN,
+                isDeleted: false,
+            });
         }
         if (searchString != "") {
             conditions = { fullName: { $regex: searchString, $options: "i" } };
@@ -66,7 +79,22 @@ exports.fetchAllEmployee = fetchAllEmployee;
 const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { service_Id, employee_Id, status } = req.body;
-        yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id }, { new: true });
+        const oldAssignedOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(service_Id, { employeeServiceStatus: status, employee: employee_Id });
+        if (oldAssignedOrder && oldAssignedOrder.employee != null) {
+            const oldAssignedEmployee = yield employee_model_1.EmployeeModel.findById(oldAssignedOrder.employee);
+            if (oldAssignedEmployee) {
+                const titleAndBody = {
+                    title: "Work Reassigned",
+                    body: "A work order was assgined to another employee",
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: oldAssignedEmployee.fcmTokens, data: {
+                        featureId: oldAssignedOrder._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: oldAssignedOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: oldAssignedOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
+        }
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id)
             .populate("customer")
             .populate("employee");
@@ -536,3 +564,51 @@ const updateProfileDetails = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.updateProfileDetails = updateProfileDetails;
+const changeEmployeeStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id, status } = req.body;
+        const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { isDeleted: status }, { new: true });
+        if (employee) {
+            return res.status(200).send({
+                success: true,
+                result: employee,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            error: err,
+        });
+    }
+});
+exports.changeEmployeeStatus = changeEmployeeStatus;
+const deleteEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(id, { isDeleted: true, isActive: false }, { new: true });
+        if (employee) {
+            return res.status(200).send({
+                success: true,
+                result: employee,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+            });
+        }
+    }
+    catch (err) {
+        return res.status(400).send({
+            success: false,
+            error: err,
+        });
+    }
+});
+exports.deleteEmployee = deleteEmployee;

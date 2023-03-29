@@ -410,6 +410,7 @@ export const fetchNewMessageCount = async (req: any, res: Response) => {
           $match: {
             chatRoom: chatRoom._id,
             isViewed: false,
+            sentBy:{$nin:['Admin','MANAGER']}
           },
         },
         {

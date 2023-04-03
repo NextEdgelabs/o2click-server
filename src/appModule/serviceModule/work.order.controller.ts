@@ -108,7 +108,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
         // Assign manager START
         const managers = await EmployeeModel.find({
             employeeType: EmployeeType.MANAGER,
-            service: service,
+            service: { $in: [service] },
             isActive: true,
             isDeleted: false,
         });

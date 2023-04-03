@@ -47,7 +47,7 @@ export class Employee extends User {
   employeeType: EmployeeType;
 
   @prop({ ref: () => Service })
-  service: Ref<Service>;
+  service: Ref<Service>[];
 
   @prop()
   imageUrl: string;

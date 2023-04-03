@@ -301,6 +301,7 @@ export const addEmployee = async (req: any, res: Response) => {
       });
     } else {
       req.body.accessControlList = JSON.parse(req.body.accessControlList);
+      req.body.service = JSON.parse(req.body.service);
       await EmployeeModel.create({ ...req.body, imageUrl: imageUrl });
       return res.status(200).send({
         message: "Employee added successfully",
@@ -408,6 +409,7 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
       }
     }
     req.body.accessControlList = JSON.parse(req.body.accessControlList);
+    req.body.service = JSON.parse(req.body.service);
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
       id,
       { ...req.body, imageUrl: imageUrl },

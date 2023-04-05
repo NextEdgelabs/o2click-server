@@ -101,7 +101,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         }
         const managers = yield employee_model_1.EmployeeModel.find({
             employeeType: employee_model_1.EmployeeType.MANAGER,
-            service: service,
+            service: { $in: [service] },
             isActive: true,
             isDeleted: false,
         });
@@ -121,6 +121,9 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const minCount = Math.min(...ordersAssignedCount);
                 const index = ordersAssignedCount.indexOf(minCount);
                 req.body.manager = managers[index]._id;
+            }
+            if (req.body.manager) {
+                yield employee_model_1.EmployeeModel.findByIdAndUpdate(req.body.manager, { $inc: { assignedCount: 1 } });
             }
         }
         else {

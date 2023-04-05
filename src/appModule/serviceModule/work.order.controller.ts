@@ -112,6 +112,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
             isActive: true,
             isDeleted: false,
         });
+
         if (managers) {
             if (managers.length == 1) {
                 req.body.manager = managers[0]._id;
@@ -132,6 +133,11 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 const minCount = Math.min(...ordersAssignedCount);
                 const index = ordersAssignedCount.indexOf(minCount);
                 req.body.manager = managers[index]._id;
+
+            }
+
+            if (req.body.manager) {
+                await EmployeeModel.findByIdAndUpdate(req.body.manager, { $inc: { assignedCount: 1 } });
             }
 
         } else {

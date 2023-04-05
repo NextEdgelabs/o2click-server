@@ -297,6 +297,9 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         { new: true }
       );
 
+      if (order.manager != null && order.manager != undefined) {
+        await EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
+      }
       const service = await ServiceModel.findById(order.service);
 
 

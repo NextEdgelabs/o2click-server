@@ -236,7 +236,9 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         }
         else {
             req.body.accessControlList = JSON.parse(req.body.accessControlList);
-            req.body.service = JSON.parse(req.body.service);
+            if (req.body.employeeType == 'Manager') {
+                req.body.service = JSON.parse(req.body.service);
+            }
             yield employee_model_1.EmployeeModel.create(Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }));
             return res.status(200).send({
                 message: "Employee added successfully",

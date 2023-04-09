@@ -301,7 +301,9 @@ export const addEmployee = async (req: any, res: Response) => {
       });
     } else {
       req.body.accessControlList = JSON.parse(req.body.accessControlList);
-      req.body.service = JSON.parse(req.body.service);
+      if (req.body.employeeType == 'Manager') {
+        req.body.service = JSON.parse(req.body.service);
+      }
       await EmployeeModel.create({ ...req.body, imageUrl: imageUrl });
       return res.status(200).send({
         message: "Employee added successfully",

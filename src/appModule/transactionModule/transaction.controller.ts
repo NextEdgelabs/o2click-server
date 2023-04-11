@@ -121,6 +121,12 @@ export const updateTransactionStatus = async (
                 if (order.convertToExpressTransactionStatus != null) {
                     order.convertToExpressTransactionStatus = WTS.SUCCESS;
                     order.isUrgent = true;
+
+                    let newDueDate = new Date();
+                    newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
+                    order.customerDueDate = newDueDate;
+                    order.employeeDueDate = newDueDate;
+
                 } else {
                     order.transactionStatus = WTS.SUCCESS;
                     order.transactionId = transaction._id;

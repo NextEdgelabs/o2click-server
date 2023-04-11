@@ -103,6 +103,10 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                 if (order.convertToExpressTransactionStatus != null) {
                     order.convertToExpressTransactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
                     order.isUrgent = true;
+                    let newDueDate = new Date();
+                    newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
+                    order.customerDueDate = newDueDate;
+                    order.employeeDueDate = newDueDate;
                 }
                 else {
                     order.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;

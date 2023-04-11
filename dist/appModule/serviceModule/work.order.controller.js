@@ -829,14 +829,16 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
             }
         }
-        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
-            conversionTotalAmount: walletAmount + cashAmount,
-            conversionWalletAmount: walletAmount,
-            conversionCashAmount: cashAmount,
-            convertToExpressTransactionStatus: transactionStatus,
-            $push: { rzpOrderId: rzpOrderId },
-            isUrgent: transactionStatus == work_order_model_1.TransactionStatus.SUCCESS,
-        });
+        let updateDateQuery = {};
+        if (transactionStatus == work_order_model_1.TransactionStatus.SUCCESS) {
+            let newDueDate = new Date();
+            newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
+            updateDateQuery = {
+                customerDueDate: newDueDate,
+                employeeDueDate: newDueDate,
+            };
+        }
+        const workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, Object.assign(Object.assign({ conversionTotalAmount: walletAmount + cashAmount, conversionWalletAmount: walletAmount, conversionCashAmount: cashAmount, convertToExpressTransactionStatus: transactionStatus, $push: { rzpOrderId: rzpOrderId } }, updateDateQuery), { isUrgent: transactionStatus == work_order_model_1.TransactionStatus.SUCCESS }));
         if (!workOrder) {
             return res.status(200).send({
                 success: false,

@@ -234,17 +234,24 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
         }, { new: true }).populate("customer");
         if (order) {
             const customer = order.customer;
-            const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, {
-                $inc: {
-                    walletBalance: order.employeeCut,
-                    totalEarnedMoney: order.employeeCut,
-                },
-            }, { new: true });
+            let updateEmployeeWalletQuery = {};
+            if (!order.employeeCutSettled) {
+                updateEmployeeWalletQuery = {
+                    $inc: {
+                        walletBalance: order.employeeCut,
+                        totalEarnedMoney: order.employeeCut,
+                    },
+                };
+            }
+            const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, updateEmployeeWalletQuery, { new: true });
+            if (employee && !order.employeeCutSettled) {
+                yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeCutSettled: true });
+            }
             if (order.manager != null && order.manager != undefined) {
                 yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
             }
             const service = yield service_model_1.ServiceModel.findById(order.service);
-            if (employee && service) {
+            if (employee && service && !order.employeeCutSettled) {
                 const titleAndBody = {
                     title: `${service.name} completed successfully`,
                     body: `You received Rs ${order.employeeCut} in your O2 Click wallet`

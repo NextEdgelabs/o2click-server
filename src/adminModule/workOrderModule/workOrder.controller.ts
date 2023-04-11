@@ -272,6 +272,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       documents: req.body.documents,
       audioNotes: req.body.audioNotes,
     };
+
     const order = await WorkOrderModel.findByIdAndUpdate(
       workOrderId,
       {
@@ -286,16 +287,29 @@ export const setCompletedResponse = async (req: any, res: Response) => {
     if (order) {
       const customer: any = order.customer;
 
-      const employee = await EmployeeModel.findByIdAndUpdate(
-        order.employee,
-        {
+      let updateEmployeeWalletQuery: any = {};
+
+      if (!order.employeeCutSettled) {
+        updateEmployeeWalletQuery = {
           $inc: {
             walletBalance: order.employeeCut,
             totalEarnedMoney: order.employeeCut,
           },
-        },
+        };
+      }
+
+      const employee = await EmployeeModel.findByIdAndUpdate(
+        order.employee,
+        updateEmployeeWalletQuery,
         { new: true }
       );
+
+      if (employee && !order.employeeCutSettled) {
+        await WorkOrderModel.findByIdAndUpdate(
+          workOrderId,
+          { employeeCutSettled: true }
+        );
+      }
 
       if (order.manager != null && order.manager != undefined) {
         await EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
@@ -303,7 +317,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       const service = await ServiceModel.findById(order.service);
 
 
-      if (employee && service) {
+      if (employee && service && !order.employeeCutSettled) {
         const titleAndBody = {
           title: `${service.name} completed successfully`,
           body: `You received Rs ${order.employeeCut} in your O2 Click wallet`

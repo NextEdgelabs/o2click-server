@@ -411,7 +411,9 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
       }
     }
     req.body.accessControlList = JSON.parse(req.body.accessControlList);
-    req.body.service = JSON.parse(req.body.service);
+    if(req.body.employeeType == "Manager"){
+      req.body.service = JSON.parse(req.body.service);
+    }
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
       id,
       { ...req.body, imageUrl: imageUrl },

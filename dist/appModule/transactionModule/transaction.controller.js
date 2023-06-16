@@ -23,6 +23,7 @@ const customer_model_1 = require("../customerModule/customer.model");
 const appConfig_model_1 = require("../appGeneralInfo/model/appConfig.model");
 const notification_1 = require("../notificationModule/notification");
 const notification_controller_1 = require("../notificationModule/notification.controller");
+const employee_model_1 = require("../employeeModule/employee.model");
 function initializeTransaction(transactionData) {
     return __awaiter(this, void 0, void 0, function* () {
         const data = {
@@ -107,6 +108,30 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                     newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
                     order.customerDueDate = newDueDate;
                     order.employeeDueDate = newDueDate;
+                    let fcmTokens = [];
+                    let receivers = {};
+                    let employee;
+                    if (order.manager) {
+                        receivers.manager = order.manager;
+                    }
+                    if (order.employee) {
+                        receivers.employee = order.employee;
+                        employee = yield employee_model_1.EmployeeModel.findById(order.employee);
+                        if (employee) {
+                            fcmTokens = employee.fcmTokens;
+                        }
+                    }
+                    const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+                    let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                            featureId: order._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                    if (employee || order.manager) {
+                        if (employee && fcmTokens.length > 0) {
+                            (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                        }
+                        (0, notification_controller_1.createNotification)(notificationDetails);
+                    }
                 }
                 else {
                     order.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;

@@ -10,6 +10,7 @@ import { CustomerModel } from "../customerModule/customer.model";
 import { AppConfigModel } from "../appGeneralInfo/model/appConfig.model";
 import { NotificationType } from "../notificationModule/notification";
 import { createNotification, sendPushNotification } from "../notificationModule/notification.controller";
+import { EmployeeModel } from "../employeeModule/employee.model";
 
 export async function initializeTransaction(transactionData: any) {
 
@@ -126,6 +127,53 @@ export const updateTransactionStatus = async (
                     newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
                     order.customerDueDate = newDueDate;
                     order.employeeDueDate = newDueDate;
+
+                    let fcmTokens: any = [];
+                    let receivers: any = {};
+                    let employee;
+
+                    if (order.manager) {
+                        receivers.manager = order.manager;
+                    }
+                    if (order.employee) {
+                        receivers.employee = order.employee;
+
+                        employee = await EmployeeModel.findById(order.employee);
+                        if (employee) {
+                            fcmTokens = employee.fcmTokens;
+                        }
+                    }
+
+
+                    const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+
+                    let notificationDetails = {
+                        notification: titleAndBody,
+                        fcmTokens: fcmTokens,
+                        data: {
+                            featureId: order._id,
+                            type: NotificationType.ORDER,
+                        },
+                        featureId: order._id,
+                        notificationData: {
+                            // "customerName": customer.fullName,
+                        },
+                        ...titleAndBody,
+                        remarks: "",
+                        ...receivers,
+                        thumbnail: "",
+                        avatar: '',
+                        senderName: 'O2 Click',
+                        notificationtype: NotificationType.ORDER
+                    };
+
+                    if (employee || order.manager) {
+                        if (employee && fcmTokens.length > 0) {
+                            sendPushNotification(notificationDetails);
+                        }
+                        createNotification(notificationDetails);
+                    }
+
 
                 } else {
                     order.transactionStatus = WTS.SUCCESS;

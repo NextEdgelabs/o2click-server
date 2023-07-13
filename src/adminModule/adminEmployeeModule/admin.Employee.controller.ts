@@ -82,14 +82,15 @@ export const assignTask = async (req: Request, res: Response) => {
 
     const oldAssignedOrder = await WorkOrderModel.findByIdAndUpdate(
       service_Id,
-      { employeeServiceStatus: status, employee: employee_Id },
+      { employeeServiceStatus: status, employee: employee_Id }
     );
 
     if (oldAssignedOrder && oldAssignedOrder.employee != null) {
-      const oldAssignedEmployee = await EmployeeModel.findById(oldAssignedOrder.employee);
+      const oldAssignedEmployee = await EmployeeModel.findById(
+        oldAssignedOrder.employee
+      );
 
       if (oldAssignedEmployee) {
-
         const titleAndBody = {
           title: "Work Reassigned",
           body: "A work order was assgined to another employee",
@@ -119,7 +120,6 @@ export const assignTask = async (req: Request, res: Response) => {
         createNotification(notificationDetails);
       }
     }
-
 
     const workOrder: any = await WorkOrderModel.findById(service_Id)
       .populate("customer")
@@ -292,16 +292,23 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-              ? "Email already exist "
-              : employee.phone == req.body.phone
-                ? "phone number already exist"
-                : "",
+            ? "Email already exist "
+            : employee.phone == req.body.phone
+            ? "phone number already exist"
+            : "",
         success: false,
         result: employee,
       });
     } else {
-      req.body.accessControlList = JSON.parse(req.body.accessControlList);
-      req.body.service = JSON.parse(req.body.service);
+      if (
+        req.body.accessControlList != null &&
+        req.body.accessControlList != undefined
+      ) {
+        req.body.accessControlList = JSON.parse(req.body.accessControlList);
+      }
+      if (req.body.service != null && req.body.service != undefined) {
+        req.body.service = JSON.parse(req.body.service);
+      }
       await EmployeeModel.create({ ...req.body, imageUrl: imageUrl });
       return res.status(200).send({
         message: "Employee added successfully",
@@ -409,7 +416,7 @@ export const updateEmployeeDetails = async (req: any, res: Response) => {
       }
     }
     req.body.accessControlList = JSON.parse(req.body.accessControlList);
-    if(req.body.employeeType == "Manager"){
+    if (req.body.employeeType == "Manager") {
       req.body.service = JSON.parse(req.body.service);
     }
     const updatedEmployee = await EmployeeModel.findByIdAndUpdate(

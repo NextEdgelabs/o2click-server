@@ -79,6 +79,9 @@ export const createNotification = async (notificationDetails: any) => {
             if (notification.manager != null && notification.manager != undefined) {
                 index.ioObject.sockets.emit('new-admin-notification', notification);
             }
+            if(notificationDetails.notificationtype == "Order"){
+                index.ioObject.sockets.emit('new-admin-notification', notification);
+            }
             if (notification) res(true);
             else rej(false);
 

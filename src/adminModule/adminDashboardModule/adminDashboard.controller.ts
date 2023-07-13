@@ -17,7 +17,7 @@ import { CustomerModel } from "../../appModule/customerModule/customer.model";
 
 export const fetchDashboardData = async (req: Request, res: Response) => {
   try {
-    let { user, accessUserRole } = req.body;
+    let { user, accessUserRole, startDate, endDate } = req.body;
 
     const today = new Date();
     today.getFullYear();
@@ -29,7 +29,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
     var end = new Date();
     end.setHours(23, 59, 59, 999);
 
-    const startDate = new Date(
+    const monthStartDate = new Date(
       today.getFullYear(),
       today.getMonth(),
       1,
@@ -38,7 +38,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       0,
       0
     );
-    const endDate = new Date(
+    const monthEndDate = new Date(
       today.getFullYear(),
       today.getMonth() + 1,
       0,
@@ -47,9 +47,15 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       59,
       0
     );
+
     let workOrderCondition: any = {};
+    let revenueConditon: any = {};
     let employeeCondition: any = { employeeType: { $ne: EmployeeType.ADMIN } };
-    let orderCondition: any = { createdAt: { $gt: startDate, $lt: endDate } };
+    let orderCondition: any = {
+      createdAt: { $gt: monthStartDate, $lt: monthEndDate },
+    };
+    // let orderCondition: any = {};
+    let userCondition: any = { isDeleted: false };
     let completeCondition: any = {
       customerServiceStatus: ServiceStatus.COMPLETED,
     };
@@ -57,6 +63,47 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       customerServiceStatus: ServiceStatus.PENDING,
     };
 
+    if (
+      startDate != null &&
+      startDate != undefined &&
+      (endDate == null || endDate == undefined)
+    ) {
+      workOrderCondition["createdAt"] = { $gte: new Date(startDate) };
+      employeeCondition["createdAt"] = { $gte: new Date(startDate) };
+      userCondition["createdAt"] = { $gte: new Date(startDate) };
+      revenueConditon["createdAt"] = { $gte: new Date(startDate) };
+    } else if (
+      endDate != null &&
+      endDate != undefined &&
+      (startDate == null || startDate == undefined)
+    ) {
+      workOrderCondition["createdAt"] = { $lt: new Date(endDate) };
+      employeeCondition["createdAt"] = { $lt: new Date(endDate) };
+      userCondition["createdAt"] = { $lt: new Date(endDate) };
+      revenueConditon["createdAt"] = { $lt: new Date(endDate) };
+    } else if (
+      endDate != null &&
+      endDate != undefined &&
+      startDate != null &&
+      startDate != undefined
+    ) {
+      workOrderCondition["createdAt"] = {
+        $gte: new Date(startDate),
+        $lt: new Date(endDate),
+      };
+      employeeCondition["createdAt"] = {
+        $gte: new Date(startDate),
+        $lt: new Date(endDate),
+      };
+      revenueConditon["createdAt"] = {
+        $gte: new Date(startDate),
+        $lt: new Date(endDate),
+      };
+      userCondition["createdAt"] = {
+        $gte: new Date(startDate),
+        $lt: new Date(endDate),
+      };
+    }
     if (accessUserRole != "Admin") {
       workOrderCondition.manager = user;
       employeeCondition.employeeType = EmployeeType.EMPLOYEE;
@@ -70,9 +117,7 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
     const employees = await EmployeeModel.find(
       employeeCondition
     ).countDocuments();
-    const users = await CustomerModel.find({
-      isDeleted: false,
-    }).countDocuments();
+    const users = await CustomerModel.find(userCondition).countDocuments();
     const pending = await WorkOrderModel.find(
       pendingCondition
     ).countDocuments();
@@ -84,6 +129,9 @@ export const fetchDashboardData = async (req: Request, res: Response) => {
       createdAt: { $gte: start, $lt: end },
     }).countDocuments();
     const revenue = await TransactionModel.aggregate([
+      {
+        $match: { ...revenueConditon },
+      },
       {
         $group: {
           _id: "$transactionType",
@@ -138,7 +186,6 @@ export const fetchRevenueData = async (req: any, res: Response) => {
     var finalRevenue = [];
     var graphFeed = [];
 
-    
     const debitTransaction = await TransactionModel.aggregate([
       {
         $match: {
@@ -201,9 +248,9 @@ export const fetchRevenueData = async (req: any, res: Response) => {
         if (i.toLocaleDateString("en-CA") == finalRevenue[j]._id) {
           isExists = true;
           graphFeed.push(finalRevenue[j]);
-        } 
+        }
       }
-      if(!isExists) {
+      if (!isExists) {
         graphFeed.push({ _id: i.toLocaleDateString("en-CA"), amount: 0 });
       }
     }
@@ -253,21 +300,18 @@ export const fetchTaskData = async (req: any, res: Response) => {
       },
     ]).sort({ _id: 1 });
 
-
     for (let i = startDate; i < endDate; i.setDate(i.getDate() + 1)) {
       let isExists = false;
       for (let j = 0; j < task.length; j++) {
         if (i.toLocaleDateString("en-CA") == task[j]._id) {
           isExists = true;
           graphFeed.push(task[j]);
-        } 
+        }
       }
-      if(!isExists) {
+      if (!isExists) {
         graphFeed.push({ _id: i.toLocaleDateString("en-CA"), count: 0 });
       }
     }
-
-    
 
     if (task) {
       return res.status(200).send({
@@ -289,6 +333,3 @@ export const fetchTaskData = async (req: any, res: Response) => {
     });
   }
 };
-
-
-

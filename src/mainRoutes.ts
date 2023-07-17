@@ -23,6 +23,7 @@ import { HolidayRoutes } from "./appModule/holidayModule/holiday.routes";
 import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/adminWithdrawal.routes";
 import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
 import { AdminNotificationRoutes } from "./adminModule/adminNotificationModule/admin.Notification.routes";
+import { ReportRoutes } from "./adminModule/reportModule/report.routes";
 
 
 // *********************************** Admin Module Routes ***********************************
@@ -59,6 +60,9 @@ app.use("/adminDashboard", AdminDashboardRoutes);
 
 //api/adminNotification
 app.use("/adminNotification", AdminNotificationRoutes);
+
+//api/report
+app.use("/report", ReportRoutes);
 
 // *********************************** App Module Routes ***********************************
 

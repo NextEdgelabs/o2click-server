@@ -1,7 +1,8 @@
 import { Response, Request } from "express";
 import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
 import { ServiceModel } from "../../appModule/serviceModule/service.model";
-
+import { ReportModel,ReportType, ReportStatus } from "../reportModule/report.model"
+import { fetchSingleReport, getAccessList, getService} from "../reportModule/report.controller"
 import {
   EmployeeModel,
   EmployeeType,
@@ -15,6 +16,9 @@ import {
 } from "./../../appModule/notificationModule/notification.controller";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { String } from "aws-sdk/clients/cloudhsm";
+var excel = require("exceljs");
+const Stream = require("stream");
+const socketIndex = require("../../index");
 
 export const fetchAllEmployee = async (req: Request, res: Response) => {
   try {
@@ -689,6 +693,169 @@ export const deleteEmployee = async (req: Request, res: Response) => {
     return res.status(400).send({
       success: false,
       error: err,
+    });
+  }
+};
+
+export const generateEmployeeReport = async (req: Request, res: Response) => {
+  try {
+    let { searchedString, value, fileName } = req.body;
+
+    let query: any = {};
+
+    if (
+      searchedString != null &&
+      searchedString != undefined &&
+      searchedString != "" &&
+      searchedString != "NA"
+    ) {
+      query = {
+        isDeleted: false,
+        $or: [{ fullName: { $regex: searchedString, $options: "i" } }],
+      };
+    } else {
+      query = { isDeleted: false };
+    }
+
+    if (value != null && value != undefined) {
+      if (value == "zero") {
+        query["assignedCount"] = 0;
+      }
+      if (value == "lessThen3") {
+        query["assignedCount"] = { $lt: 3 };
+      }
+      if (value == "greaterThenThree") {
+        query["assignedCount"] = { $gte: 3 };
+      }
+    }
+
+    if (fileName == null && fileName == undefined) {
+      let dt: any = new Date();
+      fileName = `donor_report_${
+        dt
+          .toISOString()
+          .toString("yyyyMMddHHmmss")
+          .replace(/T/, " ")
+          .replace(/\..+/, "")
+          .split(" ")[0]
+      }`;
+    }
+    let report = await ReportModel.create({
+      employee: req.body.user,
+      startedAt: new Date(),
+      fileName: `${fileName}.xlsx`,
+      status: ReportStatus.GENERATING,
+      type: ReportType.Employee,
+    });
+    res.status(201).json({
+      message: "Report created successfully",
+      success: true,
+      result: report,
+    });
+
+    try {
+      let formatedDataForExcel1: any = [];
+      let dataFetched1 = await EmployeeModel.find(query).populate('service').sort({
+        createdAt: -1,
+      });
+
+      for (let index = 0; index < dataFetched1.length; index++) {
+        let logData: any = dataFetched1[index];
+
+        formatedDataForExcel1.push({
+          srno: index + 1,
+          fullName: logData["fullName"],
+          phone: logData["phone"],
+          image: logData["imageUrl"],
+          email: logData["email"],
+          employeeType: logData["employeeType"],
+          empAddress: logData["empAddress"],
+          accessControlList: getAccessList(logData["accessControlList"]),
+          service: getService(logData["service"]),
+          accountHolderName: logData["accountHolderName"],
+          accountNumber: logData["accountNumber"],
+          bankName: logData["bankName"],
+          IFSCCode: logData["IFSCCode"],
+          upiId: logData["upiId"],
+          completedCount: logData["completedCount"],
+          assignedCount: logData["assignedCount"],
+          overdueCount: logData["overdueCount"],
+        });
+      }
+
+      // Start Creating Excel File
+
+      var workbook1 = new excel.Workbook();
+      workbook1.creator = "Me";
+      workbook1.lastModifiedBy = "Me";
+      workbook1.created = new Date();
+      workbook1.modified = new Date();
+      var sheet1 = workbook1.addWorksheet("Sheet1");
+      var reColumns1: any = [];
+
+      reColumns1 = [
+        { header: "Sr.No", key: "srno" },
+        { header: "Name", key: "fullName" },
+        { header: "Phone", key: "phone" },
+        { header: "Image", key: "image" },
+        { header: "Email", key: "email" },
+        { header: "Employee Type", key: "employeeType" },
+        { header: "Access Control List", key: "accessControlList" },
+        { header: "Service Department", key: "service" },
+        { header: "Account Holder Name", key: "accountHolderName" },
+        { header: "Account Number", key: "accountNumber" },
+        { header: "Bank Name", key: "bankName" },
+        { header: "IFSC Code", key: "IFSCCode" },
+        { header: "UPI Id", key: "upiId" },
+        { header: "Assigned Task Count", key: "assignedCount" },
+        { header: "Completed Task Count", key: "completedCount" },
+        { header: "Overdue Task Count", key: "overdueCount" },
+      ];
+
+      sheet1.columns = reColumns1;
+
+      for (let index = 0; index < formatedDataForExcel1.length; index++) {
+        const data = formatedDataForExcel1[index];
+        sheet1.addRow(data);
+      }
+
+      const stream = new Stream.PassThrough();
+      workbook1.xlsx.write(stream).then(async function () {
+        let S3Response: any;
+
+        let reportFileData = stream;
+        await uploadToS3Bucket(`${fileName}.xlsx`, reportFileData).then(
+          async (data) => {
+            S3Response = data;
+            await ReportModel.findByIdAndUpdate(report._id, {
+              fileLink: S3Response.Location,
+              endedAt: new Date(),
+              status: ReportStatus.SUCCESS,
+            });
+            let singleReportData = await fetchSingleReport(report._id);
+            if (singleReportData != null && singleReportData != undefined) {
+              socketIndex.ioObject.sockets.emit(
+                "report-status",
+                singleReportData
+              );
+            }
+          }
+        );
+      });
+    } catch (error) {
+      await ReportModel.findByIdAndUpdate(report._id, {
+        endedAt: new Date(),
+        status: ReportStatus.FAILED,
+      });
+      let singleReportData = await fetchSingleReport(report._id);
+      if (singleReportData != null && singleReportData != undefined) {
+        socketIndex.ioObject.sockets.emit("report-status", singleReportData);
+      }
+    }
+  } catch (e) {
+    res.status(200).json({
+      success: false,
+      error: e,
     });
   }
 };

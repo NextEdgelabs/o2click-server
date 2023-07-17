@@ -595,6 +595,70 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
                 }
             }
 
+            if (updatedServiceRequest && updatedServiceRequest.customer) {
+
+                let receivers: any = {};
+                
+                const service: any = updatedServiceRequest.service;
+                const customer = await CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+    
+                if (updatedServiceRequest.manager) {
+
+                    if (updatedServiceRequest.manager) {
+                        receivers.manager = updatedServiceRequest.manager;
+                    }
+                   
+
+                    const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer!.fullName : 'Customer'} has cancelled the service order` };
+
+                    let notificationDetails = {
+                        notification: titleAndBody,
+                        // fcmTokens: fcmTokens,
+                        data: {
+                            featureId: updatedServiceRequest._id,
+                            type: NotificationType.ORDER,
+                        },
+                        featureId: updatedServiceRequest._id,
+                        notificationData: {
+                            // "customerName": customer.fullName,
+                        },
+                        ...titleAndBody,
+                        remarks: "",
+                        ...receivers,
+                        thumbnail: "",
+                        avatar: '',
+                        senderName: 'O2 Click',
+                        notificationtype: NotificationType.ORDER
+                    };
+
+                    // if (fcmTokens.length > 0) sendPushNotification(notificationDetails);
+                    createNotification(notificationDetails);
+                }else{
+                    const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer!.fullName : 'Customer'} has cancelled the service order` };
+
+                    let notificationDetails = {
+                        notification: titleAndBody,
+                        data: {
+                            featureId: updatedServiceRequest._id,
+                            type: NotificationType.ORDER,
+                        },
+                        featureId: updatedServiceRequest._id,
+                        notificationData: {
+                        },
+                        ...titleAndBody,
+                        remarks: "",
+                        // ...receivers,
+                        thumbnail: "",
+                        avatar: '',
+                        senderName: 'O2 Click',
+                        notificationtype: NotificationType.ORDER
+                    };
+
+            
+                    createNotification(notificationDetails);
+                }
+            }
+
         } else if (status == ServiceStatus.COMPLETED) {
             if (roleToUpdate == UserRole.EMPLOYEE)
                 updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })

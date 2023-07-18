@@ -72,3 +72,26 @@ export const deleteFaq = async (req: any, res: Response) => {
     });
   }
 };
+
+export const fetchFaqById = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const faq = await FaqModel.findById(id);
+    if (faq) {
+      return res.status(200).send({
+        message: "",
+        success: true,
+        result: faq,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      success: false,
+      error: err,
+    });
+  }
+};

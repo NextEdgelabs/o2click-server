@@ -6,13 +6,13 @@ import { AppGeneralInfoRoutes } from "./appModule/appGeneralInfo/routes/appGener
 import { AdminAuthRoutes } from "./adminModule/adminAuth/adminAuth.route";
 import { AuthRoutes } from "./utils/generic/auth/auth.routes";
 import { ServiceRoutes } from "./appModule/serviceModule/service.routes";
-import { AdminWorkOrderRoutes } from "./adminModule/workOrderModule/workOrder.routes"
+import { AdminWorkOrderRoutes } from "./adminModule/workOrderModule/workOrder.routes";
 import { AppConfigRoutes } from "./appModule/appGeneralInfo/routes/appConfig.routes";
 import { TransactionRoutes } from "./appModule/transactionModule/transaction.routes";
 import { ChatRoutes } from "./appModule/chatModule/chat.routes";
 import { AdminEmployeeRoutes } from "./adminModule/adminEmployeeModule/admin.Employee.routes";
 import { AdminOurServiceRoutes } from "./adminModule/adminServicesModule/admin.Services.routes";
-import { AdminUsersRoutes } from "./adminModule/adminUserModule/admin.users.routes"
+import { AdminUsersRoutes } from "./adminModule/adminUserModule/admin.users.routes";
 import { NotificationRoutes } from "./appModule/notificationModule/notification.routes";
 import { WorkOrderRoutes } from "./appModule/serviceModule/work.order.routes";
 import { AdminConfigRoutes } from "./adminModule/adminConfigModule/admin.Config.routes";
@@ -24,7 +24,7 @@ import { AdminWithdrawalRoutes } from "./adminModule/adminWithdrawalModule/admin
 import { AdminDashboardRoutes } from "./adminModule/adminDashboardModule/adminDashboard.routes";
 import { AdminNotificationRoutes } from "./adminModule/adminNotificationModule/admin.Notification.routes";
 import { ReportRoutes } from "./adminModule/reportModule/report.routes";
-
+import { FaqRoutes } from "./adminModule/faqModule/faq.routes";
 
 // *********************************** Admin Module Routes ***********************************
 
@@ -64,6 +64,9 @@ app.use("/adminNotification", AdminNotificationRoutes);
 //api/report
 app.use("/report", ReportRoutes);
 
+// api/faq
+app.use("/faq", FaqRoutes);
+
 // *********************************** App Module Routes ***********************************
 
 // api/auth
@@ -98,7 +101,5 @@ app.use("/banner", BannerRoutes);
 
 // api/banner
 app.use("/holiday", HolidayRoutes);
-
-
 
 module.exports = app;

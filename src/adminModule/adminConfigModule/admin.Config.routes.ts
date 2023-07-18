@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchConfigInfo,updateConfigInfo, fetchCashbackInfo,fetchPrivacyPolicy, updateCashbackInfo,fetchEmployeeCutInfo} from "./admin.Config.controller"
+import { fetchConfigInfo,updateConfigInfo,updateInfo,createInfo, fetchCashbackInfo,fetchPrivacyPolicy, updateCashbackInfo,fetchEmployeeCutInfo} from "./admin.Config.controller"
 export const AdminConfigRoutes: Router = express.Router();
 
 // api/adminConfig/fetchConfigInfo
@@ -20,3 +20,9 @@ AdminConfigRoutes.post("/updateCashbackInfo",verifyJwtToken, updateCashbackInfo)
 
 // /api/adminConfig/fetchPrivacyPolicy
 AdminConfigRoutes.get("/fetchPrivacyPolicy", fetchPrivacyPolicy);
+
+// /api/adminConfig/createInfo
+AdminConfigRoutes.post("/createInfo", createInfo);
+
+// /api/adminConfig/updateInfo
+AdminConfigRoutes.post("/updateInfo", updateInfo);

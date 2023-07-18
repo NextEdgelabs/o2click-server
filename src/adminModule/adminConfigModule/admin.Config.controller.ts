@@ -1,4 +1,6 @@
-import { Response, Request } from "express";
+import { Response, Request, NextFunction } from "express";
+import { ErrorResponse } from "../../utils/errorResponse";
+
 import { AppConfigModel } from "../../appModule/appGeneralInfo/model/appConfig.model";
 
 import {
@@ -131,7 +133,7 @@ export const fetchEmployeeCutInfo = async (req: Request, res: Response) => {
 
 export const updateCashbackInfo = async (req: Request, res: Response) => {
   try {
-    const { id, isPercent, cashBack, orderCount,withinMonths } = req.body;
+    const { id, isPercent, cashBack, orderCount, withinMonths } = req.body;
 
     let value = {
       orderCount: parseInt(orderCount),
@@ -175,7 +177,7 @@ export const fetchPrivacyPolicy = async (req: Request, res: Response) => {
     if (config) {
       return res.status(200).json({
         result: config,
-        message: 'Privacy Policy fetched successfully',
+        message: "Privacy Policy fetched successfully",
         success: true,
       });
     } else {
@@ -186,8 +188,48 @@ export const fetchPrivacyPolicy = async (req: Request, res: Response) => {
   } catch (e) {
     return res.status(200).json({
       success: false,
-      message: 'Failed to fetch Privacy Policy',
+      message: "Failed to fetch Privacy Policy",
       error: e,
     });
   }
+};
+
+export const createInfo = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  let config = await AppConfigModel.create(req.body);
+  return res.status(200).send({
+    message: "Success",
+    success: true,
+    result: config,
+  });
+};
+
+export const updateInfo = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const { body } = req;
+  const { infoId } = body;
+  let config;
+  config = await AppConfigModel.findById(infoId);
+  if (!config) {
+    return next(new ErrorResponse(`Info not found by this id:${infoId}`, 404));
+  }
+  config = await AppConfigModel.findByIdAndUpdate(
+    { _id: infoId },
+    { value: req.body.content },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+  res.status(200).send({
+    message: "Success",
+    success: true,
+    result: config,
+  });
 };

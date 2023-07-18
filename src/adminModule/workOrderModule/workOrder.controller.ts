@@ -15,6 +15,14 @@ import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
 import { checkAndGiveCashback } from "./../../appModule/transactionModule/transaction.controller";
 import { CustomerModel } from "./../../appModule/customerModule/customer.model";
 import { ServiceModel } from "./../../appModule/serviceModule/service.model";
+import {
+  TransactionModel,
+  TransactionType,
+  TransactionStatus as TTS,
+  TransactionMedium,
+  TransactionFor,
+} from "./../../appModule/transactionModule/transaction.model";
+
 
 export const fetchworkOrderWithId = async (req: Request, res: Response) => {
   try {
@@ -309,6 +317,19 @@ export const setCompletedResponse = async (req: any, res: Response) => {
           workOrderId,
           { employeeCutSettled: true }
         );
+
+        const empCutTransaction = await TransactionModel.create({
+          employee: employee._id,
+          totalAmount: order.employeeCut,
+          walletAmount: order.employeeCut,
+          transactionType: TransactionType.CREDIT,
+          transactionStatus: TTS.SUCCESS,
+          transactionMedium: TransactionMedium.WALLET,
+          transactionFor: TransactionFor.WORKORDER,
+          paidSuccesOn: new Date(),
+          service: order.service,
+          workOrder: order._id,
+        });
       }
 
       if (order.manager != null && order.manager != undefined) {
@@ -375,7 +396,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       sendPushNotification(notificationDetails);
       createNotification(notificationDetails);
 
-      const cashbackResponse = await checkAndGiveCashback(order);
+      // const cashbackResponse = await checkAndGiveCashback(order);
 
       return res.status(200).send({
         message: "Final response submitted successfully",

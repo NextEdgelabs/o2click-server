@@ -391,8 +391,15 @@ export const fetchTransactionsByUserId = async (req: Request, res: Response) => 
                 ]
             }).sort({ createdAt: -1 })
                 .populate('service');
-        } else if (userRole == UserRole.EMPLOYEE) {
-            transactions = await TransactionModel.find({ employee: req.body.user, transactionStatus: TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
+
+        } else if (userRole == EmployeeType.EMPLOYEE) {
+            transactions = await TransactionModel.find({
+                employee: req.body.user,
+                transactionStatus: TransactionStatus.SUCCESS,
+                // createdAt: { $gt: startDate, $lt: endDate }
+            }).sort({ createdAt: -1 })
+                .populate('service');
+
         } else {
             transactions = await TransactionModel.find({ admin: req.body.user, transactionStatus: TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
         }

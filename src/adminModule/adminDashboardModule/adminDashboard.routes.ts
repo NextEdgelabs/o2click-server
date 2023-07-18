@@ -4,7 +4,7 @@ import { fetchDashboardData, fetchRevenueData, fetchTaskData } from "./adminDash
 export const AdminDashboardRoutes: Router = express.Router();
 
 // /api/adminDashboard/fetchDashboardData
-AdminDashboardRoutes.get("/fetchDashboardData",verifyJwtToken, fetchDashboardData);
+AdminDashboardRoutes.post("/fetchDashboardData",verifyJwtToken, fetchDashboardData);
 
 // /api/adminDashboard/fetchRevenueData
 AdminDashboardRoutes.post("/fetchRevenueData",verifyJwtToken, fetchRevenueData);

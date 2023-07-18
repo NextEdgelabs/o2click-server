@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { verifyJwtToken } from "../../utils/middleware/verify-jwt-token";
-import { fetchAllEmployee, assignTask,changeEmployeeStatus,deleteEmployee, fetchAssignedEmployee,fetchAllServices,removeProfileImage,fetchLoginUser,changeProfileImage, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails,updateProfileDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
+import { fetchAllEmployee,generateEmployeeReport, assignTask,changeEmployeeStatus,deleteEmployee, fetchAssignedEmployee,fetchAllServices,removeProfileImage,fetchLoginUser,changeProfileImage, addEmployee, fetchEmployee ,fetchEmployeeDetailsWithId, updateEmployeeDetails,updateProfileDetails, fetchOrderWithEmployeeId} from "./admin.Employee.controller"
 export const AdminEmployeeRoutes: Router = express.Router();
 
 // api/adminEmployee/fetchAllEmployee
@@ -47,3 +47,6 @@ AdminEmployeeRoutes.post("/removeProfileImage",verifyJwtToken, removeProfileImag
 
 // /api/adminEmployee/updateProfileDetails
 AdminEmployeeRoutes.post("/updateProfileDetails",verifyJwtToken, updateProfileDetails);
+
+// /api/adminEmployee/generateEmployeeReport
+AdminEmployeeRoutes.post("/generateEmployeeReport",verifyJwtToken, generateEmployeeReport);

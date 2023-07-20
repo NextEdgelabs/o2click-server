@@ -226,5 +226,5 @@ export const setServiceStatus = async (req: Request, res: Response) => {
 };
 
 export const rejectWorkOrder = async (req: Request, res: Response) => {
-  const { workOrderId } = req.body;
+  const { workOrderId, withdrawal  } = req.body;
 };

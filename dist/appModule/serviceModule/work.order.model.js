@@ -139,6 +139,10 @@ __decorate([
     __metadata("design:type", Number)
 ], WorkOrder.prototype, "employeeCut", void 0);
 __decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], WorkOrder.prototype, "employeeCutSettled", void 0);
+__decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", String)
 ], WorkOrder.prototype, "invoice", void 0);

@@ -1,8 +1,8 @@
 import { Response, Request } from "express";
 import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
 import { ServiceModel } from "../../appModule/serviceModule/service.model";
-import { ReportModel,ReportType, ReportStatus } from "../reportModule/report.model"
-import { fetchSingleReport, getAccessList, getService} from "../reportModule/report.controller"
+import { ReportModel, ReportType, ReportStatus } from "../reportModule/report.model"
+import { fetchSingleReport, getAccessList, getService } from "../reportModule/report.controller"
 import {
   EmployeeModel,
   EmployeeType,
@@ -296,10 +296,10 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-            ? "Email already exist "
-            : employee.phone == req.body.phone
-            ? "phone number already exist"
-            : "",
+              ? "Email already exist "
+              : employee.phone == req.body.phone
+                ? "phone number already exist"
+                : "",
         success: false,
         result: employee,
       });
@@ -731,14 +731,13 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
 
     if (fileName == null && fileName == undefined) {
       let dt: any = new Date();
-      fileName = `donor_report_${
-        dt
+      fileName = `donor_report_${dt
           .toISOString()
           .toString("yyyyMMddHHmmss")
           .replace(/T/, " ")
           .replace(/\..+/, "")
           .split(" ")[0]
-      }`;
+        }`;
     }
     let report = await ReportModel.create({
       employee: req.body.user,

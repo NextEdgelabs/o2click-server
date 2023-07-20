@@ -71,7 +71,7 @@ __decorate([
 ], Employee.prototype, "employeeType", void 0);
 __decorate([
     (0, typegoose_1.prop)({ ref: () => service_model_1.Service }),
-    __metadata("design:type", Object)
+    __metadata("design:type", Array)
 ], Employee.prototype, "service", void 0);
 __decorate([
     (0, typegoose_1.prop)(),

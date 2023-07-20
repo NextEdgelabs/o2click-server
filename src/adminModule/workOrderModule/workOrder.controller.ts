@@ -15,6 +15,14 @@ import { EmployeeModel } from "./../../appModule/employeeModule/employee.model";
 import { checkAndGiveCashback } from "./../../appModule/transactionModule/transaction.controller";
 import { CustomerModel } from "./../../appModule/customerModule/customer.model";
 import { ServiceModel } from "./../../appModule/serviceModule/service.model";
+import {
+  TransactionModel,
+  TransactionType,
+  TransactionStatus as TTS,
+  TransactionMedium,
+  TransactionFor,
+} from "./../../appModule/transactionModule/transaction.model";
+
 
 export const fetchworkOrderWithId = async (req: Request, res: Response) => {
   try {
@@ -272,6 +280,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       documents: req.body.documents,
       audioNotes: req.body.audioNotes,
     };
+
     const order = await WorkOrderModel.findByIdAndUpdate(
       workOrderId,
       {
@@ -286,21 +295,50 @@ export const setCompletedResponse = async (req: any, res: Response) => {
     if (order) {
       const customer: any = order.customer;
 
-      const employee = await EmployeeModel.findByIdAndUpdate(
-        order.employee,
-        {
+      let updateEmployeeWalletQuery: any = {};
+
+      if (!order.employeeCutSettled) {
+        updateEmployeeWalletQuery = {
           $inc: {
             walletBalance: order.employeeCut,
             totalEarnedMoney: order.employeeCut,
           },
-        },
+        };
+      }
+
+      const employee = await EmployeeModel.findByIdAndUpdate(
+        order.employee,
+        updateEmployeeWalletQuery,
         { new: true }
       );
 
+      if (employee && !order.employeeCutSettled) {
+        await WorkOrderModel.findByIdAndUpdate(
+          workOrderId,
+          { employeeCutSettled: true }
+        );
+
+        const empCutTransaction = await TransactionModel.create({
+          employee: employee._id,
+          totalAmount: order.employeeCut,
+          walletAmount: order.employeeCut,
+          transactionType: TransactionType.CREDIT,
+          transactionStatus: TTS.SUCCESS,
+          transactionMedium: TransactionMedium.WALLET,
+          transactionFor: TransactionFor.WORKORDER,
+          paidSuccesOn: new Date(),
+          service: order.service,
+          workOrder: order._id,
+        });
+      }
+
+      if (order.manager != null && order.manager != undefined) {
+        await EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
+      }
       const service = await ServiceModel.findById(order.service);
 
 
-      if (employee && service) {
+      if (employee && service && !order.employeeCutSettled) {
         const titleAndBody = {
           title: `${service.name} completed successfully`,
           body: `You received Rs ${order.employeeCut} in your O2 Click wallet`
@@ -358,7 +396,7 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       sendPushNotification(notificationDetails);
       createNotification(notificationDetails);
 
-      const cashbackResponse = await checkAndGiveCashback(order);
+      // const cashbackResponse = await checkAndGiveCashback(order);
 
       return res.status(200).send({
         message: "Final response submitted successfully",

@@ -112,6 +112,7 @@ export const createWorkOrder = async (req: any, res: Response) => {
             isActive: true,
             isDeleted: false,
         });
+
         if (managers) {
             if (managers.length == 1) {
                 req.body.manager = managers[0]._id;
@@ -132,6 +133,11 @@ export const createWorkOrder = async (req: any, res: Response) => {
                 const minCount = Math.min(...ordersAssignedCount);
                 const index = ordersAssignedCount.indexOf(minCount);
                 req.body.manager = managers[index]._id;
+
+            }
+
+            if (req.body.manager) {
+                await EmployeeModel.findByIdAndUpdate(req.body.manager, { $inc: { assignedCount: 1 } });
             }
 
         } else {
@@ -1044,13 +1050,25 @@ export const convertToExpress = async (req: Request, res: Response) => {
             }
         }
 
+        let updateDateQuery: any = {};
+
+        if (transactionStatus == TransactionStatus.SUCCESS) {
+            let newDueDate = new Date();
+            newDueDate = new Date(newDueDate.setDate(newDueDate.getDate() + 1));
+
+            updateDateQuery = {
+                customerDueDate: newDueDate,
+                employeeDueDate: newDueDate,
+            };
+        }
+
         const workOrder = await WorkOrderModel.findByIdAndUpdate(workOrderId, {
             conversionTotalAmount: walletAmount + cashAmount,
             conversionWalletAmount: walletAmount,
             conversionCashAmount: cashAmount,
             convertToExpressTransactionStatus: transactionStatus,
             $push: { rzpOrderId: rzpOrderId },
-
+            ...updateDateQuery,
             isUrgent: transactionStatus == TransactionStatus.SUCCESS,
         });
 

@@ -115,6 +115,9 @@ export class WorkOrder {
     @prop()
     employeeCut: number;
 
+    @prop({ default: false })
+    employeeCutSettled: boolean;
+
     @prop()
     invoice: String;
 

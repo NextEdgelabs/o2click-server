@@ -13,48 +13,59 @@ exports.fetchTransactionDetailsWithId = exports.fetchAllTransaction = void 0;
 const transaction_model_1 = require("../../appModule/transactionModule/transaction.model");
 const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { service_id, TransactionStatus, amountStatus, fromOrTo, today, date, amountRange, } = req.body;
+        const { filterObject } = req.body;
         var start = new Date();
         start.setHours(0, 0, 0, 0);
         var end = new Date();
         end.setHours(23, 59, 59, 999);
         let conditions = {};
-        if (service_id) {
-            conditions["service"] = service_id;
-        }
-        if (TransactionStatus) {
-            conditions["transactionStatus"] = TransactionStatus;
-        }
-        if (amountStatus) {
-            conditions["transactionType"] = amountStatus;
-        }
-        if (fromOrTo == "User") {
-            conditions["customer"] = { $exists: 1 };
-        }
-        if (fromOrTo == "Employee") {
-            conditions["employee"] = { $exists: 1 };
-        }
-        if (today) {
-            conditions["createdAt"] = { $gte: start, $lt: end };
-        }
-        if (date) {
-            var start = new Date(date);
-            start.setHours(0, 0, 0, 0);
-            var end = new Date(date);
-            end.setHours(23, 59, 59, 999);
-            conditions["createdAt"] = { $gte: start, $lt: end };
-        }
-        if (amountRange == "moreThan1200") {
-            conditions["totalAmount"] = { $gt: 1200 };
-        }
-        if (amountRange == "1000-1200") {
-            conditions["totalAmount"] = { $gt: 1000, $lte: 1200 };
-        }
-        if (amountRange == "400-1000") {
-            conditions["totalAmount"] = { $gt: 400, $lte: 1000 };
-        }
-        if (amountRange == "lessThan400") {
-            conditions["totalAmount"] = { $lt: 400 };
+        if (filterObject != null && filterObject != undefined) {
+            if (filterObject["service_id"] != null &&
+                filterObject["service_id"] != "") {
+                conditions["service"] = filterObject["service_id"];
+            }
+            if (filterObject["TransactionStatus"] != null &&
+                filterObject["TransactionStatus"] != "") {
+                conditions["transactionStatus"] = filterObject["TransactionStatus"];
+            }
+            if (filterObject["amountStatus"] != null &&
+                filterObject["amountStatus"] != "") {
+                conditions["transactionType"] = filterObject["amountStatus"];
+            }
+            if (filterObject["fromOrTo"] != null &&
+                filterObject["fromOrTo"] != "") {
+                if (filterObject["fromOrTo"] == "User") {
+                    conditions["customer"] = { $exists: 1 };
+                }
+                if (filterObject["fromOrTo"] == "Employee") {
+                    conditions["employee"] = { $exists: 1 };
+                }
+            }
+            if (filterObject["today"] != null && filterObject["today"] != "") {
+                conditions["createdAt"] = { $gte: start, $lt: end };
+            }
+            if (filterObject["date"] != null && filterObject["date"] != "") {
+                var start = new Date(filterObject["date"]);
+                start.setHours(0, 0, 0, 0);
+                var end = new Date(filterObject["date"]);
+                end.setHours(23, 59, 59, 999);
+                conditions["createdAt"] = { $gte: start, $lt: end };
+            }
+            if (filterObject["amountRange"] != null &&
+                filterObject["amountRange"] != "") {
+                if (filterObject["amountRange"] == "moreThan1200") {
+                    conditions["totalAmount"] = { $gt: 1200 };
+                }
+                if (filterObject["amountRange"] == "1000-1200") {
+                    conditions["totalAmount"] = { $gt: 1000, $lte: 1200 };
+                }
+                if (filterObject["amountRange"] == "400-1000") {
+                    conditions["totalAmount"] = { $gt: 400, $lte: 1000 };
+                }
+                if (filterObject["amountRange"] == "lessThan400") {
+                    conditions["totalAmount"] = { $lt: 400 };
+                }
+            }
         }
         const services = yield transaction_model_1.TransactionModel.find(conditions)
             .populate("customer")

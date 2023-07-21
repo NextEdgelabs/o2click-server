@@ -13,3 +13,4 @@ exports.AdminOurServiceRoutes.get("/fetchServiceWithId/:id", verify_jwt_token_1.
 exports.AdminOurServiceRoutes.post("/AddServices", verify_jwt_token_1.verifyJwtToken, admin_Services_controller_1.AddServices);
 exports.AdminOurServiceRoutes.post("/updateServices", verify_jwt_token_1.verifyJwtToken, admin_Services_controller_1.updateServices);
 exports.AdminOurServiceRoutes.post("/setServiceStatus", verify_jwt_token_1.verifyJwtToken, admin_Services_controller_1.setServiceStatus);
+exports.AdminOurServiceRoutes.post("/rejectWorkOrder", verify_jwt_token_1.verifyJwtToken, admin_Services_controller_1.rejectWorkOrder);

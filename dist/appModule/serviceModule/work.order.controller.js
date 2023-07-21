@@ -42,7 +42,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         req.body.wasInstantCashback = JSON.parse(req.body.wasInstantCashback);
         dueDate = new Date(dueDate);
         const holidays = yield holiday_model_1.HolidayModel.find({
-            date: { $gte: new Date(), $lte: dueDate }
+            date: { $gte: new Date(), $lte: dueDate },
         });
         if (holidays) {
             dueDate.setDate(dueDate.getDate() + holidays.length);
@@ -55,7 +55,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
             if (!customer || customer.walletBalance < walletAmount) {
                 return res.status(200).send({
                     success: false,
-                    message: "Insufficient wallet balance"
+                    message: "Insufficient wallet balance",
                 });
             }
         }
@@ -82,7 +82,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                         S3Response = data;
                     }));
                     let extension = fileName.split(".")[fileName.split(".").length - 1];
-                    if (extension == 'mp3') {
+                    if (extension == "mp3") {
                         req.body.audioNotes.push({
                             name: req.files[key].name,
                             fileUrl: S3Response.Location,
@@ -114,7 +114,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 for (let i = 0; i < managers.length; i++) {
                     const ordersCount = yield work_order_model_1.WorkOrderModel.find({
                         manager: managers[i]._id,
-                        transactionStatus: work_order_model_1.TransactionStatus.SUCCESS
+                        transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
                     }).countDocuments();
                     ordersAssignedCount.push(ordersCount);
                 }
@@ -123,11 +123,15 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 req.body.manager = managers[index]._id;
             }
             if (req.body.manager) {
-                yield employee_model_1.EmployeeModel.findByIdAndUpdate(req.body.manager, { $inc: { assignedCount: 1 } });
+                yield employee_model_1.EmployeeModel.findByIdAndUpdate(req.body.manager, {
+                    $inc: { assignedCount: 1 },
+                });
             }
         }
         else {
-            const admin = yield employee_model_1.EmployeeModel.findOne({ employeeType: employee_model_1.EmployeeType.ADMIN });
+            const admin = yield employee_model_1.EmployeeModel.findOne({
+                employeeType: employee_model_1.EmployeeType.ADMIN,
+            });
             if (admin) {
                 req.body.manager = admin._id;
             }
@@ -143,7 +147,7 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         }
         else if (walletAmount > 0 && cashAmount <= 0) {
             updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(user, {
-                $inc: { walletBalance: -walletAmount }
+                $inc: { walletBalance: -walletAmount },
             }, { new: true });
             if (updatedWalletCustomer) {
                 req.body.transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
@@ -152,27 +156,32 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
         const newWorkOrder = yield work_order_model_1.WorkOrderModel.create(Object.assign({}, req.body));
         if (newWorkOrder) {
             let workOrder = yield work_order_model_1.WorkOrderModel.findById(newWorkOrder._id).populate("service");
-            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({ customer: user, manager: req.body.manager, workOrder: newWorkOrder._id });
+            const newChatRoom = yield chatroom_model_1.ChatRoomModel.create({
+                customer: user,
+                manager: req.body.manager,
+                workOrder: newWorkOrder._id,
+            });
             if (newChatRoom) {
                 workOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(newWorkOrder._id, {
-                    chatRoomId: newChatRoom._id
-                }, { new: true })
-                    .populate("service");
+                    chatRoomId: newChatRoom._id,
+                }, { new: true }).populate("service");
             }
             if (updatedWalletCustomer || cashAmount > 0) {
                 const transaction = yield (0, transaction_controller_1.initializeTransaction)({
                     customer: user,
                     workOrder: newWorkOrder._id,
-                    razorPayId: (req.body.rzpOrderId != null &&
+                    razorPayId: req.body.rzpOrderId != null &&
                         req.body.rzpOrderId != undefined &&
-                        req.body.rzpOrderId.length > 0)
+                        req.body.rzpOrderId.length > 0
                         ? req.body.rzpOrderId[0]
                         : null,
                     service: newWorkOrder.service,
                     transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                     transactionType: transaction_model_1.TransactionType.DEBIT,
-                    transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
-                        : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                    transactionMedium: walletAmount > 0 && cashAmount > 0
+                        ? transaction_model_1.TransactionMedium.HYBRID
+                        : cashAmount > 0
+                            ? transaction_model_1.TransactionMedium.CASH
                             : transaction_model_1.TransactionMedium.WALLET,
                     transactionFor: transaction_model_1.TransactionFor.WORKORDER,
                     cashAmount: Number(cashAmount),
@@ -190,14 +199,14 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
             else {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to place service request order"
+                    message: "Failed to place service request order",
                 });
             }
         }
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to place service request order"
+                message: "Failed to place service request order",
             });
         }
     }
@@ -223,10 +232,10 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
         ];
         let workOrders;
         let filters = { customer: user };
-        if (type == '') {
+        if (type == "") {
             filters.$or = transactionFilters;
         }
-        else if (type == 'Pending') {
+        else if (type == "Pending") {
             filters.$and = [
                 { $or: transactionFilters },
                 {
@@ -234,9 +243,9 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
                         { customerServiceStatus: work_order_model_1.ServiceStatus.PENDING },
                         { customerServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
                         { customerServiceStatus: work_order_model_1.ServiceStatus.STUCK },
-                        { customerServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS }
-                    ]
-                }
+                        { customerServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS },
+                    ],
+                },
             ];
         }
         else {
@@ -247,7 +256,7 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
             .skip(parseInt(skip))
             .limit(parseInt(limit))
             .sort({ createdAt: -1 })
-            .populate('service');
+            .populate("service");
         if (workOrders) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",
@@ -258,7 +267,7 @@ const fetchWorkOrdersByUserId = (req, res) => __awaiter(void 0, void 0, void 0, 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch service requests"
+                message: "Failed to fetch service requests",
             });
         }
     }
@@ -286,7 +295,7 @@ const fetchChatRoomById = (req, res) => __awaiter(void 0, void 0, void 0, functi
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch chat room"
+                message: "Failed to fetch chat room",
             });
         }
     }
@@ -304,11 +313,15 @@ const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0,
     try {
         const { workOrderId, status, convertToExpressTransactionStatus } = req.body;
         let updatedWorkOrder;
-        if (convertToExpressTransactionStatus != '') {
-            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { convertToExpressTransactionStatus: convertToExpressTransactionStatus });
+        if (convertToExpressTransactionStatus != "") {
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+                convertToExpressTransactionStatus: convertToExpressTransactionStatus,
+            });
         }
         else {
-            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { transactionStatus: status });
+            updatedWorkOrder = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+                transactionStatus: status,
+            });
         }
         if (updatedWorkOrder) {
             return res.status(200).send({
@@ -320,7 +333,7 @@ const updateWorkOrderTransactionStatus = (req, res) => __awaiter(void 0, void 0,
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update transaction status"
+                message: "Failed to update transaction status",
             });
         }
     }
@@ -360,11 +373,11 @@ const fetchSingleWorkOrderById = (req, res) => __awaiter(void 0, void 0, void 0,
         const { orderId } = req.body;
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(orderId)
             .populate("service")
-            .populate('customer', {
+            .populate("customer", {
             _id: 1,
             fullName: 1,
             avatar: 1,
-            phone: 1
+            phone: 1,
         });
         if (workOrder) {
             return res.status(200).send({
@@ -394,7 +407,9 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         let updatedServiceRequest;
         if (status == work_order_model_1.ServiceStatus.CANCELLED) {
             const order = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
-            if (order && (order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED || order.customerServiceStatus == work_order_model_1.ServiceStatus.CANCELLED)) {
+            if (order &&
+                (order.customerServiceStatus == work_order_model_1.ServiceStatus.COMPLETED ||
+                    order.customerServiceStatus == work_order_model_1.ServiceStatus.CANCELLED)) {
                 return res.status(200).send({
                     success: false,
                     completed: true,
@@ -402,7 +417,7 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                         ? "Order is completed, cannot cancel now"
                         : order.customerServiceStatus == work_order_model_1.ServiceStatus.CANCELLED
                             ? "Order is already cancelled"
-                            : "Failed to update order"
+                            : "Failed to update order",
                 });
             }
             const cancelledDate = new Date();
@@ -412,42 +427,53 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 cancelledOn: cancelledDate,
             };
             const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(workOrderId)
-                .populate({ path: 'transactionId', model: transaction_model_1.TransactionModel })
-                .populate('service');
+                .populate({ path: "transactionId", model: transaction_model_1.TransactionModel })
+                .populate("service");
             if (!existingServiceRequest) {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to update service status"
+                    message: "Failed to update service status",
                 });
             }
-            const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: 'CancellationCharges' });
+            const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({
+                type: "CancellationCharges",
+            });
             if (!chargesConfig) {
                 return res.status(200).send({
                     success: false,
-                    message: "Failed to update service status"
+                    message: "Failed to update service status",
                 });
             }
-            let charges = existingServiceRequest.isUrgent ?
-                chargesConfig.value['expressCancellationCharges']
-                : chargesConfig.value['normalCancellationCharges'];
-            const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+            let charges = existingServiceRequest.isUrgent
+                ? chargesConfig.value["expressCancellationCharges"]
+                : chargesConfig.value["normalCancellationCharges"];
+            const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) /
+                1000 /
+                60 /
+                60;
             let applicableCharge;
             for (let i = 0; i < charges.length; i++) {
-                const ch = charges.filter((c) => c['position'] === (i + 1))[0];
-                const nextChargeNotAvailable = (charges.filter((c) => c['position'] === (i + 2))).length == 0;
-                if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+                const ch = charges.filter((c) => c["position"] === i + 1)[0];
+                const nextChargeNotAvailable = charges.filter((c) => c["position"] === i + 2).length == 0;
+                if ((timeDiffInHours > ch["startHour"] &&
+                    timeDiffInHours <= ch["endHour"]) ||
+                    (nextChargeNotAvailable && !applicableCharge)) {
                     applicableCharge = charges[i];
                 }
             }
-            if (applicableCharge['refundPercent'] > 0) {
+            if (applicableCharge["refundPercent"] > 0) {
                 const refundData = {};
-                refundData['refundCash'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.cashAmount;
-                refundData['refundWallet'] = (applicableCharge['refundPercent'] / 100) * existingServiceRequest.walletAmount;
-                refundData['refundPercent'] = applicableCharge['refundPercent'];
+                refundData["refundCash"] =
+                    (applicableCharge["refundPercent"] / 100) *
+                        existingServiceRequest.cashAmount;
+                refundData["refundWallet"] =
+                    (applicableCharge["refundPercent"] / 100) *
+                        existingServiceRequest.walletAmount;
+                refundData["refundPercent"] = applicableCharge["refundPercent"];
                 toUpdateData.refundData = refundData;
-                if (refundData['refundCash'] == 0 && refundData['refundWallet'] > 0) {
+                if (refundData["refundCash"] == 0 && refundData["refundWallet"] > 0) {
                     const updatedWalletUser = yield customer_model_1.CustomerModel.findByIdAndUpdate(existingServiceRequest.customer, {
-                        $inc: { walletBalance: refundData['refundWallet'] }
+                        $inc: { walletBalance: refundData["refundWallet"] },
                     });
                     if (updatedWalletUser) {
                         yield (0, transaction_controller_1.initializeTransaction)({
@@ -458,29 +484,28 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                             transactionType: transaction_model_1.TransactionType.CREDIT,
                             transactionMedium: transaction_model_1.TransactionMedium.WALLET,
                             transactionFor: transaction_model_1.TransactionFor.REFUND,
-                            cashAmount: refundData['refundCash'],
-                            walletAmount: refundData['refundWallet'],
-                            totalAmount: refundData['refundCash'] + refundData['refundWallet'],
+                            cashAmount: refundData["refundCash"],
+                            walletAmount: refundData["refundWallet"],
+                            totalAmount: refundData["refundCash"] + refundData["refundWallet"],
                             paidSuccesOn: new Date(),
                         });
                         toUpdateData.refundedOn = new Date();
                         toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDCOMPLETED;
                     }
                 }
-                else if (refundData['refundCash'] > 0) {
+                else if (refundData["refundCash"] > 0) {
                     const transaction = existingServiceRequest.transactionId;
-                    const response = yield autoRefund(refundData['refundCash'], transaction['rzpPaymentId']);
+                    const response = yield autoRefund(refundData["refundCash"], transaction["rzpPaymentId"]);
                     if (!response) {
                         return res.status(200).send({
                             success: false,
-                            message: "Failed to cancel service request. Please try again later."
+                            message: "Failed to cancel service request. Please try again later.",
                         });
                     }
                     toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDINITIATED;
                 }
             }
-            updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true })
-                .populate('service');
+            updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true }).populate("service");
             if (updatedServiceRequest && updatedServiceRequest.employee) {
                 let receivers = {};
                 let fcmTokens = [];
@@ -496,31 +521,64 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                     }
                     if (employee)
                         fcmTokens = employee.fcmTokens;
-                    const titleAndBody = { title: `${service.name} service cancelled`, body: `${customer ? customer.fullName : 'Customer'} has cancelled the service order` };
+                    const titleAndBody = {
+                        title: `${service.name} service cancelled`,
+                        body: `${customer ? customer.fullName : "Customer"} has cancelled the service order`,
+                    };
                     let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                             featureId: updatedServiceRequest._id,
                             type: notification_1.NotificationType.ORDER,
-                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                     if (fcmTokens.length > 0)
                         (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
+            if (updatedServiceRequest && updatedServiceRequest.customer) {
+                let receivers = {};
+                const service = updatedServiceRequest.service;
+                const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+                if (updatedServiceRequest.manager) {
+                    if (updatedServiceRequest.manager) {
+                        receivers.manager = updatedServiceRequest.manager;
+                    }
+                    const titleAndBody = {
+                        title: `${service.name} service cancelled`,
+                        body: `${customer ? customer.fullName : "Customer"} has cancelled the service order`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, data: {
+                            featureId: updatedServiceRequest._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+                else {
+                    const titleAndBody = {
+                        title: `${service.name} service cancelled`,
+                        body: `${customer ? customer.fullName : "Customer"} has cancelled the service order`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                            featureId: updatedServiceRequest._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                     (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
         }
         else if (status == work_order_model_1.ServiceStatus.COMPLETED) {
             if (roleToUpdate == message_model_1.UserRole.EMPLOYEE)
-                updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true })
-                    .populate('service');
+                updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, completedOn: new Date() }, { new: true }).populate("service");
         }
         else {
             if (roleToUpdate == message_model_1.UserRole.EMPLOYEE) {
                 if (status == work_order_model_1.ServiceStatus.STUCK) {
-                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status, stuckReason: req.body.stuckReason }, { new: true })
-                        .populate('service');
+                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+                        employeeServiceStatus: status,
+                        stuckReason: req.body.stuckReason,
+                    }, { new: true }).populate("service");
                 }
                 else {
-                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true })
-                        .populate('service');
+                    updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeServiceStatus: status }, { new: true }).populate("service");
                 }
             }
         }
@@ -545,7 +603,7 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to update service status"
+                message: "Failed to update service status",
             });
         }
     }
@@ -563,77 +621,99 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
     try {
         const { type } = req.body;
         let serviceRequests;
-        if (type == 'Assigned') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED })
+        if (type == "Assigned") {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED,
+            })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
-        else if (type == 'Inprogress') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS })
+        else if (type == "Inprogress") {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS,
+            })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
-        else if (type == 'Overdue') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK })
+        else if (type == "Overdue") {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK,
+            })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
-        else if (type == 'Completed') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED })
+        else if (type == "Completed") {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
+            })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
-        else if (type == 'Urgent') {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({ employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS, employeeServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED }, isUrgent: true })
+        else if (type == "Urgent") {
+            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employeeServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                isUrgent: true,
+            })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
         else {
             serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user, transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+                employee: req.body.user,
+                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
                 $or: [
                     { employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
                     { employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS },
                     { employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK },
-                ]
+                ],
             })
                 .sort({ createdAt: -1 })
-                .populate('service')
-                .populate('customer', {
+                .populate("service")
+                .populate("customer", {
                 _id: 1,
                 fullName: 1,
                 avatar: 1,
-                phone: 1
+                phone: 1,
             });
         }
         if (serviceRequests) {
@@ -646,7 +726,7 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch service requests"
+                message: "Failed to fetch service requests",
             });
         }
     }
@@ -663,8 +743,7 @@ exports.fetchWorkOrdersForEmployee = fetchWorkOrdersForEmployee;
 const submitFeedback = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId, rating, feedback } = req.body;
-        const updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { feedback: { "rating": rating, "feedback": feedback } }, { new: true })
-            .populate('service');
+        const updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { feedback: { rating: rating, feedback: feedback } }, { new: true }).populate("service");
         if (updatedServiceRequest) {
             return res.status(200).send({
                 message: "Feedback submitted successfully",
@@ -675,7 +754,7 @@ const submitFeedback = (req, res) => __awaiter(void 0, void 0, void 0, function*
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to submit feedback"
+                message: "Failed to submit feedback",
             });
         }
     }
@@ -698,29 +777,32 @@ const checkEligibiltyForInstantCashbackDiscount = (req, res) => __awaiter(void 0
         const previousOrders = yield work_order_model_1.WorkOrderModel.find({
             customer: user,
             createdAt: { $gt: startDate, $lt: endDate },
-            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED
+            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
         }).sort({ createdAt: -1 });
         if (previousOrders) {
             let discountedAmount = 0;
             const cashbackConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: "Cashback" });
-            if (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
+            if (cashbackConfig &&
+                previousOrders.length >= cashbackConfig.value["orderCount"]) {
                 const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
-                discountedAmount = isPercent ?
-                    ((cashbackConfig.value["amountPerOrder"]["value"] * totalAmount) / 100)
+                discountedAmount = isPercent
+                    ? (cashbackConfig.value["amountPerOrder"]["value"] * totalAmount) /
+                        100
                     : cashbackConfig.value["amountPerOrder"]["value"];
             }
             return res.status(200).send({
                 message: "Checked successfully",
                 success: true,
-                isEligible: (cashbackConfig && previousOrders.length >= (cashbackConfig.value["orderCount"])),
-                discountedAmount: discountedAmount
+                isEligible: cashbackConfig &&
+                    previousOrders.length >= cashbackConfig.value["orderCount"],
+                discountedAmount: discountedAmount,
             });
         }
         else {
             return res.status(200).send({
                 success: false,
                 isEligible: false,
-                message: "Failed to check eligibility"
+                message: "Failed to check eligibility",
             });
         }
     }
@@ -743,39 +825,46 @@ const getCancellationEligibility = (req, res) => __awaiter(void 0, void 0, void 
         if (!existingServiceRequest) {
             return res.status(200).send({
                 success: false,
-                message: "Failed to check refund eligibility"
+                message: "Failed to check refund eligibility",
             });
         }
-        const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: 'CancellationCharges' });
+        const chargesConfig = yield appConfig_model_1.AppConfigModel.findOne({
+            type: "CancellationCharges",
+        });
         if (!chargesConfig) {
             return res.status(200).send({
                 success: false,
-                message: "Failed to check refund eligibility"
+                message: "Failed to check refund eligibility",
             });
         }
-        let charges = existingServiceRequest.isUrgent ?
-            chargesConfig.value['expressCancellationCharges']
-            : chargesConfig.value['normalCancellationCharges'];
-        const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) / 1000 / 60 / 60;
+        let charges = existingServiceRequest.isUrgent
+            ? chargesConfig.value["expressCancellationCharges"]
+            : chargesConfig.value["normalCancellationCharges"];
+        const timeDiffInHours = (cancelledDate.getTime() - existingServiceRequest.createdAt.getTime()) /
+            1000 /
+            60 /
+            60;
         let applicableCharge;
         for (let i = 0; i < charges.length; i++) {
-            const ch = charges.filter((c) => c['position'] === (i + 1))[0];
-            const nextChargeNotAvailable = (charges.filter((c) => c['position'] === (i + 2))).length == 0;
-            if ((timeDiffInHours > ch['startHour'] && timeDiffInHours <= ch['endHour']) || (nextChargeNotAvailable && !applicableCharge)) {
+            const ch = charges.filter((c) => c["position"] === i + 1)[0];
+            const nextChargeNotAvailable = charges.filter((c) => c["position"] === i + 2).length == 0;
+            if ((timeDiffInHours > ch["startHour"] &&
+                timeDiffInHours <= ch["endHour"]) ||
+                (nextChargeNotAvailable && !applicableCharge)) {
                 applicableCharge = charges[i];
             }
         }
         if (!applicableCharge) {
             return res.status(200).send({
                 success: false,
-                message: "Failed to check refund eligibility"
+                message: "Failed to check refund eligibility",
             });
         }
         return res.status(200).send({
             success: true,
             charges: chargesConfig,
             result: applicableCharge,
-            message: "Refund eligibility checked successfully"
+            message: "Refund eligibility checked successfully",
         });
     }
     catch (error) {
@@ -800,7 +889,7 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
             return res.status(200).send({
                 success: false,
                 completed: true,
-                message: "Order is already completed"
+                message: "Order is already completed",
             });
         }
         if (walletAmount > 0) {
@@ -808,7 +897,7 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
             if (!customer || customer.walletBalance < walletAmount) {
                 return res.status(200).send({
                     success: false,
-                    message: "Insufficient wallet balance"
+                    message: "Insufficient wallet balance",
                 });
             }
         }
@@ -823,7 +912,7 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
         }
         else if (walletAmount > 0 && cashAmount <= 0) {
             updatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(customerId, {
-                $inc: { walletBalance: -walletAmount }
+                $inc: { walletBalance: -walletAmount },
             }, { new: true });
             if (updatedWalletCustomer) {
                 transactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
@@ -853,8 +942,10 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 service: workOrder.service,
                 transactionStatus: cashAmount > 0 ? transaction_model_1.TransactionStatus.PENDING : transaction_model_1.TransactionStatus.SUCCESS,
                 transactionType: transaction_model_1.TransactionType.DEBIT,
-                transactionMedium: (walletAmount > 0 && cashAmount > 0) ? transaction_model_1.TransactionMedium.HYBRID
-                    : cashAmount > 0 ? transaction_model_1.TransactionMedium.CASH
+                transactionMedium: walletAmount > 0 && cashAmount > 0
+                    ? transaction_model_1.TransactionMedium.HYBRID
+                    : cashAmount > 0
+                        ? transaction_model_1.TransactionMedium.CASH
                         : transaction_model_1.TransactionMedium.WALLET,
                 transactionFor: transaction_model_1.TransactionFor.WORKORDER,
                 cashAmount: cashAmount,
@@ -875,11 +966,14 @@ const convertToExpress = (req, res) => __awaiter(void 0, void 0, void 0, functio
                         fcmTokens = employee.fcmTokens;
                     }
                 }
-                const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+                const titleAndBody = {
+                    title: `Service request converted to express`,
+                    body: `Tap to view`,
+                };
                 let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                         featureId: workOrder._id,
                         type: notification_1.NotificationType.ORDER,
-                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                    }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 if (employee || workOrder.manager) {
                     if (employee && fcmTokens.length > 0) {
                         (0, notification_controller_1.sendPushNotification)(notificationDetails);

@@ -23,7 +23,7 @@ import {
   createNotification,
   sendPushNotification,
 } from "../notificationModule/notification.controller";
-import { EmployeeModel } from "../employeeModule/employee.model";
+import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 
 export async function initializeTransaction(transactionData: any) {
   const data = {
@@ -405,7 +405,7 @@ export async function checkAndGiveCashback(workOrder: any) {
     previousOrders.forEach((o) => {
       const cashbackForOrder = isPercent
         ? (cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) /
-          100
+        100
         : cashbackConfig.value["amountPerOrder"]["value"];
 
       updateOrdersData.push({

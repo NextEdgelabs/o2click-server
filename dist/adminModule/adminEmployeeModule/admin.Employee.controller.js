@@ -9,14 +9,19 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteEmployee = exports.changeEmployeeStatus = exports.updateProfileDetails = exports.removeProfileImage = exports.changeProfileImage = exports.fetchLoginUser = exports.fetchAllServices = exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
+exports.generateEmployeeReport = exports.deleteEmployee = exports.changeEmployeeStatus = exports.updateProfileDetails = exports.removeProfileImage = exports.changeProfileImage = exports.fetchLoginUser = exports.fetchAllServices = exports.fetchOrderWithEmployeeId = exports.updateEmployeeDetails = exports.fetchEmployeeDetailsWithId = exports.fetchEmployee = exports.addEmployee = exports.fetchAssignedEmployee = exports.assignTask = exports.fetchAllEmployee = void 0;
 const chatroom_model_1 = require("./../../appModule/chatModule/chatroom.model");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
+const report_model_1 = require("../reportModule/report.model");
+const report_controller_1 = require("../reportModule/report.controller");
 const employee_model_1 = require("../../appModule/employeeModule/employee.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const fileUpload_1 = require("../../utils/generic/fileUpload");
+var excel = require("exceljs");
+const Stream = require("stream");
+const socketIndex = require("../../index");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { managers, admins, value, searchString } = req.body;
@@ -92,7 +97,6 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: oldAssignedOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: oldAssignedOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
-                (0, notification_controller_1.createNotification)(notificationDetails);
             }
         }
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id)
@@ -115,7 +119,6 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
-                (0, notification_controller_1.createNotification)(notificationDetails);
             }
             if (employee) {
                 const fcmTokens = employee.fcmTokens;
@@ -128,7 +131,6 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: workOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
-                (0, notification_controller_1.createNotification)(notificationDetails);
             }
             return res.status(200).send({
                 message: "Task assigned successfully",
@@ -235,8 +237,11 @@ const addEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
             });
         }
         else {
-            req.body.accessControlList = JSON.parse(req.body.accessControlList);
-            if (req.body.employeeType == 'Manager') {
+            if (req.body.accessControlList != null &&
+                req.body.accessControlList != undefined) {
+                req.body.accessControlList = JSON.parse(req.body.accessControlList);
+            }
+            if (req.body.service != null && req.body.service != undefined) {
                 req.body.service = JSON.parse(req.body.service);
             }
             yield employee_model_1.EmployeeModel.create(Object.assign(Object.assign({}, req.body), { imageUrl: imageUrl }));
@@ -618,3 +623,163 @@ const deleteEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function*
     }
 });
 exports.deleteEmployee = deleteEmployee;
+const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let { searchedString, value, fileName } = req.body;
+        let query = {};
+        if (searchedString != null &&
+            searchedString != undefined &&
+            searchedString != "" &&
+            searchedString != "NA") {
+            query = {
+                isDeleted: false,
+                $or: [{ fullName: { $regex: searchedString, $options: "i" } }],
+            };
+        }
+        else {
+            query = { isDeleted: false };
+        }
+        if (value != null && value != undefined) {
+            if (value == "zero") {
+                query["assignedCount"] = 0;
+            }
+            if (value == "lessThen3") {
+                query["assignedCount"] = { $lt: 3 };
+            }
+            if (value == "greaterThenThree") {
+                query["assignedCount"] = { $gte: 3 };
+            }
+        }
+        if (fileName == null && fileName == undefined) {
+            let dt = new Date();
+            fileName = `donor_report_${dt
+                .toISOString()
+                .toString("yyyyMMddHHmmss")
+                .replace(/T/, " ")
+                .replace(/\..+/, "")
+                .split(" ")[0]}`;
+        }
+        let report = yield report_model_1.ReportModel.create({
+            employee: req.body.user,
+            startedAt: new Date(),
+            fileName: `${fileName}.xlsx`,
+            status: report_model_1.ReportStatus.GENERATING,
+            type: report_model_1.ReportType.Employee,
+        });
+        res.status(201).json({
+            message: "Report created successfully",
+            success: true,
+            result: report,
+        });
+        try {
+            let formatedDataForExcel1 = [];
+            let dataFetched1 = yield employee_model_1.EmployeeModel.find(query)
+                .populate("service")
+                .sort({
+                createdAt: -1,
+            });
+            for (let index = 0; index < dataFetched1.length; index++) {
+                let logData = dataFetched1[index];
+                let currentDate = new Date(new Date().setHours(0, 0, 0));
+                let overDueCount = yield work_order_model_1.WorkOrderModel.aggregate([
+                    {
+                        $match: {
+                            employee: logData["_id"],
+                            employeeDueDate: { $lt: currentDate },
+                            customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                        },
+                    },
+                    {
+                        $count: "count",
+                    }
+                ]);
+                formatedDataForExcel1.push({
+                    srno: index + 1,
+                    fullName: logData["fullName"],
+                    phone: logData["phone"],
+                    image: logData["imageUrl"],
+                    email: logData["email"],
+                    employeeType: logData["employeeType"],
+                    empAddress: logData["empAddress"],
+                    accessControlList: (0, report_controller_1.getAccessList)(logData["accessControlList"]),
+                    service: (0, report_controller_1.getService)(logData["service"]),
+                    accountHolderName: logData["accountHolderName"],
+                    accountNumber: logData["accountNumber"],
+                    bankName: logData["bankName"],
+                    IFSCCode: logData["IFSCCode"],
+                    upiId: logData["upiId"],
+                    completedCount: logData["completedCount"],
+                    assignedCount: logData["assignedCount"],
+                    overdueCount: overDueCount[0]['count'],
+                });
+            }
+            console.log(formatedDataForExcel1);
+            var workbook1 = new excel.Workbook();
+            workbook1.creator = "Me";
+            workbook1.lastModifiedBy = "Me";
+            workbook1.created = new Date();
+            workbook1.modified = new Date();
+            var sheet1 = workbook1.addWorksheet("Sheet1");
+            var reColumns1 = [];
+            reColumns1 = [
+                { header: "Sr.No", key: "srno" },
+                { header: "Name", key: "fullName" },
+                { header: "Phone", key: "phone" },
+                { header: "Image", key: "image" },
+                { header: "Email", key: "email" },
+                { header: "Employee Type", key: "employeeType" },
+                { header: "Access Control List", key: "accessControlList" },
+                { header: "Service Department", key: "service" },
+                { header: "Account Holder Name", key: "accountHolderName" },
+                { header: "Account Number", key: "accountNumber" },
+                { header: "Bank Name", key: "bankName" },
+                { header: "IFSC Code", key: "IFSCCode" },
+                { header: "UPI Id", key: "upiId" },
+                { header: "Assigned Task Count", key: "assignedCount" },
+                { header: "Completed Task Count", key: "completedCount" },
+                { header: "Overdue Task Count", key: "overdueCount" },
+            ];
+            sheet1.columns = reColumns1;
+            for (let index = 0; index < formatedDataForExcel1.length; index++) {
+                const data = formatedDataForExcel1[index];
+                sheet1.addRow(data);
+            }
+            const stream = new Stream.PassThrough();
+            workbook1.xlsx.write(stream).then(function () {
+                return __awaiter(this, void 0, void 0, function* () {
+                    let S3Response;
+                    let reportFileData = stream;
+                    yield (0, fileUpload_1.uploadToS3Bucket)(`${fileName}.xlsx`, reportFileData).then((data) => __awaiter(this, void 0, void 0, function* () {
+                        S3Response = data;
+                        yield report_model_1.ReportModel.findByIdAndUpdate(report._id, {
+                            fileLink: S3Response.Location,
+                            endedAt: new Date(),
+                            status: report_model_1.ReportStatus.SUCCESS,
+                        });
+                        let singleReportData = yield (0, report_controller_1.fetchSingleReport)(report._id);
+                        if (singleReportData != null && singleReportData != undefined) {
+                            socketIndex.ioObject.sockets.emit("report-status", singleReportData);
+                        }
+                    }));
+                });
+            });
+        }
+        catch (error) {
+            yield report_model_1.ReportModel.findByIdAndUpdate(report._id, {
+                endedAt: new Date(),
+                status: report_model_1.ReportStatus.FAILED,
+            });
+            let singleReportData = yield (0, report_controller_1.fetchSingleReport)(report._id);
+            if (singleReportData != null && singleReportData != undefined) {
+                socketIndex.ioObject.sockets.emit("report-status", singleReportData);
+            }
+        }
+    }
+    catch (e) {
+        res.status(200).json({
+            success: false,
+            error: e,
+        });
+    }
+});
+exports.generateEmployeeReport = generateEmployeeReport;

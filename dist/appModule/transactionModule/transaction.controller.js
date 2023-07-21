@@ -66,7 +66,8 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
         if (!razorpay_1.default.validateWebhookSignature(reqBody, signature, secret)) {
             return res.status(200).json("Not a valid razorpay request");
         }
-        if (req.body.event.includes("payment") || req.body.event.includes("order")) {
+        if (req.body.event.includes("payment") ||
+            req.body.event.includes("order")) {
             const entity = req.body.payload.payment.entity;
             if (entity == undefined || entity == null) {
                 return res.status(200).json("Invalid Response. NO Entity received");
@@ -91,7 +92,7 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
             }
             if (transaction.transactionFor == transaction_model_1.TransactionFor.WORKORDER) {
                 const customer = yield customer_model_1.CustomerModel.findByIdAndUpdate(transaction.customer, {
-                    $inc: { walletBalance: -transaction.walletAmount }
+                    $inc: { walletBalance: -transaction.walletAmount },
                 }, { new: true });
             }
             transaction.rzpPaymentId = entity.id;
@@ -99,7 +100,9 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
             transaction.paidSuccesOn = new Date();
             transaction.save();
             console.log("transaction: " + transaction);
-            const order = yield work_order_model_2.WorkOrderModel.findOne({ rzpOrderId: { $in: [transaction.rzpOrderId] } });
+            const order = yield work_order_model_2.WorkOrderModel.findOne({
+                rzpOrderId: { $in: [transaction.rzpOrderId] },
+            });
             if (order) {
                 if (order.convertToExpressTransactionStatus != null) {
                     order.convertToExpressTransactionStatus = work_order_model_1.TransactionStatus.SUCCESS;
@@ -121,11 +124,14 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                             fcmTokens = employee.fcmTokens;
                         }
                     }
-                    const titleAndBody = { title: `Service request converted to express`, body: `Tap to view` };
+                    const titleAndBody = {
+                        title: `Service request converted to express`,
+                        body: `Tap to view`,
+                    };
                     let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
                             featureId: order._id,
                             type: notification_1.NotificationType.ORDER,
-                        }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                        }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                     if (employee || order.manager) {
                         if (employee && fcmTokens.length > 0) {
                             (0, notification_controller_1.sendPushNotification)(notificationDetails);
@@ -138,18 +144,42 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                     order.transactionId = transaction._id;
                 }
                 order.save();
+                if (order.isUrgent == true &&
+                    order.convertToExpressTransactionStatus == null) {
+                    const titleAndBody = {
+                        title: "New Express Work order",
+                        body: `Tap to view`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                            featureId: order._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: order._id }, titleAndBody), { remarks: "", thumbnail: "", isUrgent: req.body.isUrgent, manager: order.manager, avatar: "", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+                else if (order.isUrgent == true &&
+                    order.convertToExpressTransactionStatus != null) {
+                    const titleAndBody = {
+                        title: `Service request converted to express`,
+                        body: `Tap to view`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                            featureId: order._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", manager: order.manager, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
             }
         }
         else if (req.body.event.includes("refund")) {
-            console.log('REFUND WEBHOOK');
+            console.log("REFUND WEBHOOK");
             const rzp_refund_id = req.body.payload.refund.entity.id;
             const rzp_order_id = req.body.payload.payment.entity.order_id;
             if (req.body.event == "refund.created") {
-                console.log('REFUND CREATED');
+                console.log("REFUND CREATED");
                 const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: { $in: [rzp_order_id] } }, { transactionStatus: work_order_model_1.TransactionStatus.REFUNDPROCESSING });
             }
             else if (req.body.event == "refund.processed") {
-                console.log('REFUND PROCESSED');
+                console.log("REFUND PROCESSED");
                 const workOrder = yield work_order_model_2.WorkOrderModel.findOneAndUpdate({ rzpOrderId: { $in: rzp_order_id } }, {
                     transactionStatus: work_order_model_1.TransactionStatus.REFUNDCOMPLETED,
                     refundedOn: new Date(),
@@ -161,19 +191,20 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                         service: workOrder.service,
                         transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
                         transactionType: transaction_model_1.TransactionType.CREDIT,
-                        transactionMedium: (workOrder.refundData['refundWallet'] > 0)
+                        transactionMedium: workOrder.refundData["refundWallet"] > 0
                             ? transaction_model_1.TransactionMedium.HYBRID
                             : transaction_model_1.TransactionMedium.CASH,
                         transactionFor: transaction_model_1.TransactionFor.REFUND,
-                        cashAmount: workOrder.refundData['refundCash'],
-                        walletAmount: workOrder.refundData['refundWallet'],
-                        totalAmount: workOrder.refundData['refundCash'] + workOrder.refundData['refundWallet'],
+                        cashAmount: workOrder.refundData["refundCash"],
+                        walletAmount: workOrder.refundData["refundWallet"],
+                        totalAmount: workOrder.refundData["refundCash"] +
+                            workOrder.refundData["refundWallet"],
                         rzpRefundId: rzp_refund_id,
                         paidSuccesOn: new Date(),
                     });
-                    if (refundTransaction && workOrder.refundData['refundWallet'] > 0) {
+                    if (refundTransaction && workOrder.refundData["refundWallet"] > 0) {
                         yield customer_model_1.CustomerModel.findByIdAndUpdate(workOrder.customer, {
-                            $inc: { walletBalance: workOrder.refundData['refundWallet'] }
+                            $inc: { walletBalance: workOrder.refundData["refundWallet"] },
                         });
                     }
                 }
@@ -194,8 +225,8 @@ function checkAndGiveCashback(workOrder) {
         let startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
         let endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
         const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 2, 0, 0, 0, 0);
-        if (lastMonth.getMonth() == workOrder.createdAt.getMonth()
-            && lastMonth.getFullYear() == workOrder.createdAt.getFullYear()) {
+        if (lastMonth.getMonth() == workOrder.createdAt.getMonth() &&
+            lastMonth.getFullYear() == workOrder.createdAt.getFullYear()) {
             startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
             endDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0, 23, 59, 59, 0);
         }
@@ -203,25 +234,28 @@ function checkAndGiveCashback(workOrder) {
             customer: workOrder.customer,
             createdAt: { $gt: startDate, $lt: endDate },
             cashbackGiven: false,
-            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED
+            customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
         }).sort({ createdAt: -1 });
         const cashbackConfig = yield appConfig_model_1.AppConfigModel.findOne({ type: "Cashback" });
-        if (cashbackConfig && previousOrders && previousOrders.length >= (cashbackConfig.value["orderCount"])) {
+        if (cashbackConfig &&
+            previousOrders &&
+            previousOrders.length >= cashbackConfig.value["orderCount"]) {
             let totalCashBackToGive = 0;
             let updateOrdersData = [];
             const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
             previousOrders.forEach((o) => {
-                const cashbackForOrder = isPercent ?
-                    ((cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) / 100)
+                const cashbackForOrder = isPercent
+                    ? (cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) /
+                        100
                     : cashbackConfig.value["amountPerOrder"]["value"];
                 updateOrdersData.push({
                     _id: o._id,
-                    cashbackForOrder: cashbackForOrder
+                    cashbackForOrder: cashbackForOrder,
                 });
                 totalCashBackToGive += cashbackForOrder;
             });
             const cashbackUpdatedWalletCustomer = yield customer_model_1.CustomerModel.findByIdAndUpdate(workOrder.customer, {
-                $inc: { walletBalance: totalCashBackToGive }
+                $inc: { walletBalance: totalCashBackToGive },
             }, { new: true });
             if (cashbackUpdatedWalletCustomer) {
                 for (let i = 0; i < updateOrdersData.length; i++) {
@@ -244,11 +278,14 @@ function checkAndGiveCashback(workOrder) {
         }
         const customer = yield customer_model_1.CustomerModel.findById(workOrder.customer);
         if (customer && cashbackTransaction) {
-            const titleAndBody = { title: 'O2 Cick', body: `You received a cashback of Rs. ${cashbackTransaction.totalAmount}` };
+            const titleAndBody = {
+                title: "O2 Cick",
+                body: `You received a cashback of Rs. ${cashbackTransaction.totalAmount}`,
+            };
             let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: customer.fcmTokens, data: {
                     featureId: cashbackTransaction._id,
                     type: notification_1.NotificationType.TRANSACTION,
-                }, featureId: cashbackTransaction._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.ORDER });
+                }, featureId: cashbackTransaction._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
             (0, notification_controller_1.sendPushNotification)(notificationDetails);
             (0, notification_controller_1.createNotification)(notificationDetails);
         }
@@ -266,15 +303,24 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
                 $or: [
                     { transactionStatus: transaction_model_1.TransactionStatus.SUCCESS },
                     { transactionStatus: transaction_model_1.TransactionStatus.REFUNDED },
-                ]
-            }).sort({ createdAt: -1 })
-                .populate('service');
+                ],
+            })
+                .sort({ createdAt: -1 })
+                .populate("service");
         }
-        else if (userRole == message_model_1.UserRole.EMPLOYEE) {
-            transactions = yield transaction_model_1.TransactionModel.find({ employee: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS, createdAt: { $gt: startDate, $lt: endDate } }).sort({ createdAt: -1 });
+        else if (userRole == employee_model_1.EmployeeType.EMPLOYEE) {
+            transactions = yield transaction_model_1.TransactionModel.find({
+                employee: req.body.user,
+                transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+            })
+                .sort({ createdAt: -1 })
+                .populate("service");
         }
         else {
-            transactions = yield transaction_model_1.TransactionModel.find({ admin: req.body.user, transactionStatus: transaction_model_1.TransactionStatus.SUCCESS }).sort({ createdAt: -1 });
+            transactions = yield transaction_model_1.TransactionModel.find({
+                admin: req.body.user,
+                transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+            }).sort({ createdAt: -1 });
         }
         if (transactions) {
             return res.status(200).send({
@@ -286,7 +332,7 @@ const fetchTransactionsByUserId = (req, res) => __awaiter(void 0, void 0, void 0
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to fetch transactions"
+                message: "Failed to fetch transactions",
             });
         }
     }
@@ -315,7 +361,7 @@ const createWithdrawRequest = (req, res) => __awaiter(void 0, void 0, void 0, fu
         else {
             return res.status(200).send({
                 success: false,
-                message: "Failed to send withdraw request"
+                message: "Failed to send withdraw request",
             });
         }
     }

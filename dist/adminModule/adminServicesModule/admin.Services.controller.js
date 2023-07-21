@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchServiceWithId = exports.fetchAllServices = void 0;
+exports.rejectWorkOrder = exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchServiceWithId = exports.fetchAllServices = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -227,3 +227,7 @@ const setServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.setServiceStatus = setServiceStatus;
+const rejectWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { workOrderId, withdrawal } = req.body;
+});
+exports.rejectWorkOrder = rejectWorkOrder;

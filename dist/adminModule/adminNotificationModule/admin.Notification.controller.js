@@ -22,7 +22,7 @@ const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, functi
             conditions.$or.push({ manager: user });
         }
         else if (accessUserRole == "Admin") {
-            conditions.$or.push({ manager: { $exists: 1 } });
+            conditions.$or.push({ manager: { $exists: false } });
         }
         const notification = yield notification_1.NotificationModel.find(conditions);
         if (notification) {

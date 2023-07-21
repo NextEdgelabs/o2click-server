@@ -16,7 +16,7 @@ const employee_model_1 = require("../../appModule/employeeModule/employee.model"
 const customer_model_1 = require("../../appModule/customerModule/customer.model");
 const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        let { user, accessUserRole } = req.body;
+        let { user, accessUserRole, startDate, endDate } = req.body;
         const today = new Date();
         today.getFullYear();
         today.getMonth();
@@ -24,17 +24,58 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
         start.setHours(0, 0, 0, 0);
         var end = new Date();
         end.setHours(23, 59, 59, 999);
-        const startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
-        const endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
+        const monthStartDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+        const monthEndDate = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 0);
         let workOrderCondition = {};
+        let revenueConditon = {};
         let employeeCondition = { employeeType: { $ne: employee_model_1.EmployeeType.ADMIN } };
-        let orderCondition = { createdAt: { $gt: startDate, $lt: endDate } };
+        let orderCondition = {
+            createdAt: { $gt: monthStartDate, $lt: monthEndDate },
+        };
+        let userCondition = { isDeleted: false };
         let completeCondition = {
             customerServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
         };
         let pendingCondition = {
             customerServiceStatus: work_order_model_1.ServiceStatus.PENDING,
         };
+        if (startDate != null &&
+            startDate != undefined &&
+            (endDate == null || endDate == undefined)) {
+            workOrderCondition["createdAt"] = { $gte: new Date(startDate) };
+            employeeCondition["createdAt"] = { $gte: new Date(startDate) };
+            userCondition["createdAt"] = { $gte: new Date(startDate) };
+            revenueConditon["createdAt"] = { $gte: new Date(startDate) };
+        }
+        else if (endDate != null &&
+            endDate != undefined &&
+            (startDate == null || startDate == undefined)) {
+            workOrderCondition["createdAt"] = { $lt: new Date(endDate) };
+            employeeCondition["createdAt"] = { $lt: new Date(endDate) };
+            userCondition["createdAt"] = { $lt: new Date(endDate) };
+            revenueConditon["createdAt"] = { $lt: new Date(endDate) };
+        }
+        else if (endDate != null &&
+            endDate != undefined &&
+            startDate != null &&
+            startDate != undefined) {
+            workOrderCondition["createdAt"] = {
+                $gte: new Date(startDate),
+                $lt: new Date(endDate),
+            };
+            employeeCondition["createdAt"] = {
+                $gte: new Date(startDate),
+                $lt: new Date(endDate),
+            };
+            revenueConditon["createdAt"] = {
+                $gte: new Date(startDate),
+                $lt: new Date(endDate),
+            };
+            userCondition["createdAt"] = {
+                $gte: new Date(startDate),
+                $lt: new Date(endDate),
+            };
+        }
         if (accessUserRole != "Admin") {
             workOrderCondition.manager = user;
             employeeCondition.employeeType = employee_model_1.EmployeeType.EMPLOYEE;
@@ -44,9 +85,7 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
         }
         const workOrders = yield work_order_model_1.WorkOrderModel.find(workOrderCondition).countDocuments();
         const employees = yield employee_model_1.EmployeeModel.find(employeeCondition).countDocuments();
-        const users = yield customer_model_1.CustomerModel.find({
-            isDeleted: false,
-        }).countDocuments();
+        const users = yield customer_model_1.CustomerModel.find(userCondition).countDocuments();
         const pending = yield work_order_model_1.WorkOrderModel.find(pendingCondition).countDocuments();
         const completed = yield work_order_model_1.WorkOrderModel.find(completeCondition).countDocuments();
         const order = yield work_order_model_1.WorkOrderModel.find(orderCondition).countDocuments();
@@ -54,6 +93,9 @@ const fetchDashboardData = (req, res) => __awaiter(void 0, void 0, void 0, funct
             createdAt: { $gte: start, $lt: end },
         }).countDocuments();
         const revenue = yield transaction_model_1.TransactionModel.aggregate([
+            {
+                $match: Object.assign({}, revenueConditon),
+            },
             {
                 $group: {
                     _id: "$transactionType",

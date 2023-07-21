@@ -9,7 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchPrivacyPolicy = exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+exports.updateInfo = exports.createInfo = exports.fetchPrivacyPolicy = exports.updateCashbackInfo = exports.fetchEmployeeCutInfo = exports.fetchCashbackInfo = exports.updateConfigInfo = exports.fetchConfigInfo = void 0;
+const errorResponse_1 = require("../../utils/errorResponse");
 const appConfig_model_1 = require("../../appModule/appGeneralInfo/model/appConfig.model");
 const fetchConfigInfo = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -160,7 +161,7 @@ const fetchPrivacyPolicy = (req, res) => __awaiter(void 0, void 0, void 0, funct
         if (config) {
             return res.status(200).json({
                 result: config,
-                message: 'Privacy Policy fetched successfully',
+                message: "Privacy Policy fetched successfully",
                 success: true,
             });
         }
@@ -173,9 +174,36 @@ const fetchPrivacyPolicy = (req, res) => __awaiter(void 0, void 0, void 0, funct
     catch (e) {
         return res.status(200).json({
             success: false,
-            message: 'Failed to fetch Privacy Policy',
+            message: "Failed to fetch Privacy Policy",
             error: e,
         });
     }
 });
 exports.fetchPrivacyPolicy = fetchPrivacyPolicy;
+const createInfo = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    let config = yield appConfig_model_1.AppConfigModel.create(req.body);
+    return res.status(200).send({
+        message: "Success",
+        success: true,
+        result: config,
+    });
+});
+exports.createInfo = createInfo;
+const updateInfo = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    const { id, value } = req.body;
+    let config;
+    config = yield appConfig_model_1.AppConfigModel.findById(id);
+    if (!config) {
+        return next(new errorResponse_1.ErrorResponse(`Info not found by this id:${id}`, 404));
+    }
+    config = yield appConfig_model_1.AppConfigModel.findByIdAndUpdate({ _id: id }, { value: value }, {
+        new: true,
+        runValidators: true,
+    });
+    res.status(200).send({
+        message: "Success",
+        success: true,
+        result: config,
+    });
+});
+exports.updateInfo = updateInfo;

@@ -212,16 +212,15 @@ export const updateInfo = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { body } = req;
-  const { infoId } = body;
+  const { id, value } = req.body;
   let config;
-  config = await AppConfigModel.findById(infoId);
+  config = await AppConfigModel.findById(id);
   if (!config) {
-    return next(new ErrorResponse(`Info not found by this id:${infoId}`, 404));
+    return next(new ErrorResponse(`Info not found by this id:${id}`, 404));
   }
   config = await AppConfigModel.findByIdAndUpdate(
-    { _id: infoId },
-    { value: req.body.content },
+    { _id: id },
+    { value: value },
     {
       new: true,
       runValidators: true,

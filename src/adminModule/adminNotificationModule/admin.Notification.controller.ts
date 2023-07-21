@@ -13,7 +13,7 @@ export const fetchNotification = async (req: Request, res: Response) => {
     if (accessUserRole == "Manager") {
       conditions.$or.push({ manager: user });
     } else if (accessUserRole == "Admin") {
-      conditions.$or.push({ manager: { $exists: 1 } });
+      conditions.$or.push({ manager: { $exists: false } });
     }
 
     const notification = await NotificationModel.find(conditions);

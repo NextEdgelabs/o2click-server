@@ -1,5 +1,6 @@
 import { NotificationModel } from "../../appModule/notificationModule/notification";
 import { Response, Request } from "express";
+import { WithdrawRequestModel } from "../../appModule/transactionModule/withdrawRequest.model";
 import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
 import { TransactionModel } from "../../appModule/transactionModule/transaction.model";
 import { MessageModel } from "../../appModule/chatModule/message.model";
@@ -43,7 +44,7 @@ export const redirectToNotification = async (req: Request, res: Response) => {
     const { id, notificationId } = req.body;
 
     const order = await WorkOrderModel.find({ _id: id });
-    const transaction = await TransactionModel.find({ _id: id });
+    const transaction = await WithdrawRequestModel.find({ _id: id });
     const message = await ChatRoomModel.find({ _id: id });
 
     await NotificationModel.findByIdAndUpdate(notificationId, { isViewed: true, });

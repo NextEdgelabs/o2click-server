@@ -229,6 +229,29 @@ export const createWorkOrder = async (req: any, res: Response) => {
       }
 
       if (workOrder) {
+        if (cashAmount <= 0 && workOrder.isUrgent) {
+          const titleAndBody = {
+            title: "New Express Work order",
+            body: `Tap to view`,
+          };
+
+          let notificationDetails = {
+            notification: titleAndBody,
+            // fcmTokens: fcmTokens,
+            data: {
+              featureId: workOrder._id,
+              type: NotificationType.ORDER,
+            },
+            featureId: workOrder._id,
+            ...titleAndBody,
+            remarks: "",
+            thumbnail: "",
+            manager: workOrder.manager,
+            avatar: "",
+            notificationtype: NotificationType.ORDER,
+          };
+          createNotification(notificationDetails);
+        }
         return res.status(200).send({
           message: "Service request sent successfully",
           success: true,
@@ -769,6 +792,37 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
         createNotification(notificationDetails);
       }
+      if (
+        roleToUpdate == UserRole.EMPLOYEE &&
+        updatedServiceRequest.manager == null
+      ) {
+        const titleAndBody = {
+          title: `Status changed to ${status} by employee`,
+          body: `Click to check now`,
+        };
+
+        let notificationDetails = {
+          notification: titleAndBody,
+
+          data: {
+            featureId: updatedServiceRequest._id,
+            type: NotificationType.ORDER,
+          },
+          featureId: updatedServiceRequest._id,
+          notificationData: {
+            // "employeeName": employee.fullName,
+          },
+          ...titleAndBody,
+          remarks: "",
+          manager: updatedServiceRequest.manager,
+          thumbnail: "",
+          avatar: "",
+          senderName: "O2 Click",
+          notificationtype: NotificationType.ORDER,
+        };
+
+        createNotification(notificationDetails);
+      }
 
       return res.status(200).send({
         message: "Service status updated successfully",
@@ -1197,6 +1251,29 @@ export const convertToExpress = async (req: Request, res: Response) => {
         walletAmount: walletAmount,
         totalAmount: walletAmount + cashAmount,
       });
+      // if (cashAmount <= 0) {
+      //   const titleAndBody = {
+      //     title: `Service request converted to express`,
+      //     body: `Tap to view`,
+      //   };
+
+      //   let notificationDetails = {
+      //     notification: titleAndBody,
+      //     // fcmTokens: fcmTokens,
+      //     data: {
+      //       featureId: workOrder._id,
+      //       type: NotificationType.ORDER,
+      //     },
+      //     featureId: workOrder._id,
+      //     ...titleAndBody,
+      //     remarks: "",
+      //     thumbnail: "",
+      //     manager: workOrder.manager,
+      //     avatar: "",
+      //     notificationtype: NotificationType.ORDER,
+      //   };
+      //   createNotification(notificationDetails);
+      // }
 
       if (transaction && transactionStatus == TransactionStatus.SUCCESS) {
         let fcmTokens: any = [];

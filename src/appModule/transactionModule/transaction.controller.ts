@@ -23,7 +23,7 @@ import {
   createNotification,
   sendPushNotification,
 } from "../notificationModule/notification.controller";
-import { EmployeeModel } from "../employeeModule/employee.model";
+import { EmployeeModel, EmployeeType } from "../employeeModule/employee.model";
 
 export async function initializeTransaction(transactionData: any) {
   const data = {
@@ -216,39 +216,8 @@ export const updateTransactionStatus = async (
             ...titleAndBody,
             remarks: "",
             thumbnail: "",
-            isUrgent: req.body.isUrgent,
             manager: order.manager,
             avatar: "",
-            notificationtype: NotificationType.ORDER,
-          };
-
-          createNotification(notificationDetails);
-        } else if (
-          order.isUrgent == true &&
-          order.convertToExpressTransactionStatus != null
-        ) {
-          const titleAndBody = {
-            title: `Service request converted to express`,
-            body: `Tap to view`,
-          };
-
-          let notificationDetails = {
-            notification: titleAndBody,
-            // fcmTokens: fcmTokens,
-            data: {
-              featureId: order._id,
-              type: NotificationType.ORDER,
-            },
-            featureId: order._id,
-            notificationData: {
-              // "customerName": customer.fullName,
-            },
-            ...titleAndBody,
-            remarks: "",
-            manager: order.manager,
-            thumbnail: "",
-            avatar: "",
-            senderName: "O2 Click",
             notificationtype: NotificationType.ORDER,
           };
           createNotification(notificationDetails);
@@ -584,7 +553,30 @@ export const createWithdrawRequest = async (req: Request, res: Response) => {
     req.body.employee = user;
 
     const withdrawRequest = await WithdrawRequestModel.create({ ...req.body });
+    const titleAndBody = {
+      title: "New withdrawal request",
+      body: "Tap to view details",
+    };
 
+    let notificationDetails = {
+      notification: titleAndBody,
+      data: {
+        featureId: withdrawRequest._id,
+        type: NotificationType.TRANSACTION,
+      },
+      featureId: withdrawRequest._id,
+      notificationData: {
+        // "customerName": customer.fullName,
+      },
+      ...titleAndBody,
+      remarks: "",
+      thumbnail: "",
+      avatar: "",
+      senderName: "O2 Click",
+      notificationtype: NotificationType.ORDER,
+    };
+
+    createNotification(notificationDetails);
     if (withdrawRequest) {
       return res.status(200).send({
         message: "Withdraw request sent successfully",

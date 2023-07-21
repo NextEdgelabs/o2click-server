@@ -75,12 +75,15 @@ export const createNotification = async (notificationDetails: any) => {
       console.log(notificationDetails);
       // res(true);
       if (notification.manager != null && notification.manager != undefined) {
-        if(notificationDetails.isUrgent == true){
-          index.ioObject.sockets.emit("new-admin-notification", notification);
-        }
         index.ioObject.sockets.emit("new-manager-notification", notification);
       }
       if (notification.manager == null && notification.manager == undefined) {
+        if (notification.employee != null && notification.type == "Order") {
+          return;
+        }
+        if (notification.customer != null) {
+          return;
+        }
         index.ioObject.sockets.emit("new-admin-notification", notification);
       }
       if (notification) res(true);

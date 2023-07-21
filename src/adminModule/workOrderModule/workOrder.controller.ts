@@ -185,7 +185,7 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
           };
 
           sendPushNotification(notificationDetails);
-          createNotification(notificationDetails);
+          // createNotification(notificationDetails);
         }
 
         if (customer && status == ServiceStatus.INPROGRESS) {
@@ -217,7 +217,7 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
           };
 
           sendPushNotification(notificationDetails);
-          createNotification(notificationDetails);
+          // createNotification(notificationDetails);
         }
       }
 

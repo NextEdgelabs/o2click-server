@@ -1,13 +1,26 @@
 import { Response, Request } from "express";
 import { ChatRoomModel } from "./../../appModule/chatModule/chatroom.model";
 import { ServiceModel } from "../../appModule/serviceModule/service.model";
-import { ReportModel, ReportType, ReportStatus } from "../reportModule/report.model"
-import { fetchSingleReport, getAccessList, getService } from "../reportModule/report.controller"
+import {
+  ReportModel,
+  ReportType,
+  ReportStatus,
+} from "../reportModule/report.model";
+import {
+  fetchSingleReport,
+  getAccessList,
+  getOverDueCount,
+  getService,
+} from "../reportModule/report.controller";
 import {
   EmployeeModel,
   EmployeeType,
 } from "../../appModule/employeeModule/employee.model";
-import { WorkOrderModel } from "../../appModule/serviceModule/work.order.model";
+import {
+  ServiceStatus,
+  TransactionStatus,
+  WorkOrderModel,
+} from "../../appModule/serviceModule/work.order.model";
 import { CustomerModel } from "./../../appModule/customerModule/customer.model";
 import { NotificationType } from "./../../appModule/notificationModule/notification";
 import {
@@ -121,7 +134,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        createNotification(notificationDetails);
+        // createNotification(notificationDetails);
       }
     }
 
@@ -168,7 +181,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        createNotification(notificationDetails);
+        // createNotification(notificationDetails);
       }
 
       if (employee) {
@@ -199,7 +212,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        createNotification(notificationDetails);
+        // createNotification(notificationDetails);
       }
 
       return res.status(200).send({
@@ -296,10 +309,10 @@ export const addEmployee = async (req: any, res: Response) => {
           employee.accountNumber == req.body.accountNumber
             ? "Account number already exist"
             : employee.email == req.body.email
-              ? "Email already exist "
-              : employee.phone == req.body.phone
-                ? "phone number already exist"
-                : "",
+            ? "Email already exist "
+            : employee.phone == req.body.phone
+            ? "phone number already exist"
+            : "",
         success: false,
         result: employee,
       });
@@ -731,13 +744,14 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
 
     if (fileName == null && fileName == undefined) {
       let dt: any = new Date();
-      fileName = `donor_report_${dt
+      fileName = `donor_report_${
+        dt
           .toISOString()
           .toString("yyyyMMddHHmmss")
           .replace(/T/, " ")
           .replace(/\..+/, "")
           .split(" ")[0]
-        }`;
+      }`;
     }
     let report = await ReportModel.create({
       employee: req.body.user,
@@ -754,13 +768,27 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
 
     try {
       let formatedDataForExcel1: any = [];
-      let dataFetched1 = await EmployeeModel.find(query).populate('service').sort({
-        createdAt: -1,
-      });
-
+      let dataFetched1 = await EmployeeModel.find(query)
+        .populate("service")
+        .sort({
+          createdAt: -1,
+        });
+       
       for (let index = 0; index < dataFetched1.length; index++) {
         let logData: any = dataFetched1[index];
-
+        let currentDate = new Date(new Date().setHours(0, 0, 0));
+        let overDueCount = await WorkOrderModel.aggregate([
+          {
+            $match: {
+              employee: logData["_id"],
+              employeeDueDate: { $lt: currentDate },
+              customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
+            },
+          },
+          {
+            $count: "count",
+          }
+        ]);
         formatedDataForExcel1.push({
           srno: index + 1,
           fullName: logData["fullName"],
@@ -778,10 +806,10 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
           upiId: logData["upiId"],
           completedCount: logData["completedCount"],
           assignedCount: logData["assignedCount"],
-          overdueCount: logData["overdueCount"],
+          overdueCount: overDueCount[0]['count'],
         });
       }
-
+      console.log(formatedDataForExcel1)
       // Start Creating Excel File
 
       var workbook1 = new excel.Workbook();

@@ -3,6 +3,11 @@ import { Response, Request, NextFunction } from "express";
 import { ReportModel, ReportStatus } from "./report.model";
 import { uploadToS3Bucket } from "../..//utils/generic/fileUpload";
 import {
+  ServiceStatus,
+  TransactionStatus,
+  WorkOrderModel,
+} from "../../appModule/serviceModule/work.order.model";
+import {
   EmployeeModel,
   EmployeeType,
 } from "../../appModule/employeeModule/employee.model";
@@ -159,6 +164,33 @@ export function getAccessList(list: any) {
     codes = codes + element + (index < list.length - 1 ? ", " : "");
   }
   return codes;
+}
+export function getOverDueCount(info: any) {
+  return new Promise(async (res, rej) => {
+    try {
+      let currentDate = new Date(new Date().setHours(0, 0, 0));
+      let overDueCount = await WorkOrderModel.aggregate([
+        {
+          $match: {
+            employee: info["_id"],
+            employeeDueDate: { $lt: currentDate },
+            customerServiceStatus: { $ne: ServiceStatus.COMPLETED },
+          },
+        },
+        {
+          $count: "count",
+        }
+      ]);
+      console.log(overDueCount)
+      if (overDueCount != null && overDueCount != undefined) {
+        res(overDueCount);
+      } else {
+        res(null);
+      }
+    } catch (error) {
+      res(null);
+    }
+  });
 }
 export function getService(documentList: any) {
   let document = "";

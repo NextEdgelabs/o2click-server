@@ -134,7 +134,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        // createNotification(notificationDetails);
+        createNotification(notificationDetails);
       }
     }
 
@@ -181,7 +181,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        // createNotification(notificationDetails);
+        createNotification(notificationDetails);
       }
 
       if (employee) {
@@ -212,7 +212,7 @@ export const assignTask = async (req: Request, res: Response) => {
         };
 
         sendPushNotification(notificationDetails);
-        // createNotification(notificationDetails);
+        createNotification(notificationDetails);
       }
 
       return res.status(200).send({

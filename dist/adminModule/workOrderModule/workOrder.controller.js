@@ -153,6 +153,7 @@ const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                             type: notification_1.NotificationType.ORDER,
                         }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: employee._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                     (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
                 }
                 if (customer && status == work_order_model_1.ServiceStatus.INPROGRESS) {
                     const fcmTokens = customer.fcmTokens;
@@ -165,6 +166,7 @@ const setFinalServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                             type: notification_1.NotificationType.ORDER,
                         }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                     (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
             return res.status(200).send({

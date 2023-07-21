@@ -97,6 +97,7 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: oldAssignedOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: oldAssignedOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
             }
         }
         const workOrder = yield work_order_model_1.WorkOrderModel.findById(service_Id)
@@ -119,6 +120,7 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", customer: workOrder.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
             }
             if (employee) {
                 const fcmTokens = employee.fcmTokens;
@@ -131,6 +133,7 @@ const assignTask = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                         type: notification_1.NotificationType.ORDER,
                     }, featureId: workOrder._id, notificationData: {} }, titleAndBody), { remarks: "", employee: workOrder.employee, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                (0, notification_controller_1.createNotification)(notificationDetails);
             }
             return res.status(200).send({
                 message: "Task assigned successfully",

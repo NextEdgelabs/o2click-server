@@ -190,6 +190,17 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 });
             }
             if (workOrder) {
+                if (cashAmount <= 0 && workOrder.isUrgent) {
+                    const titleAndBody = {
+                        title: "New Express Work order",
+                        body: `Tap to view`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                            featureId: workOrder._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: workOrder._id }, titleAndBody), { remarks: "", thumbnail: "", manager: workOrder.manager, avatar: "", notificationtype: notification_1.NotificationType.ORDER });
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
                 return res.status(200).send({
                     message: "Service request sent successfully",
                     success: true,
@@ -584,6 +595,18 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
         }
         if (updatedServiceRequest) {
             if (roleToUpdate == message_model_1.UserRole.EMPLOYEE && updatedServiceRequest.manager) {
+                const titleAndBody = {
+                    title: `Status changed to ${status} by employee`,
+                    body: `Click to check now`,
+                };
+                let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                        featureId: updatedServiceRequest._id,
+                        type: notification_1.NotificationType.ORDER,
+                    }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", manager: updatedServiceRequest.manager, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                (0, notification_controller_1.createNotification)(notificationDetails);
+            }
+            if (roleToUpdate == message_model_1.UserRole.EMPLOYEE &&
+                updatedServiceRequest.manager == null) {
                 const titleAndBody = {
                     title: `Status changed to ${status} by employee`,
                     body: `Click to check now`,

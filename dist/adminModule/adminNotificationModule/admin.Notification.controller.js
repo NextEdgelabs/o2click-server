@@ -11,8 +11,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.redirectToNotification = exports.fetchNotification = void 0;
 const notification_1 = require("../../appModule/notificationModule/notification");
+const withdrawRequest_model_1 = require("../../appModule/transactionModule/withdrawRequest.model");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
-const transaction_model_1 = require("../../appModule/transactionModule/transaction.model");
 const chatroom_model_1 = require("../../appModule/chatModule/chatroom.model");
 const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -52,7 +52,7 @@ const redirectToNotification = (req, res) => __awaiter(void 0, void 0, void 0, f
     try {
         const { id, notificationId } = req.body;
         const order = yield work_order_model_1.WorkOrderModel.find({ _id: id });
-        const transaction = yield transaction_model_1.TransactionModel.find({ _id: id });
+        const transaction = yield withdrawRequest_model_1.WithdrawRequestModel.find({ _id: id });
         const message = yield chatroom_model_1.ChatRoomModel.find({ _id: id });
         yield notification_1.NotificationModel.findByIdAndUpdate(notificationId, { isViewed: true, });
         if (order || transaction || message) {

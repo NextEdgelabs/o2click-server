@@ -153,19 +153,7 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                     let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
                             featureId: order._id,
                             type: notification_1.NotificationType.ORDER,
-                        }, featureId: order._id }, titleAndBody), { remarks: "", thumbnail: "", isUrgent: req.body.isUrgent, manager: order.manager, avatar: "", notificationtype: notification_1.NotificationType.ORDER });
-                    (0, notification_controller_1.createNotification)(notificationDetails);
-                }
-                else if (order.isUrgent == true &&
-                    order.convertToExpressTransactionStatus != null) {
-                    const titleAndBody = {
-                        title: `Service request converted to express`,
-                        body: `Tap to view`,
-                    };
-                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
-                            featureId: order._id,
-                            type: notification_1.NotificationType.ORDER,
-                        }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", manager: order.manager, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                        }, featureId: order._id }, titleAndBody), { remarks: "", thumbnail: "", manager: order.manager, avatar: "", notificationtype: notification_1.NotificationType.ORDER });
                     (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
@@ -351,6 +339,15 @@ const createWithdrawRequest = (req, res) => __awaiter(void 0, void 0, void 0, fu
         const { user } = req.body;
         req.body.employee = user;
         const withdrawRequest = yield withdrawRequest_model_1.WithdrawRequestModel.create(Object.assign({}, req.body));
+        const titleAndBody = {
+            title: "New withdrawal request",
+            body: "Tap to view details",
+        };
+        let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {
+                featureId: withdrawRequest._id,
+                type: notification_1.NotificationType.TRANSACTION,
+            }, featureId: withdrawRequest._id, notificationData: {} }, titleAndBody), { remarks: "", thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+        (0, notification_controller_1.createNotification)(notificationDetails);
         if (withdrawRequest) {
             return res.status(200).send({
                 message: "Withdraw request sent successfully",

@@ -806,7 +806,7 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
           upiId: logData["upiId"],
           completedCount: logData["completedCount"],
           assignedCount: logData["assignedCount"],
-          overdueCount: overDueCount[0]['count'],
+          overdueCount: overDueCount[0]? overDueCount[0]['count'] : 0,
         });
       }
       console.log(formatedDataForExcel1)

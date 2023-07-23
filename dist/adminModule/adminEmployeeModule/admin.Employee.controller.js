@@ -713,7 +713,7 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                     upiId: logData["upiId"],
                     completedCount: logData["completedCount"],
                     assignedCount: logData["assignedCount"],
-                    overdueCount: overDueCount[0]['count'],
+                    overdueCount: overDueCount[0] ? overDueCount[0]['count'] : 0,
                 });
             }
             console.log(formatedDataForExcel1);

@@ -1,6 +1,9 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { ServiceModel } from "../../appModule/serviceModule/service.model";
+import { initializeTransaction } from "./../../appModule/transactionModule/transaction.controller";
+import { TransactionMedium, WorkOrderModel } from "./../../appModule/serviceModule/work.order.model";
+import { TransactionFor, TransactionType, TransactionStatus as TTS, } from "./../../appModule/transactionModule/transaction.model";
 
 export const fetchAllServices = async (req: Request, res: Response) => {
   try {
@@ -226,5 +229,32 @@ export const setServiceStatus = async (req: Request, res: Response) => {
 };
 
 export const rejectWorkOrder = async (req: Request, res: Response) => {
-  const { workOrderId, withdrawal  } = req.body;
+  const { workOrderId, withdrawal } = req.body;
+
+  // const existingServiceRequest = await WorkOrderModel.findById(workOrderId);
+
+  // if (!existingServiceRequest) {
+  //   return res.status(200).send({
+  //     success: false,
+  //     message: "Failed to reject & refund order",
+  //   });
+  // }
+
+  // if (existingServiceRequest.cashAmount <= 0 && existingServiceRequest.walletAmount > 0) {
+  // await initializeTransaction({
+  //   customer: existingServiceRequest.customer,
+  //   workOrder: existingServiceRequest._id,
+  //   service: existingServiceRequest.service,
+  //   transactionStatus: TTS.SUCCESS,
+  //   transactionType: TransactionType.CREDIT,
+  //   transactionMedium: TransactionMedium.WALLET,
+  //   transactionFor: TransactionFor.REFUND,
+  //   cashAmount: refundData["refundCash"],
+  //   walletAmount: refundData["refundWallet"],
+  //   totalAmount:
+  //     refundData["refundCash"] + refundData["refundWallet"],
+  //   paidSuccesOn: new Date(),
+  // });
+  // }
+
 };

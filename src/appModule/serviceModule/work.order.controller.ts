@@ -208,8 +208,8 @@ export const createWorkOrder = async (req: any, res: Response) => {
           workOrder: newWorkOrder._id,
           razorPayId:
             req.body.rzpOrderId != null &&
-            req.body.rzpOrderId != undefined &&
-            req.body.rzpOrderId.length > 0
+              req.body.rzpOrderId != undefined &&
+              req.body.rzpOrderId.length > 0
               ? req.body.rzpOrderId[0]
               : null,
           service: newWorkOrder.service,
@@ -219,8 +219,8 @@ export const createWorkOrder = async (req: any, res: Response) => {
             walletAmount > 0 && cashAmount > 0
               ? TransactionMedium.HYBRID
               : cashAmount > 0
-              ? TransactionMedium.CASH
-              : TransactionMedium.WALLET,
+                ? TransactionMedium.CASH
+                : TransactionMedium.WALLET,
           transactionFor: TransactionFor.WORKORDER,
           cashAmount: Number(cashAmount),
           walletAmount: Number(walletAmount),
@@ -483,8 +483,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
             order.customerServiceStatus == ServiceStatus.COMPLETED
               ? "Order is completed, cannot cancel now"
               : order.customerServiceStatus == ServiceStatus.CANCELLED
-              ? "Order is already cancelled"
-              : "Failed to update order",
+                ? "Order is already cancelled"
+                : "Failed to update order",
         });
       }
 
@@ -545,13 +545,21 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
       }
 
       if (applicableCharge["refundPercent"] > 0) {
+
+        // return 97% IN REFUND
+        if (applicableCharge["refundPercent"] == 100) {
+          applicableCharge["refundPercent"] = 97;
+        }
+
         const refundData: any = {};
         refundData["refundCash"] =
           (applicableCharge["refundPercent"] / 100) *
-          existingServiceRequest.cashAmount;
+          (existingServiceRequest.cashAmount + (existingServiceRequest.conversionCashAmount ?? 0));
+
         refundData["refundWallet"] =
           (applicableCharge["refundPercent"] / 100) *
-          existingServiceRequest.walletAmount;
+          (existingServiceRequest.walletAmount + (existingServiceRequest.conversionWalletAmount ?? 0));
+
         refundData["refundPercent"] = applicableCharge["refundPercent"];
 
         toUpdateData.refundData = refundData;
@@ -634,9 +642,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
           const titleAndBody = {
             title: `${service.name} service cancelled`,
-            body: `${
-              customer ? customer!.fullName : "Customer"
-            } has cancelled the service order`,
+            body: `${customer ? customer!.fullName : "Customer"
+              } has cancelled the service order`,
           };
 
           let notificationDetails = {
@@ -680,9 +687,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
 
           const titleAndBody = {
             title: `${service.name} service cancelled`,
-            body: `${
-              customer ? customer!.fullName : "Customer"
-            } has cancelled the service order`,
+            body: `${customer ? customer!.fullName : "Customer"
+              } has cancelled the service order`,
           };
 
           let notificationDetails = {
@@ -710,9 +716,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
         } else {
           const titleAndBody = {
             title: `${service.name} service cancelled`,
-            body: `${
-              customer ? customer!.fullName : "Customer"
-            } has cancelled the service order`,
+            body: `${customer ? customer!.fullName : "Customer"
+              } has cancelled the service order`,
           };
 
           let notificationDetails = {
@@ -1043,7 +1048,7 @@ export const checkEligibiltyForInstantCashbackDiscount = async (
         const isPercent = cashbackConfig.value["amountPerOrder"]["isPercent"];
         discountedAmount = isPercent
           ? (cashbackConfig.value["amountPerOrder"]["value"] * totalAmount) /
-            100
+          100
           : cashbackConfig.value["amountPerOrder"]["value"];
       }
 
@@ -1244,8 +1249,8 @@ export const convertToExpress = async (req: Request, res: Response) => {
           walletAmount > 0 && cashAmount > 0
             ? TransactionMedium.HYBRID
             : cashAmount > 0
-            ? TransactionMedium.CASH
-            : TransactionMedium.WALLET,
+              ? TransactionMedium.CASH
+              : TransactionMedium.WALLET,
         transactionFor: TransactionFor.WORKORDER,
         cashAmount: cashAmount,
         walletAmount: walletAmount,

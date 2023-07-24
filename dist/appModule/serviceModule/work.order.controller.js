@@ -413,6 +413,7 @@ const fetchSingleWorkOrderById = (req, res) => __awaiter(void 0, void 0, void 0,
 });
 exports.fetchSingleWorkOrderById = fetchSingleWorkOrderById;
 const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
     try {
         const { workOrderId, status, roleToUpdate } = req.body;
         let updatedServiceRequest;
@@ -473,13 +474,16 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                 }
             }
             if (applicableCharge["refundPercent"] > 0) {
+                if (applicableCharge["refundPercent"] == 100) {
+                    applicableCharge["refundPercent"] = 97;
+                }
                 const refundData = {};
                 refundData["refundCash"] =
                     (applicableCharge["refundPercent"] / 100) *
-                        existingServiceRequest.cashAmount;
+                        (existingServiceRequest.cashAmount + ((_a = existingServiceRequest.conversionCashAmount) !== null && _a !== void 0 ? _a : 0));
                 refundData["refundWallet"] =
                     (applicableCharge["refundPercent"] / 100) *
-                        existingServiceRequest.walletAmount;
+                        (existingServiceRequest.walletAmount + ((_b = existingServiceRequest.conversionWalletAmount) !== null && _b !== void 0 ? _b : 0));
                 refundData["refundPercent"] = applicableCharge["refundPercent"];
                 toUpdateData.refundData = refundData;
                 if (refundData["refundCash"] == 0 && refundData["refundWallet"] > 0) {

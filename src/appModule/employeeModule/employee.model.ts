@@ -14,6 +14,9 @@ export class Employee extends User {
   completedCount: number;
 
   @prop({ default: 0 })
+  failedCount: number;
+
+  @prop({ default: 0 })
   assignedCount: number;
 
   @prop({ default: 0 })

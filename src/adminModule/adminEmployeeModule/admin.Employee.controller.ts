@@ -517,7 +517,7 @@ export const fetchAllServices = async (req: Request, res: Response) => {
 
 export const fetchLoginUser = async (req: Request, res: Response) => {
   try {
-    const employees = await EmployeeModel.findOne({ phone: req.body.phone });
+    const employees = await EmployeeModel.findOne({ phone: req.body.phone }).populate('service');
     if (employees) {
       return res.status(200).send({
         message: "Employee fetched successfully",
@@ -824,6 +824,9 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
         { header: "Sr.No", key: "srno" },
         { header: "Name", key: "fullName" },
         { header: "Phone", key: "phone" },
+        { header: "Assigned Task Count", key: "assignedCount" },
+        { header: "Completed Task Count", key: "completedCount" },
+        { header: "Overdue Task Count", key: "overdueCount" },
         { header: "Image", key: "image" },
         { header: "Email", key: "email" },
         { header: "Employee Type", key: "employeeType" },
@@ -834,9 +837,6 @@ export const generateEmployeeReport = async (req: Request, res: Response) => {
         { header: "Bank Name", key: "bankName" },
         { header: "IFSC Code", key: "IFSCCode" },
         { header: "UPI Id", key: "upiId" },
-        { header: "Assigned Task Count", key: "assignedCount" },
-        { header: "Completed Task Count", key: "completedCount" },
-        { header: "Overdue Task Count", key: "overdueCount" },
       ];
 
       sheet1.columns = reColumns1;

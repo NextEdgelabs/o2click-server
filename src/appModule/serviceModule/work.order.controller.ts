@@ -409,7 +409,7 @@ export const updateWorkOrderTransactionStatus = async (
   }
 };
 
-async function autoRefund(amount: any, paymentId: any) {
+export async function autoRefund(amount: any, paymentId: any) {
   return new Promise(async (res, rej) => {
     let URL = `https://${process.env.RAZOR_PAY_KEY_ID}:${process.env.RAZOR_PAY_KEY_SECRET}@api.razorpay.com/v1/payments/${paymentId}/refund`;
 
@@ -671,7 +671,7 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
         }
       }
 
-      if (updatedServiceRequest && updatedServiceRequest.customer) {
+      if (updatedServiceRequest) {
         let receivers: any = {};
 
         const service: any = updatedServiceRequest.service;
@@ -681,9 +681,8 @@ export const updateWorkOrderStatus = async (req: Request, res: Response) => {
         );
 
         if (updatedServiceRequest.manager) {
-          if (updatedServiceRequest.manager) {
-            receivers.manager = updatedServiceRequest.manager;
-          }
+
+          receivers.manager = updatedServiceRequest.manager;
 
           const titleAndBody = {
             title: `${service.name} service cancelled`,
@@ -858,96 +857,135 @@ export const fetchWorkOrdersForEmployee = async (
     const { type } = req.body;
     let serviceRequests;
 
+    let filters: any = {
+      employee: req.body.user,
+      transactionStatus: TransactionStatus.SUCCESS,
+    };
+
     if (type == "Assigned") {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        employeeServiceStatus: ServiceStatus.ASSIGNED,
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.employeeServiceStatus = ServiceStatus.ASSIGNED;
     } else if (type == "Inprogress") {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        employeeServiceStatus: ServiceStatus.INPROGRESS,
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.employeeServiceStatus = ServiceStatus.INPROGRESS;
     } else if (type == "Overdue") {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        employeeServiceStatus: ServiceStatus.STUCK,
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.employeeServiceStatus = ServiceStatus.STUCK;
     } else if (type == "Completed") {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        employeeServiceStatus: ServiceStatus.COMPLETED,
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.employeeServiceStatus = ServiceStatus.COMPLETED;
     } else if (type == "Urgent") {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        employeeServiceStatus: { $ne: ServiceStatus.COMPLETED },
-        isUrgent: true,
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.employeeServiceStatus = { $ne: ServiceStatus.COMPLETED };
+      filters.isUrgent = true;
     } else {
-      serviceRequests = await WorkOrderModel.find({
-        employee: req.body.user,
-        transactionStatus: TransactionStatus.SUCCESS,
-        $or: [
-          { employeeServiceStatus: ServiceStatus.ASSIGNED },
-          { employeeServiceStatus: ServiceStatus.INPROGRESS },
-          { employeeServiceStatus: ServiceStatus.STUCK },
-        ],
-      })
-        .sort({ createdAt: -1 })
-        .populate("service")
-        .populate("customer", {
-          _id: 1,
-          fullName: 1,
-          avatar: 1,
-          phone: 1,
-        });
+      filters.$or = [
+        { employeeServiceStatus: ServiceStatus.ASSIGNED },
+        { employeeServiceStatus: ServiceStatus.INPROGRESS },
+        { employeeServiceStatus: ServiceStatus.STUCK },
+      ];
     }
+
+    // if (type == "Assigned") {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     employeeServiceStatus: ServiceStatus.ASSIGNED,
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+
+    // } else if (type == "Inprogress") {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     employeeServiceStatus: ServiceStatus.INPROGRESS,
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+
+    // } else if (type == "Overdue") {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     employeeServiceStatus: ServiceStatus.STUCK,
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+
+    // } else if (type == "Completed") {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     employeeServiceStatus: ServiceStatus.COMPLETED,
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+
+    // } else if (type == "Urgent") {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     employeeServiceStatus: { $ne: ServiceStatus.COMPLETED },
+    //     isUrgent: true,
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+
+    // } else {
+    //   serviceRequests = await WorkOrderModel.find({
+    //     employee: req.body.user,
+    //     transactionStatus: TransactionStatus.SUCCESS,
+    //     $or: [
+    //       { employeeServiceStatus: ServiceStatus.ASSIGNED },
+    //       { employeeServiceStatus: ServiceStatus.INPROGRESS },
+    //       { employeeServiceStatus: ServiceStatus.STUCK },
+    //     ],
+    //   })
+    //     .sort({ createdAt: -1 })
+    //     .populate("service")
+    //     .populate("customer", {
+    //       _id: 1,
+    //       fullName: 1,
+    //       avatar: 1,
+    //       phone: 1,
+    //     });
+    // }
+
+    serviceRequests = await WorkOrderModel.find(filters)
+      .sort({ createdAt: -1 })
+      .populate("service")
+      .populate("customer", {
+        _id: 1,
+        fullName: 1,
+        avatar: 1,
+        phone: 1,
+      });
 
     if (serviceRequests) {
       return res.status(200).send({

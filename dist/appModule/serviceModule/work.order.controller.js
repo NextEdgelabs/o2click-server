@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.convertToExpress = exports.getCancellationEligibility = exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
+exports.convertToExpress = exports.getCancellationEligibility = exports.checkEligibiltyForInstantCashbackDiscount = exports.submitFeedback = exports.fetchWorkOrdersForEmployee = exports.updateWorkOrderStatus = exports.fetchSingleWorkOrderById = exports.autoRefund = exports.updateWorkOrderTransactionStatus = exports.fetchChatRoomById = exports.fetchWorkOrdersByUserId = exports.createWorkOrder = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("./work.order.model");
 const config_1 = require("../../config");
@@ -379,6 +379,7 @@ function autoRefund(amount, paymentId) {
         }));
     });
 }
+exports.autoRefund = autoRefund;
 const fetchSingleWorkOrderById = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { orderId } = req.body;
@@ -549,14 +550,12 @@ const updateWorkOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, fu
                     (0, notification_controller_1.createNotification)(notificationDetails);
                 }
             }
-            if (updatedServiceRequest && updatedServiceRequest.customer) {
+            if (updatedServiceRequest) {
                 let receivers = {};
                 const service = updatedServiceRequest.service;
                 const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
                 if (updatedServiceRequest.manager) {
-                    if (updatedServiceRequest.manager) {
-                        receivers.manager = updatedServiceRequest.manager;
-                    }
+                    receivers.manager = updatedServiceRequest.manager;
                     const titleAndBody = {
                         title: `${service.name} service cancelled`,
                         body: `${customer ? customer.fullName : "Customer"} has cancelled the service order`,
@@ -648,101 +647,42 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
     try {
         const { type } = req.body;
         let serviceRequests;
+        let filters = {
+            employee: req.body.user,
+            transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
+        };
         if (type == "Assigned") {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED,
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.employeeServiceStatus = work_order_model_1.ServiceStatus.ASSIGNED;
         }
         else if (type == "Inprogress") {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS,
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.employeeServiceStatus = work_order_model_1.ServiceStatus.INPROGRESS;
         }
         else if (type == "Overdue") {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK,
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.employeeServiceStatus = work_order_model_1.ServiceStatus.STUCK;
         }
         else if (type == "Completed") {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                employeeServiceStatus: work_order_model_1.ServiceStatus.COMPLETED,
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.employeeServiceStatus = work_order_model_1.ServiceStatus.COMPLETED;
         }
         else if (type == "Urgent") {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                employeeServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                isUrgent: true,
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.employeeServiceStatus = { $ne: work_order_model_1.ServiceStatus.COMPLETED };
+            filters.isUrgent = true;
         }
         else {
-            serviceRequests = yield work_order_model_1.WorkOrderModel.find({
-                employee: req.body.user,
-                transactionStatus: work_order_model_1.TransactionStatus.SUCCESS,
-                $or: [
-                    { employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
-                    { employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS },
-                    { employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK },
-                ],
-            })
-                .sort({ createdAt: -1 })
-                .populate("service")
-                .populate("customer", {
-                _id: 1,
-                fullName: 1,
-                avatar: 1,
-                phone: 1,
-            });
+            filters.$or = [
+                { employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED },
+                { employeeServiceStatus: work_order_model_1.ServiceStatus.INPROGRESS },
+                { employeeServiceStatus: work_order_model_1.ServiceStatus.STUCK },
+            ];
         }
+        serviceRequests = yield work_order_model_1.WorkOrderModel.find(filters)
+            .sort({ createdAt: -1 })
+            .populate("service")
+            .populate("customer", {
+            _id: 1,
+            fullName: 1,
+            avatar: 1,
+            phone: 1,
+        });
         if (serviceRequests) {
             return res.status(200).send({
                 message: "Service requests fetched successfully",

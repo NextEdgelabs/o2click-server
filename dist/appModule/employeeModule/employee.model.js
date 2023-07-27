@@ -28,6 +28,10 @@ __decorate([
 __decorate([
     (0, typegoose_1.prop)({ default: 0 }),
     __metadata("design:type", Number)
+], Employee.prototype, "failedCount", void 0);
+__decorate([
+    (0, typegoose_1.prop)({ default: 0 }),
+    __metadata("design:type", Number)
 ], Employee.prototype, "assignedCount", void 0);
 __decorate([
     (0, typegoose_1.prop)({ default: 0 }),

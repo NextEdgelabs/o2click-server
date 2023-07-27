@@ -437,7 +437,7 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.fetchAllServices = fetchAllServices;
 const fetchLoginUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employees = yield employee_model_1.EmployeeModel.findOne({ phone: req.body.phone });
+        const employees = yield employee_model_1.EmployeeModel.findOne({ phone: req.body.phone }).populate('service');
         if (employees) {
             return res.status(200).send({
                 message: "Employee fetched successfully",
@@ -728,6 +728,9 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                 { header: "Sr.No", key: "srno" },
                 { header: "Name", key: "fullName" },
                 { header: "Phone", key: "phone" },
+                { header: "Assigned Task Count", key: "assignedCount" },
+                { header: "Completed Task Count", key: "completedCount" },
+                { header: "Overdue Task Count", key: "overdueCount" },
                 { header: "Image", key: "image" },
                 { header: "Email", key: "email" },
                 { header: "Employee Type", key: "employeeType" },
@@ -738,9 +741,6 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                 { header: "Bank Name", key: "bankName" },
                 { header: "IFSC Code", key: "IFSCCode" },
                 { header: "UPI Id", key: "upiId" },
-                { header: "Assigned Task Count", key: "assignedCount" },
-                { header: "Completed Task Count", key: "completedCount" },
-                { header: "Overdue Task Count", key: "overdueCount" },
             ];
             sheet1.columns = reColumns1;
             for (let index = 0; index < formatedDataForExcel1.length; index++) {

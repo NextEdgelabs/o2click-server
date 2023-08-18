@@ -10,7 +10,7 @@ export const fetchNotification = async (req: Request, res: Response) => {
   try {
     const { user, accessUserRole } = req.body;
 
-    let conditions: any = { $or: [], isViewed: false };
+    let conditions: any = { $or: [] };
     if (accessUserRole == "Manager") {
       conditions.$or.push({ manager: user });
     } else if (accessUserRole == "Admin") {

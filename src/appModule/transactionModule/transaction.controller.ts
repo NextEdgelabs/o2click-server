@@ -374,7 +374,7 @@ export async function checkAndGiveCashback(workOrder: any) {
     previousOrders.forEach((o) => {
       const cashbackForOrder = isPercent
         ? (cashbackConfig.value["amountPerOrder"]["value"] * o.totalAmount) /
-          100
+        100
         : cashbackConfig.value["amountPerOrder"]["value"];
 
       updateOrdersData.push({

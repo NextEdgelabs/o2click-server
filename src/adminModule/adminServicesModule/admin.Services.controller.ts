@@ -1,6 +1,14 @@
 import { Response, Request } from "express";
 import { uploadToS3Bucket } from "../../utils/generic/fileUpload";
 import { ServiceModel } from "../../appModule/serviceModule/service.model";
+import { initializeTransaction } from "./../../appModule/transactionModule/transaction.controller";
+import { ServiceStatus, TransactionMedium, TransactionStatus, WorkOrderModel } from "./../../appModule/serviceModule/work.order.model";
+import { TransactionFor, TransactionType, TransactionStatus as TTS, } from "./../../appModule/transactionModule/transaction.model";
+import { CustomerModel } from "./../../appModule/customerModule/customer.model";
+import { autoRefund } from "./../../appModule/serviceModule/work.order.controller";
+import { EmployeeModel, EmployeeType } from "./../..//appModule/employeeModule/employee.model";
+import { NotificationType } from "./../..//appModule/notificationModule/notification";
+import { sendPushNotification, createNotification } from "./../..//appModule/notificationModule/notification.controller";
 
 export const fetchAllServices = async (req: Request, res: Response) => {
   try {
@@ -226,5 +234,224 @@ export const setServiceStatus = async (req: Request, res: Response) => {
 };
 
 export const rejectWorkOrder = async (req: Request, res: Response) => {
-  const { workOrderId, withdrawal  } = req.body;
+  try {
+    const { workOrderId, withdrawal, accessUserRole } = req.body;
+
+    let updatedServiceRequest;
+
+    const existingServiceRequest = await WorkOrderModel.findById(workOrderId);
+
+    if (!existingServiceRequest) {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to reject & refund order",
+      });
+    }
+
+    // if (existingServiceRequest.cashAmount <= 0 && existingServiceRequest.walletAmount > 0) {
+    // await initializeTransaction({
+    //   customer: existingServiceRequest.customer,
+    //   workOrder: existingServiceRequest._id,
+    //   service: existingServiceRequest.service,
+    //   transactionStatus: TTS.SUCCESS,
+    //   transactionType: TransactionType.CREDIT,
+    //   transactionMedium: TransactionMedium.WALLET,
+    //   transactionFor: TransactionFor.REFUND,
+    //   cashAmount: refundData["refundCash"],
+    //   walletAmount: refundData["refundWallet"],
+    //   totalAmount:
+    //     refundData["refundCash"] + refundData["refundWallet"],
+    //   paidSuccesOn: new Date(),
+    // });
+    // }
+
+    let toUpdateData: any = {
+      customerServiceStatus: ServiceStatus.REJECTED,
+      employeeServiceStatus: ServiceStatus.REJECTED,
+      cancelledOn: new Date(),
+    };
+
+    const refundData: any = {};
+    refundData["refundPercent"] = parseInt(withdrawal);
+
+    refundData["refundCash"] =
+      (refundData["refundPercent"] / 100) *
+      (existingServiceRequest.cashAmount
+        // +(existingServiceRequest.conversionCashAmount ?? 0)
+      );
+
+    refundData["refundWallet"] =
+      (refundData["refundPercent"] / 100) *
+      (existingServiceRequest.walletAmount
+        // +(existingServiceRequest.conversionWalletAmount ?? 0)
+      );
+
+    toUpdateData.refundData = refundData;
+
+    if (refundData["refundCash"] == 0 && refundData["refundWallet"] > 0) {
+      const updatedWalletUser = await CustomerModel.findByIdAndUpdate(
+        existingServiceRequest.customer,
+        {
+          $inc: { walletBalance: refundData["refundWallet"] },
+        }
+      );
+
+      if (updatedWalletUser) {
+        await initializeTransaction({
+          customer: existingServiceRequest.customer,
+          workOrder: existingServiceRequest._id,
+          service: existingServiceRequest.service,
+          transactionStatus: TTS.SUCCESS,
+          transactionType: TransactionType.CREDIT,
+          transactionMedium: TransactionMedium.WALLET,
+          transactionFor: TransactionFor.REFUND,
+          cashAmount: refundData["refundCash"],
+          walletAmount: refundData["refundWallet"],
+          totalAmount:
+            refundData["refundCash"] + refundData["refundWallet"],
+          paidSuccesOn: new Date(),
+        });
+
+        toUpdateData.refundedOn = new Date();
+        toUpdateData.transactionStatus = TransactionStatus.REFUNDCOMPLETED;
+      }
+
+    } else if (refundData["refundCash"] > 0) {
+      const transaction: any = existingServiceRequest.transactionId;
+      const response = await autoRefund(
+        refundData["refundCash"],
+        transaction["rzpPaymentId"]
+      );
+
+      if (!response) {
+        return res.status(200).send({
+          success: false,
+          message:
+            "Failed to reject service request. Please try again later.",
+        });
+      }
+
+      toUpdateData.transactionStatus = TransactionStatus.REFUNDINITIATED;
+    }
+
+    updatedServiceRequest = await WorkOrderModel.findByIdAndUpdate(
+      workOrderId,
+      toUpdateData,
+      { new: true }
+    ).populate("service");
+
+    if (updatedServiceRequest) {
+      if (updatedServiceRequest.employee) {
+        let receivers: any = {};
+        let fcmTokens: any = [];
+        const service: any = updatedServiceRequest.service;
+        const customer = await CustomerModel.findById(
+          updatedServiceRequest.customer,
+          { fullName: 1 }
+        );
+        const employee = await EmployeeModel.findById(
+          updatedServiceRequest.employee,
+          { fcmTokens: 1 }
+        );
+
+        if (updatedServiceRequest.employee || updatedServiceRequest.manager) {
+          if (updatedServiceRequest.manager && accessUserRole == EmployeeType.ADMIN) {
+            receivers.manager = updatedServiceRequest.manager;
+          }
+          if (updatedServiceRequest.employee) {
+            receivers.employee = updatedServiceRequest.employee;
+          }
+
+          if (employee) fcmTokens = employee.fcmTokens;
+
+          const titleAndBody = {
+            title: `${service.name} service rejected`,
+            body: `O2 Click has rejected the service order`,
+          };
+
+          let notificationDetails = {
+            notification: titleAndBody,
+            fcmTokens: fcmTokens,
+            data: {
+              featureId: updatedServiceRequest._id,
+              type: NotificationType.ORDER,
+            },
+            featureId: updatedServiceRequest._id,
+            notificationData: {
+              // "customerName": customer.fullName,
+            },
+            ...titleAndBody,
+            remarks: "",
+            ...receivers,
+            thumbnail: "",
+            avatar: "",
+            senderName: "O2 Click",
+            notificationtype: NotificationType.ORDER,
+          };
+
+          if (fcmTokens.length > 0) sendPushNotification(notificationDetails);
+          createNotification(notificationDetails);
+        }
+      }
+
+      if (updatedServiceRequest.customer) {
+
+        const customer = await CustomerModel.findById(
+          updatedServiceRequest.customer,
+          { fullName: 1 }
+        );
+
+        if (customer) {
+          const fcmTokens = customer.fcmTokens;
+
+          const titleAndBody = {
+            title: `O2 Click has rejected your service request`,
+            body: `Tap to view`,
+          };
+
+          let notificationDetails = {
+            notification: titleAndBody,
+            fcmTokens: fcmTokens,
+            data: {
+              featureId: updatedServiceRequest._id,
+              type: NotificationType.ORDER,
+            },
+            featureId: updatedServiceRequest._id,
+            notificationData: {
+              // "customerName": customer.fullName,
+            },
+            ...titleAndBody,
+            remarks: "",
+            customer: updatedServiceRequest.customer,
+            thumbnail: "",
+            avatar: "",
+            senderName: "O2 Click",
+            notificationtype: NotificationType.ORDER,
+          };
+
+          if (fcmTokens.length > 0) sendPushNotification(notificationDetails);
+          createNotification(notificationDetails);
+        }
+      }
+
+      return res.status(200).send({
+        success: true,
+        message: "Service rejected successfully",
+        result: updatedServiceRequest,
+      });
+
+    } else {
+      return res.status(200).send({
+        success: false,
+        message:
+          "Failed to reject service request. Please try again later.",
+      });
+    }
+  } catch (e) {
+    return res.status(200).send({
+      success: false,
+      message:
+        "Failed to reject service request. Please try again later.",
+    });
+  }
 };

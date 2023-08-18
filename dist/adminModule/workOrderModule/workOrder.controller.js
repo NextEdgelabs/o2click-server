@@ -15,8 +15,8 @@ const work_order_model_1 = require("../../appModule/serviceModule/work.order.mod
 const notification_1 = require("./../../appModule/notificationModule/notification");
 const notification_controller_1 = require("./../../appModule/notificationModule/notification.controller");
 const employee_model_1 = require("./../../appModule/employeeModule/employee.model");
-const transaction_controller_1 = require("./../../appModule/transactionModule/transaction.controller");
 const service_model_1 = require("./../../appModule/serviceModule/service.model");
+const transaction_model_1 = require("./../../appModule/transactionModule/transaction.model");
 const fetchworkOrderWithId = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { workOrderId } = req.params;
@@ -246,6 +246,18 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, updateEmployeeWalletQuery, { new: true });
             if (employee && !order.employeeCutSettled) {
                 yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeCutSettled: true });
+                const empCutTransaction = yield transaction_model_1.TransactionModel.create({
+                    employee: employee._id,
+                    totalAmount: order.employeeCut,
+                    walletAmount: order.employeeCut,
+                    transactionType: transaction_model_1.TransactionType.CREDIT,
+                    transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+                    transactionMedium: transaction_model_1.TransactionMedium.WALLET,
+                    transactionFor: transaction_model_1.TransactionFor.WORKORDER,
+                    paidSuccesOn: new Date(),
+                    service: order.service,
+                    workOrder: order._id,
+                });
             }
             if (order.manager != null && order.manager != undefined) {
                 yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
@@ -273,7 +285,6 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
                 }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", customer: customer._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
             (0, notification_controller_1.sendPushNotification)(notificationDetails);
             (0, notification_controller_1.createNotification)(notificationDetails);
-            const cashbackResponse = yield (0, transaction_controller_1.checkAndGiveCashback)(order);
             return res.status(200).send({
                 message: "Final response submitted successfully",
                 success: true,

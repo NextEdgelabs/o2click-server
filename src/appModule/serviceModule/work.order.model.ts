@@ -12,7 +12,8 @@ export enum ServiceStatus {
     STUCK = 'Stuck',
     INPROGRESS = 'Inprogress',
     COMPLETED = 'Completed',
-    CANCELLED = 'Cancelled'
+    CANCELLED = 'Cancelled',
+    REJECTED = 'Rejected',
 }
 
 export enum TransactionStatus {

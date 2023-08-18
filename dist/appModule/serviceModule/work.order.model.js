@@ -24,6 +24,7 @@ var ServiceStatus;
     ServiceStatus["INPROGRESS"] = "Inprogress";
     ServiceStatus["COMPLETED"] = "Completed";
     ServiceStatus["CANCELLED"] = "Cancelled";
+    ServiceStatus["REJECTED"] = "Rejected";
 })(ServiceStatus = exports.ServiceStatus || (exports.ServiceStatus = {}));
 var TransactionStatus;
 (function (TransactionStatus) {

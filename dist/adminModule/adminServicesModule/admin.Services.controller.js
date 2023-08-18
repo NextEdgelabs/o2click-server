@@ -9,9 +9,17 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchServiceWithId = exports.fetchAllServices = void 0;
+exports.rejectWorkOrder = exports.setServiceStatus = exports.updateServices = exports.AddServices = exports.fetchServiceWithId = exports.fetchAllServices = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const service_model_1 = require("../../appModule/serviceModule/service.model");
+const transaction_controller_1 = require("./../../appModule/transactionModule/transaction.controller");
+const work_order_model_1 = require("./../../appModule/serviceModule/work.order.model");
+const transaction_model_1 = require("./../../appModule/transactionModule/transaction.model");
+const customer_model_1 = require("./../../appModule/customerModule/customer.model");
+const work_order_controller_1 = require("./../../appModule/serviceModule/work.order.controller");
+const employee_model_1 = require("./../..//appModule/employeeModule/employee.model");
+const notification_1 = require("./../..//appModule/notificationModule/notification");
+const notification_controller_1 = require("./../..//appModule/notificationModule/notification.controller");
 const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { searchString } = req.body;
@@ -227,3 +235,129 @@ const setServiceStatus = (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
 });
 exports.setServiceStatus = setServiceStatus;
+const rejectWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { workOrderId, withdrawal, accessUserRole } = req.body;
+        let updatedServiceRequest;
+        const existingServiceRequest = yield work_order_model_1.WorkOrderModel.findById(workOrderId);
+        if (!existingServiceRequest) {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to reject & refund order",
+            });
+        }
+        let toUpdateData = {
+            customerServiceStatus: work_order_model_1.ServiceStatus.REJECTED,
+            employeeServiceStatus: work_order_model_1.ServiceStatus.REJECTED,
+            cancelledOn: new Date(),
+        };
+        const refundData = {};
+        refundData["refundPercent"] = parseInt(withdrawal);
+        refundData["refundCash"] =
+            (refundData["refundPercent"] / 100) *
+                (existingServiceRequest.cashAmount);
+        refundData["refundWallet"] =
+            (refundData["refundPercent"] / 100) *
+                (existingServiceRequest.walletAmount);
+        toUpdateData.refundData = refundData;
+        if (refundData["refundCash"] == 0 && refundData["refundWallet"] > 0) {
+            const updatedWalletUser = yield customer_model_1.CustomerModel.findByIdAndUpdate(existingServiceRequest.customer, {
+                $inc: { walletBalance: refundData["refundWallet"] },
+            });
+            if (updatedWalletUser) {
+                yield (0, transaction_controller_1.initializeTransaction)({
+                    customer: existingServiceRequest.customer,
+                    workOrder: existingServiceRequest._id,
+                    service: existingServiceRequest.service,
+                    transactionStatus: transaction_model_1.TransactionStatus.SUCCESS,
+                    transactionType: transaction_model_1.TransactionType.CREDIT,
+                    transactionMedium: work_order_model_1.TransactionMedium.WALLET,
+                    transactionFor: transaction_model_1.TransactionFor.REFUND,
+                    cashAmount: refundData["refundCash"],
+                    walletAmount: refundData["refundWallet"],
+                    totalAmount: refundData["refundCash"] + refundData["refundWallet"],
+                    paidSuccesOn: new Date(),
+                });
+                toUpdateData.refundedOn = new Date();
+                toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDCOMPLETED;
+            }
+        }
+        else if (refundData["refundCash"] > 0) {
+            const transaction = existingServiceRequest.transactionId;
+            const response = yield (0, work_order_controller_1.autoRefund)(refundData["refundCash"], transaction["rzpPaymentId"]);
+            if (!response) {
+                return res.status(200).send({
+                    success: false,
+                    message: "Failed to reject service request. Please try again later.",
+                });
+            }
+            toUpdateData.transactionStatus = work_order_model_1.TransactionStatus.REFUNDINITIATED;
+        }
+        updatedServiceRequest = yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, toUpdateData, { new: true }).populate("service");
+        if (updatedServiceRequest) {
+            if (updatedServiceRequest.employee) {
+                let receivers = {};
+                let fcmTokens = [];
+                const service = updatedServiceRequest.service;
+                const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+                const employee = yield employee_model_1.EmployeeModel.findById(updatedServiceRequest.employee, { fcmTokens: 1 });
+                if (updatedServiceRequest.employee || updatedServiceRequest.manager) {
+                    if (updatedServiceRequest.manager && accessUserRole == employee_model_1.EmployeeType.ADMIN) {
+                        receivers.manager = updatedServiceRequest.manager;
+                    }
+                    if (updatedServiceRequest.employee) {
+                        receivers.employee = updatedServiceRequest.employee;
+                    }
+                    if (employee)
+                        fcmTokens = employee.fcmTokens;
+                    const titleAndBody = {
+                        title: `${service.name} service rejected`,
+                        body: `O2 Click has rejected the service order`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign(Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                            featureId: updatedServiceRequest._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "" }), receivers), { thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    if (fcmTokens.length > 0)
+                        (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
+            if (updatedServiceRequest.customer) {
+                const customer = yield customer_model_1.CustomerModel.findById(updatedServiceRequest.customer, { fullName: 1 });
+                if (customer) {
+                    const fcmTokens = customer.fcmTokens;
+                    const titleAndBody = {
+                        title: `O2 Click has rejected your service request`,
+                        body: `Tap to view`,
+                    };
+                    let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: fcmTokens, data: {
+                            featureId: updatedServiceRequest._id,
+                            type: notification_1.NotificationType.ORDER,
+                        }, featureId: updatedServiceRequest._id, notificationData: {} }, titleAndBody), { remarks: "", customer: updatedServiceRequest.customer, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.ORDER });
+                    if (fcmTokens.length > 0)
+                        (0, notification_controller_1.sendPushNotification)(notificationDetails);
+                    (0, notification_controller_1.createNotification)(notificationDetails);
+                }
+            }
+            return res.status(200).send({
+                success: true,
+                message: "Service rejected successfully",
+                result: updatedServiceRequest,
+            });
+        }
+        else {
+            return res.status(200).send({
+                success: false,
+                message: "Failed to reject service request. Please try again later.",
+            });
+        }
+    }
+    catch (e) {
+        return res.status(200).send({
+            success: false,
+            message: "Failed to reject service request. Please try again later.",
+        });
+    }
+});
+exports.rejectWorkOrder = rejectWorkOrder;

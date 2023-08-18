@@ -16,7 +16,7 @@ const customer_model_1 = require("../customerModule/customer.model");
 const employee_model_1 = require("../employeeModule/employee.model");
 const notification_1 = require("./notification");
 const fetch = require("node-fetch");
-const index = require('../../index');
+const index = require("../../index");
 const sendPushNotification = (notificationDetails) => __awaiter(void 0, void 0, void 0, function* () {
     let putItem = new Promise((res, rej) => __awaiter(void 0, void 0, void 0, function* () {
         try {
@@ -67,8 +67,18 @@ const createNotification = (notificationDetails) => __awaiter(void 0, void 0, vo
                 thumbnail: notificationDetails.thumbnail,
                 type: notificationDetails.notificationtype,
             });
+            console.log(notificationDetails);
             if (notification.manager != null && notification.manager != undefined) {
-                index.ioObject.sockets.emit('new-admin-notification', notification);
+                index.ioObject.sockets.emit("new-manager-notification", notification);
+            }
+            if (notification.manager == null && notification.manager == undefined) {
+                if (notification.employee != null && notification.type == "Order") {
+                    return;
+                }
+                if (notification.customer != null) {
+                    return;
+                }
+                index.ioObject.sockets.emit("new-admin-notification", notification);
             }
             if (notification)
                 res(true);
@@ -98,7 +108,7 @@ const updateViewState = (req, res, next) => __awaiter(void 0, void 0, void 0, fu
     else {
         return res.status(400).json({
             message: "Failed to updated notification",
-            success: false
+            success: false,
         });
     }
 });
@@ -118,9 +128,13 @@ const fetchUserNotifcation = (req, res, next) => __awaiter(void 0, void 0, void 
     }
     let notificationFilter = userRole == message_model_1.UserRole.CUSTOMER
         ? { customer: user }
-        : userRole == message_model_1.UserRole.EMPLOYEE ? { employee: user }
+        : userRole == message_model_1.UserRole.EMPLOYEE
+            ? { employee: user }
             : { manager: user };
-    const notification = yield notification_1.NotificationModel.find(Object.assign({}, notificationFilter)).sort({ createdAt: -1 }).skip(toSkip).limit(limit);
+    const notification = yield notification_1.NotificationModel.find(Object.assign({}, notificationFilter))
+        .sort({ createdAt: -1 })
+        .skip(toSkip)
+        .limit(limit);
     if (notification) {
         return res.status(200).json({
             message: "Notifications fetched successfully",
@@ -131,7 +145,7 @@ const fetchUserNotifcation = (req, res, next) => __awaiter(void 0, void 0, void 
     else {
         return res.status(400).json({
             message: "Failed to fetch notifications",
-            success: false
+            success: false,
         });
     }
 });
@@ -151,7 +165,8 @@ const fetchNewNotifcationCount = (req, res, next) => __awaiter(void 0, void 0, v
     }
     let notificationFilter = userRole == message_model_1.UserRole.CUSTOMER
         ? { customer: user }
-        : userRole == message_model_1.UserRole.EMPLOYEE ? { employee: user }
+        : userRole == message_model_1.UserRole.EMPLOYEE
+            ? { employee: user }
             : { manager: user };
     const count = yield notification_1.NotificationModel.find(Object.assign(Object.assign({}, notificationFilter), { isViewed: false })).countDocuments();
     return res.status(200).json({
@@ -176,7 +191,8 @@ const fetchUserNewNotifcation = (req, res, next) => __awaiter(void 0, void 0, vo
     }
     let notificationFilter = userRole == message_model_1.UserRole.CUSTOMER
         ? { customer: userId }
-        : userRole == message_model_1.UserRole.EMPLOYEE ? { employee: userId }
+        : userRole == message_model_1.UserRole.EMPLOYEE
+            ? { employee: userId }
             : { manager: userId };
     const notification = yield notification_1.NotificationModel.find(Object.assign(Object.assign({}, notificationFilter), { isViewed: false, createdAt: {
             $gte: new Date(startDate),

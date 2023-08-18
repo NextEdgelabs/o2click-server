@@ -19,5 +19,5 @@ AdminOurServiceRoutes.post("/updateServices",verifyJwtToken, updateServices);
 // /api/adminOurService/setServiceStatus
 AdminOurServiceRoutes.post("/setServiceStatus",verifyJwtToken, setServiceStatus);
 
-// /api/adminService/rejectWorkOrder
+// /api/adminOurService/rejectWorkOrder
 AdminOurServiceRoutes.post("/rejectWorkOrder",verifyJwtToken, rejectWorkOrder);

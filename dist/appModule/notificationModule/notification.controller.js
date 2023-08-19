@@ -67,7 +67,6 @@ const createNotification = (notificationDetails) => __awaiter(void 0, void 0, vo
                 thumbnail: notificationDetails.thumbnail,
                 type: notificationDetails.notificationtype,
             });
-            console.log(notificationDetails);
             if (notification.manager != null && notification.manager != undefined) {
                 index.ioObject.sockets.emit("new-manager-notification", notification);
             }

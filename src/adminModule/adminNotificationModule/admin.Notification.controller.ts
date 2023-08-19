@@ -10,6 +10,39 @@ export const fetchNotification = async (req: Request, res: Response) => {
   try {
     const { user, accessUserRole } = req.body;
 
+    let conditions: any = { $or: [] };
+    if (accessUserRole == "Manager") {
+      conditions.$or.push({ manager: user });
+    } else if (accessUserRole == "Admin") {
+      conditions.$or.push({ manager: { $exists: false } });
+    }
+
+    const notification = await NotificationModel.find(conditions);
+    if (notification) {
+      return res.status(200).send({
+        message: "notification fetched successfully",
+        success: true,
+        result: notification,
+      });
+    } else {
+      return res.status(200).send({
+        success: false,
+        message: "Failed to fetch notification",
+      });
+    }
+  } catch (err) {
+    return res.status(400).send({
+      dsuccess: false,
+      message: "Failed to fetch notification requests",
+      error: err,
+    });
+  }
+};
+
+export const fetchNewNotification = async (req: Request, res: Response) => {
+  try {
+    const { user, accessUserRole } = req.body;
+
     let conditions: any = { $or: [], isViewed: false };
     if (accessUserRole == "Manager") {
       conditions.$or.push({ manager: user });
@@ -47,7 +80,9 @@ export const redirectToNotification = async (req: Request, res: Response) => {
     const transaction = await WithdrawRequestModel.find({ _id: id });
     const message = await ChatRoomModel.find({ _id: id });
 
-    await NotificationModel.findByIdAndUpdate(notificationId, { isViewed: true, });
+    await NotificationModel.findByIdAndUpdate(notificationId, {
+      isViewed: true,
+    });
 
     if (order || transaction || message) {
       return res.status(200).send({

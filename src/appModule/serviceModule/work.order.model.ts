@@ -128,6 +128,9 @@ export class WorkOrder {
     @prop({ default: false })
     isUrgent: boolean;
 
+    @prop({ default: false })
+    isOverDue: boolean;
+
     @prop()
     refundedOn: Date;
 

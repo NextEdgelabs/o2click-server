@@ -17,7 +17,7 @@ export const fetchNotification = async (req: Request, res: Response) => {
       conditions.$or.push({ manager: { $exists: false } });
     }
 
-    const notification = await NotificationModel.find(conditions);
+    const notification = await NotificationModel.find(conditions).sort({createdAt : -1});
     if (notification) {
       return res.status(200).send({
         message: "notification fetched successfully",

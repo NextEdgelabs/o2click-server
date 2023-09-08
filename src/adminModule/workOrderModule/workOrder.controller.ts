@@ -23,7 +23,6 @@ import {
   TransactionFor,
 } from "./../../appModule/transactionModule/transaction.model";
 
-
 export const fetchworkOrderWithId = async (req: Request, res: Response) => {
   try {
     const { workOrderId } = req.params;
@@ -149,11 +148,8 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
       { new: true }
     ).populate("customer");
 
-
     if (workOrder) {
-
       if (status == ServiceStatus.STUCK || status == ServiceStatus.INPROGRESS) {
-
         const employee = await EmployeeModel.findById(workOrder.employee);
         const customer = workOrder.customer;
 
@@ -189,7 +185,6 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
         }
 
         if (customer && status == ServiceStatus.INPROGRESS) {
-
           const fcmTokens = customer.fcmTokens;
           const titleAndBody = {
             title: "Service status update",
@@ -226,7 +221,6 @@ export const setFinalServiceStatus = async (req: Request, res: Response) => {
         success: true,
         result: workOrder,
       });
-
     } else {
       return res.status(200).send({
         success: false,
@@ -313,10 +307,9 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       );
 
       if (employee && !order.employeeCutSettled) {
-        await WorkOrderModel.findByIdAndUpdate(
-          workOrderId,
-          { employeeCutSettled: true }
-        );
+        await WorkOrderModel.findByIdAndUpdate(workOrderId, {
+          employeeCutSettled: true,
+        });
 
         const empCutTransaction = await TransactionModel.create({
           employee: employee._id,
@@ -333,15 +326,16 @@ export const setCompletedResponse = async (req: any, res: Response) => {
       }
 
       if (order.manager != null && order.manager != undefined) {
-        await EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
+        await EmployeeModel.findByIdAndUpdate(order.manager, {
+          $inc: { assignedCount: -1, completedCount: 1 },
+        });
       }
       const service = await ServiceModel.findById(order.service);
-
 
       if (employee && service && !order.employeeCutSettled) {
         const titleAndBody = {
           title: `${service.name} completed successfully`,
-          body: `You received Rs ${order.employeeCut} in your O2 Click wallet`
+          body: `You received Rs ${order.employeeCut} in your O2 Click wallet`,
         };
 
         let notificationDetails = {
@@ -359,9 +353,9 @@ export const setCompletedResponse = async (req: any, res: Response) => {
           remarks: "",
           employee: employee._id,
           thumbnail: "",
-          avatar: '',
-          senderName: 'O2 Click',
-          notificationtype: NotificationType.TRANSACTION
+          avatar: "",
+          senderName: "O2 Click",
+          notificationtype: NotificationType.TRANSACTION,
         };
 
         sendPushNotification(notificationDetails);
@@ -403,14 +397,12 @@ export const setCompletedResponse = async (req: any, res: Response) => {
         success: true,
         result: order,
       });
-
     } else {
       return res.status(200).send({
         success: false,
         message: "Failed to submit final response",
       });
     }
-
   } catch (err) {
     return res.status(200).send({
       dsuccess: false,
@@ -501,7 +493,10 @@ export const fetchPastServices = async (req: Request, res: Response) => {
   try {
     const { id } = req.body;
 
-    const pastService = await WorkOrderModel.find({ customer: id }).populate('service').populate('employee').populate('customer');
+    const pastService = await WorkOrderModel.find({ customer: id })
+      .populate("service")
+      .populate("employee")
+      .populate("customer");
     if (pastService) {
       return res.status(200).send({
         message: "Past Service fetched successfully",
@@ -520,3 +515,28 @@ export const fetchPastServices = async (req: Request, res: Response) => {
     });
   }
 };
+
+export async function updateWorkOrderStatus() {
+  return new Promise(async (res, rej) => {
+    try {
+      let currentDate = new Date(new Date().setHours(0, 0, 0));
+      let orders = await WorkOrderModel.find({
+        employeeServiceStatus: ServiceStatus.ASSIGNED,
+      });
+      if (orders != null && orders != undefined) {
+        // res(reportDetail);
+        for (let i = 0; i < orders.length; i++) {
+          let order = orders[i];
+          if (order.employeeDueDate < currentDate) {
+            await WorkOrderModel.findByIdAndUpdate(order._id, {
+              isOverDue: true,
+            });
+          }
+          console.log(order.isOverDue);
+        }
+      }
+    } catch (error) {
+      res(null);
+    }
+  });
+}

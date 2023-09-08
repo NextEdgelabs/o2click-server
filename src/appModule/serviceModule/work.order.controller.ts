@@ -229,9 +229,9 @@ export const createWorkOrder = async (req: any, res: Response) => {
       }
 
       if (workOrder) {
-        if (cashAmount <= 0 && workOrder.isUrgent) {
+        if (cashAmount <= 0) {
           const titleAndBody = {
-            title: "New Express Work order",
+            title:  workOrder.isUrgent ? "New Express Work order" : "New Work order",
             body: `Tap to view`,
           };
 

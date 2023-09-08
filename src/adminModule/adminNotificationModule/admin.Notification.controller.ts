@@ -78,7 +78,7 @@ export const redirectToNotification = async (req: Request, res: Response) => {
 
     const order = await WorkOrderModel.find({ _id: id });
     const transaction = await WithdrawRequestModel.find({ _id: id });
-    const message = await ChatRoomModel.find({ _id: id });
+    const message = await ChatRoomModel.find({ _id: id }).populate({path: 'workOrder', model: WorkOrderModel });
 
     await NotificationModel.findByIdAndUpdate(notificationId, {
       isViewed: true,

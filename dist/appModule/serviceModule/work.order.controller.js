@@ -190,9 +190,9 @@ const createWorkOrder = (req, res) => __awaiter(void 0, void 0, void 0, function
                 });
             }
             if (workOrder) {
-                if (cashAmount <= 0 && workOrder.isUrgent) {
+                if (cashAmount <= 0) {
                     const titleAndBody = {
-                        title: "New Express Work order",
+                        title: workOrder.isUrgent ? "New Express Work order" : "New Work order",
                         body: `Tap to view`,
                     };
                     let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {

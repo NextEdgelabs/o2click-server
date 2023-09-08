@@ -87,7 +87,7 @@ const redirectToNotification = (req, res) => __awaiter(void 0, void 0, void 0, f
         const { id, notificationId } = req.body;
         const order = yield work_order_model_1.WorkOrderModel.find({ _id: id });
         const transaction = yield withdrawRequest_model_1.WithdrawRequestModel.find({ _id: id });
-        const message = yield chatroom_model_1.ChatRoomModel.find({ _id: id });
+        const message = yield chatroom_model_1.ChatRoomModel.find({ _id: id }).populate({ path: 'workOrder', model: work_order_model_1.WorkOrderModel });
         yield notification_1.NotificationModel.findByIdAndUpdate(notificationId, {
             isViewed: true,
         });

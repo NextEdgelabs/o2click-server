@@ -867,12 +867,20 @@ export const fetchWorkOrdersForEmployee = async (
     } else if (type == "Inprogress") {
       filters.employeeServiceStatus = ServiceStatus.INPROGRESS;
     } else if (type == "Overdue") {
-      filters.employeeServiceStatus = ServiceStatus.STUCK;
+      // filters.employeeServiceStatus = ServiceStatus.STUCK;
+      filters.employeeDueDate = { $lte: new Date() };
+      filters.$and = [
+        { $ne: ServiceStatus.COMPLETED },
+        { $ne: ServiceStatus.CANCELLED }
+      ];
     } else if (type == "Completed") {
       filters.employeeServiceStatus = ServiceStatus.COMPLETED;
     } else if (type == "Urgent") {
-      filters.employeeServiceStatus = { $ne: ServiceStatus.COMPLETED };
       filters.isUrgent = true;
+      filters.$and = [
+        { $ne: ServiceStatus.COMPLETED },
+        { $ne: ServiceStatus.CANCELLED }
+      ];
     } else {
       filters.$or = [
         { employeeServiceStatus: ServiceStatus.ASSIGNED },

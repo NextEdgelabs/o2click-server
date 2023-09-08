@@ -24,7 +24,7 @@ const fetchNotification = (req, res) => __awaiter(void 0, void 0, void 0, functi
         else if (accessUserRole == "Admin") {
             conditions.$or.push({ manager: { $exists: false } });
         }
-        const notification = yield notification_1.NotificationModel.find(conditions);
+        const notification = yield notification_1.NotificationModel.find(conditions).sort({ createdAt: -1 });
         if (notification) {
             return res.status(200).send({
                 message: "notification fetched successfully",

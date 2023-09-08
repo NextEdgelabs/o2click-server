@@ -658,14 +658,21 @@ const fetchWorkOrdersForEmployee = (req, res) => __awaiter(void 0, void 0, void 
             filters.employeeServiceStatus = work_order_model_1.ServiceStatus.INPROGRESS;
         }
         else if (type == "Overdue") {
-            filters.employeeServiceStatus = work_order_model_1.ServiceStatus.STUCK;
+            filters.employeeDueDate = { $lte: new Date() };
+            filters.$and = [
+                { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                { $ne: work_order_model_1.ServiceStatus.CANCELLED }
+            ];
         }
         else if (type == "Completed") {
             filters.employeeServiceStatus = work_order_model_1.ServiceStatus.COMPLETED;
         }
         else if (type == "Urgent") {
-            filters.employeeServiceStatus = { $ne: work_order_model_1.ServiceStatus.COMPLETED };
             filters.isUrgent = true;
+            filters.$and = [
+                { $ne: work_order_model_1.ServiceStatus.COMPLETED },
+                { $ne: work_order_model_1.ServiceStatus.CANCELLED }
+            ];
         }
         else {
             filters.$or = [

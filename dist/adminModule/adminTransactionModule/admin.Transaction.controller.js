@@ -13,7 +13,7 @@ exports.fetchTransactionDetailsWithId = exports.fetchAllTransaction = void 0;
 const transaction_model_1 = require("../../appModule/transactionModule/transaction.model");
 const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { filterObject } = req.body;
+        const { filterObject, skip, limit } = req.body;
         var start = new Date();
         start.setHours(0, 0, 0, 0);
         var end = new Date();
@@ -68,6 +68,7 @@ const fetchAllTransaction = (req, res) => __awaiter(void 0, void 0, void 0, func
             }
         }
         const services = yield transaction_model_1.TransactionModel.find(conditions)
+            .limit(limit).skip(skip)
             .populate("customer")
             .populate("service")
             .populate("employee");

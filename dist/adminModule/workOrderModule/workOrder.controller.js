@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fetchPastServices = exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchExpressServiceCount = exports.fetchworkOrderWithId = void 0;
+exports.updateWorkOrderStatus = exports.fetchPastServices = exports.fetchSiteStats = exports.updateEmployeeDueDate = exports.setCompletedResponse = exports.setFinalServiceStatus = exports.fetchWorkOrders = exports.fetchExpressServiceCount = exports.fetchworkOrderWithId = void 0;
 const fileUpload_1 = require("../../utils/generic/fileUpload");
 const work_order_model_1 = require("../../appModule/serviceModule/work.order.model");
 const notification_1 = require("./../../appModule/notificationModule/notification");
@@ -245,7 +245,9 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
             }
             const employee = yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.employee, updateEmployeeWalletQuery, { new: true });
             if (employee && !order.employeeCutSettled) {
-                yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, { employeeCutSettled: true });
+                yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(workOrderId, {
+                    employeeCutSettled: true,
+                });
                 const empCutTransaction = yield transaction_model_1.TransactionModel.create({
                     employee: employee._id,
                     totalAmount: order.employeeCut,
@@ -260,18 +262,20 @@ const setCompletedResponse = (req, res) => __awaiter(void 0, void 0, void 0, fun
                 });
             }
             if (order.manager != null && order.manager != undefined) {
-                yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.manager, { $inc: { assignedCount: -1, completedCount: 1 } });
+                yield employee_model_1.EmployeeModel.findByIdAndUpdate(order.manager, {
+                    $inc: { assignedCount: -1, completedCount: 1 },
+                });
             }
             const service = yield service_model_1.ServiceModel.findById(order.service);
             if (employee && service && !order.employeeCutSettled) {
                 const titleAndBody = {
                     title: `${service.name} completed successfully`,
-                    body: `You received Rs ${order.employeeCut} in your O2 Click wallet`
+                    body: `You received Rs ${order.employeeCut} in your O2 Click wallet`,
                 };
                 let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, fcmTokens: employee.fcmTokens, data: {
                         featureId: order._id,
                         type: notification_1.NotificationType.TRANSACTION,
-                    }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", employee: employee._id, thumbnail: "", avatar: '', senderName: 'O2 Click', notificationtype: notification_1.NotificationType.TRANSACTION });
+                    }, featureId: order._id, notificationData: {} }, titleAndBody), { remarks: "", employee: employee._id, thumbnail: "", avatar: "", senderName: "O2 Click", notificationtype: notification_1.NotificationType.TRANSACTION });
                 (0, notification_controller_1.sendPushNotification)(notificationDetails);
                 (0, notification_controller_1.createNotification)(notificationDetails);
             }
@@ -381,7 +385,10 @@ exports.fetchSiteStats = fetchSiteStats;
 const fetchPastServices = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { id } = req.body;
-        const pastService = yield work_order_model_1.WorkOrderModel.find({ customer: id }).populate('service').populate('employee').populate('customer');
+        const pastService = yield work_order_model_1.WorkOrderModel.find({ customer: id })
+            .populate("service")
+            .populate("employee")
+            .populate("customer");
         if (pastService) {
             return res.status(200).send({
                 message: "Past Service fetched successfully",
@@ -403,3 +410,30 @@ const fetchPastServices = (req, res) => __awaiter(void 0, void 0, void 0, functi
     }
 });
 exports.fetchPastServices = fetchPastServices;
+function updateWorkOrderStatus() {
+    return __awaiter(this, void 0, void 0, function* () {
+        return new Promise((res, rej) => __awaiter(this, void 0, void 0, function* () {
+            try {
+                let currentDate = new Date(new Date().setHours(0, 0, 0));
+                let orders = yield work_order_model_1.WorkOrderModel.find({
+                    employeeServiceStatus: work_order_model_1.ServiceStatus.ASSIGNED,
+                });
+                if (orders != null && orders != undefined) {
+                    for (let i = 0; i < orders.length; i++) {
+                        let order = orders[i];
+                        if (order.employeeDueDate < currentDate) {
+                            yield work_order_model_1.WorkOrderModel.findByIdAndUpdate(order._id, {
+                                isOverDue: true,
+                            });
+                        }
+                        console.log(order.isOverDue);
+                    }
+                }
+            }
+            catch (error) {
+                res(null);
+            }
+        }));
+    });
+}
+exports.updateWorkOrderStatus = updateWorkOrderStatus;

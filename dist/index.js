@@ -18,6 +18,7 @@ const cors_1 = __importDefault(require("cors"));
 const helmet_1 = __importDefault(require("helmet"));
 const error_middleware_1 = require("./utils/middleware/error.middleware");
 const typegoose_1 = require("@typegoose/typegoose");
+const cron_1 = require("./adminModule/workOrderModule/cron");
 const eFileUpload = require("express-fileupload");
 var socket = require('socket.io');
 (() => __awaiter(void 0, void 0, void 0, function* () {
@@ -31,6 +32,7 @@ var socket = require('socket.io');
         extended: true,
         parameterLimit: 50000000,
     }));
+    cron_1.workOrderCron.start();
     typegoose_1.mongoose
         .connect(process.env.DB_CONNECTION_STRING, {
         useNewUrlParser: true,

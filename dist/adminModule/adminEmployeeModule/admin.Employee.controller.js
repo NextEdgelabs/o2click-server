@@ -24,7 +24,7 @@ const Stream = require("stream");
 const socketIndex = require("../../index");
 const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { managers, admins, value, searchString } = req.body;
+        const { managers, admins, value, searchString, limit, skip } = req.body;
         let conditions = {
             $or: [
                 {
@@ -57,7 +57,7 @@ const fetchAllEmployee = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (searchString != "") {
             conditions = { fullName: { $regex: searchString, $options: "i" } };
         }
-        const employees = yield employee_model_1.EmployeeModel.find(conditions);
+        const employees = yield employee_model_1.EmployeeModel.find(conditions).limit(limit).skip(skip);
         if (employees) {
             return res.status(200).send({
                 message: "Employee fetched successfully",
@@ -686,18 +686,14 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
             for (let index = 0; index < dataFetched1.length; index++) {
                 let logData = dataFetched1[index];
                 let currentDate = new Date(new Date().setHours(0, 0, 0));
-                let overDueCount = yield work_order_model_1.WorkOrderModel.aggregate([
-                    {
-                        $match: {
-                            employee: logData["_id"],
-                            employeeDueDate: { $gt: currentDate },
-                            customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
-                        },
-                    },
-                    {
-                        $count: "count",
-                    },
-                ]);
+                let overDueCount = yield work_order_model_1.WorkOrderModel.find({
+                    employee: logData["_id"],
+                    isOverDue: true,
+                }).countDocuments();
+                let failedCount = yield work_order_model_1.WorkOrderModel.find({
+                    employee: logData["_id"],
+                    employeeServiceStatus: work_order_model_1.ServiceStatus.CANCELLED
+                }).countDocuments();
                 formatedDataForExcel1.push({
                     srno: index + 1,
                     fullName: logData["fullName"],
@@ -715,8 +711,8 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                     upiId: logData["upiId"],
                     completedCount: logData["completedCount"],
                     assignedCount: logData["assignedCount"],
-                    overdueCount: overDueCount[0] ? overDueCount[0]["count"] : 0,
-                    failedCount: logData["failedCount"],
+                    overdueCount: overDueCount ? overDueCount : 0,
+                    failCount: failedCount ? failedCount : 0,
                 });
             }
             console.log(formatedDataForExcel1);
@@ -734,7 +730,7 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                 { header: "Assigned Task Count", key: "assignedCount" },
                 { header: "Completed Task Count", key: "completedCount" },
                 { header: "Overdue Task Count", key: "overdueCount" },
-                { header: "Failed Task Count", key: "failedCount" },
+                { header: "Failed Task Count", key: "failCount" },
                 { header: "Image", key: "image" },
                 { header: "Email", key: "email" },
                 { header: "Employee Type", key: "employeeType" },

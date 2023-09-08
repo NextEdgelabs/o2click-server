@@ -156,6 +156,10 @@ __decorate([
     __metadata("design:type", Boolean)
 ], WorkOrder.prototype, "isUrgent", void 0);
 __decorate([
+    (0, typegoose_1.prop)({ default: false }),
+    __metadata("design:type", Boolean)
+], WorkOrder.prototype, "isOverDue", void 0);
+__decorate([
     (0, typegoose_1.prop)(),
     __metadata("design:type", Date)
 ], WorkOrder.prototype, "refundedOn", void 0);

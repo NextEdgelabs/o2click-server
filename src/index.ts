@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { errorHandler } from "./utils/middleware/error.middleware";
 import { mongoose } from "@typegoose/typegoose";
+import { workOrderCron } from './adminModule/workOrderModule/cron';
 const eFileUpload = require("express-fileupload");
 // var message_controller = require('./appModule/chat/message/message.controller');
 import { Socket } from "socket.io";
@@ -23,7 +24,7 @@ var socket = require('socket.io');
       parameterLimit: 50000000,
     })
   );
-
+  workOrderCron.start()
   mongoose
     .connect(
       process.env.DB_CONNECTION_STRING!,

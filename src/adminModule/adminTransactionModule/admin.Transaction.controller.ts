@@ -3,7 +3,7 @@ import { TransactionModel } from "../../appModule/transactionModule/transaction.
 
 export const fetchAllTransaction = async (req: Request, res: Response) => {
   try {
-    const { filterObject } = req.body;
+    const { filterObject, skip, limit } = req.body;
     var start = new Date();
     start.setHours(0, 0, 0, 0);
 
@@ -72,6 +72,7 @@ export const fetchAllTransaction = async (req: Request, res: Response) => {
       }
     }
     const services = await TransactionModel.find(conditions)
+    .limit(limit).skip(skip)
       .populate("customer")
       .populate("service")
       .populate("employee");

@@ -72,7 +72,7 @@ export const createNotification = async (notificationDetails: any) => {
         thumbnail: notificationDetails.thumbnail,
         type: notificationDetails.notificationtype,
       });
-      console.log(notificationDetails);
+      // console.log(notificationDetails);
       // res(true);
       if (notification.manager != null && notification.manager != undefined) {
         index.ioObject.sockets.emit("new-manager-notification", notification);
@@ -157,8 +157,8 @@ export const fetchUserNotifcation = async (
     userRole == UserRole.CUSTOMER
       ? { customer: user }
       : userRole == UserRole.EMPLOYEE
-      ? { employee: user }
-      : { manager: user };
+        ? { employee: user }
+        : { manager: user };
 
   const notification = await NotificationModel.find({
     ...notificationFilter,
@@ -202,8 +202,8 @@ export const fetchNewNotifcationCount = async (
     userRole == UserRole.CUSTOMER
       ? { customer: user }
       : userRole == UserRole.EMPLOYEE
-      ? { employee: user }
-      : { manager: user };
+        ? { employee: user }
+        : { manager: user };
 
   const count = await NotificationModel.find({
     ...notificationFilter,
@@ -237,8 +237,8 @@ export const fetchUserNewNotifcation = async (
     userRole == UserRole.CUSTOMER
       ? { customer: userId }
       : userRole == UserRole.EMPLOYEE
-      ? { employee: userId }
-      : { manager: userId };
+        ? { employee: userId }
+        : { manager: userId };
 
   const notification = await NotificationModel.find({
     ...notificationFilter,

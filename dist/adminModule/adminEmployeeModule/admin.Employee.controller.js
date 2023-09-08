@@ -437,7 +437,9 @@ const fetchAllServices = (req, res) => __awaiter(void 0, void 0, void 0, functio
 exports.fetchAllServices = fetchAllServices;
 const fetchLoginUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const employees = yield employee_model_1.EmployeeModel.findOne({ phone: req.body.phone }).populate('service');
+        const employees = yield employee_model_1.EmployeeModel.findOne({
+            phone: req.body.phone,
+        }).populate("service");
         if (employees) {
             return res.status(200).send({
                 message: "Employee fetched successfully",
@@ -655,7 +657,7 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
         }
         if (fileName == null && fileName == undefined) {
             let dt = new Date();
-            fileName = `donor_report_${dt
+            fileName = `employee_report_${dt
                 .toISOString()
                 .toString("yyyyMMddHHmmss")
                 .replace(/T/, " ")
@@ -688,13 +690,13 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                     {
                         $match: {
                             employee: logData["_id"],
-                            employeeDueDate: { $lt: currentDate },
+                            employeeDueDate: { $gt: currentDate },
                             customerServiceStatus: { $ne: work_order_model_1.ServiceStatus.COMPLETED },
                         },
                     },
                     {
                         $count: "count",
-                    }
+                    },
                 ]);
                 formatedDataForExcel1.push({
                     srno: index + 1,
@@ -713,7 +715,8 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                     upiId: logData["upiId"],
                     completedCount: logData["completedCount"],
                     assignedCount: logData["assignedCount"],
-                    overdueCount: overDueCount[0] ? overDueCount[0]['count'] : 0,
+                    overdueCount: overDueCount[0] ? overDueCount[0]["count"] : 0,
+                    failedCount: logData["failedCount"],
                 });
             }
             console.log(formatedDataForExcel1);
@@ -731,6 +734,7 @@ const generateEmployeeReport = (req, res) => __awaiter(void 0, void 0, void 0, f
                 { header: "Assigned Task Count", key: "assignedCount" },
                 { header: "Completed Task Count", key: "completedCount" },
                 { header: "Overdue Task Count", key: "overdueCount" },
+                { header: "Failed Task Count", key: "failedCount" },
                 { header: "Image", key: "image" },
                 { header: "Email", key: "email" },
                 { header: "Employee Type", key: "employeeType" },

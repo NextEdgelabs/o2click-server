@@ -196,12 +196,9 @@ export const updateTransactionStatus = async (
 
         order.save();
 
-        if (
-          order.isUrgent == true &&
-          order.convertToExpressTransactionStatus == null
-        ) {
+        if (order.convertToExpressTransactionStatus == null) {
           const titleAndBody = {
-            title: "New Express Work order",
+            title: order.isUrgent ? "New Express Work order" : "New Work order",
             body: `Tap to view`,
           };
 

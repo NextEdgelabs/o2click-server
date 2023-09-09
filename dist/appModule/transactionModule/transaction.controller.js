@@ -144,10 +144,9 @@ const updateTransactionStatus = (req, res, next) => __awaiter(void 0, void 0, vo
                     order.transactionId = transaction._id;
                 }
                 order.save();
-                if (order.isUrgent == true &&
-                    order.convertToExpressTransactionStatus == null) {
+                if (order.convertToExpressTransactionStatus == null) {
                     const titleAndBody = {
-                        title: "New Express Work order",
+                        title: order.isUrgent ? "New Express Work order" : "New Work order",
                         body: `Tap to view`,
                     };
                     let notificationDetails = Object.assign(Object.assign({ notification: titleAndBody, data: {

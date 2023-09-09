@@ -325,6 +325,7 @@ export const fetchMessages = async (req: any, res: Response) => {
 export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
   try {
     let { workOrderId } = req.params;
+    let { user } = req.body;
     let messages;
 
     let chatRoom = await ChatRoomModel.findOne({ workOrder: workOrderId });
@@ -367,6 +368,17 @@ export const fetchMessageOfOrderChat = async (req: any, res: Response) => {
           },
         },
       ]);
+      for (let i = 0; i < messages.length; i++) {
+        var element = messages[i];
+        if (element.sender != user) {
+          if(element.isViewed == false){
+            await MessageModel.findByIdAndUpdate(element["_id"], {
+              isViewed: true,
+            });
+          }
+        }
+      }
+
       if (messages) {
         return res.status(200).send({
           message: "Messages fetched successfully",
@@ -410,7 +422,7 @@ export const fetchNewMessageCount = async (req: any, res: Response) => {
           $match: {
             chatRoom: chatRoom._id,
             isViewed: false,
-            sentBy:{$nin:['Admin','MANAGER']}
+            sentBy: { $nin: ["Admin", "MANAGER"] },
           },
         },
         {

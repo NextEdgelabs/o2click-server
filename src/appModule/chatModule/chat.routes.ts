@@ -22,5 +22,5 @@ ChatRoutes.post("/editMessage", verifyJwtToken, editMessage);
 ChatRoutes.post("/deleteMessage", verifyJwtToken, deleteMessage);
 
 // api/chat/fetchMessageOfOrderChat
-ChatRoutes.get("/fetchMessageOfOrderChat/:workOrderId", fetchMessageOfOrderChat);
+ChatRoutes.get("/fetchMessageOfOrderChat/:workOrderId",verifyJwtToken, fetchMessageOfOrderChat);
 
